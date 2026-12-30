@@ -39,7 +39,7 @@ class Pruebas(Base):
         self.assertTrue(b); [self.assertEqual(a[t], x) for t, x in b.items() if 1]
 
     def test_cuentas_exactas(self):
-        c = K.nueva(0); K.comprar(c, "X", 100, 10, 0, CFG, CFG["reglas"], "m")
+        c = K.nueva(0); K.comprar(c, "X", 100, 10, 0, CFG, dict(CFG["reglas"], riesgo=.01), "m")
         self.assertAlmostEqual(c["posiciones"]["X"]["gasto"], .10)       # 1% de riesgo con freno al 10%
         K.vender(c, "X", 90, 1, CFG, "m"); self.assertAlmostEqual(c["efectivo"], .9 + .1 * .9975 * .9 * .9975)
         self.assertEqual(K.resumen(c)["aciertos"], 0)
@@ -188,6 +188,24 @@ class Revision(Base):
             self.assertEqual((len(e["pendientes"]), e["opiniones"], e["carteras"]["ia"]["posiciones"]), (1, [], {}), malo)
         agentes.aplicar({"votos": [v(razon="r" * 9999, precio=1), v(), v()], "falla": False}, lambda m: 100., FIN); e = A.leer("estado.json")
         self.assertEqual((len(e["opiniones"]), len(e["opiniones"][0]["razon"]), e["carteras"]["ia"]["posiciones"]["BTC-USD"]["entrada"]), (1, 1500, 100.))
+
+    def test_cada_operacion_guarda_los_numeros_para_explicarla(self):
+        c = motor.probar_pasado(TODO, CFG["reglas"], CFG, 4); vistos = set()
+        for o in c["cerradas"]:
+            a, z = o["vio_entrada"], o["vio_salida"]; vistos.add(o["motivo_salida"])
+            v = {x[0]: x for x in TODO[o["moneda"]]}
+            self.assertEqual((v[o["abre"]][4], v[o["cierra"]][4]), (a["cierre"], z["cierre"]))
+            self.assertTrue(a["cierre"] > a["maximo"] and a["cierre"] > a["promedio"])
+            self.assertTrue(z["cierre"] <= o["freno"] if o["motivo_salida"] == "salto el freno" else z["cierre"] < z["minimo"])
+            plan = (o["gasto"] - o["cantidad"] * o["freno"]) / o["total"]      # lo que se pierde si salta el freno
+            self.assertLess(plan, CFG["reglas"]["riesgo"] + CFG["costo_por_lado"] * o["gasto"] / o["total"] + 1e-9)
+        self.assertEqual(vistos, {"salto el freno", "se acabo la tendencia"})
+
+    def test_opinion_frenada_guarda_por_que_no_se_compro(self):
+        for voto, precio, por in (("Hold", 100., "voto"), ("Buy", 4., "freno"), ("Buy", 100., None)):
+            e = self.correr([]); e["pendientes"] = [{"moneda": "BTC-USD", "t": e["ultimo"], "freno": 5, "precio": 100}]; A.guardar("estado.json", e)
+            agentes.correr(lambda *a: (voto, "x"), lambda m: precio, FIN); o = A.leer("estado.json")["opiniones"][0]
+            self.assertEqual((o["porque_no"], o["compro"]), (por, por is None)); self.assertAlmostEqual(o["senal"]["habria"], CFG["reglas"]["riesgo"] * 20)
 
     def test_opinar_no_escribe_la_memoria(self):
         e = self.correr([]); e["pendientes"] = [{"moneda": "BTC-USD", "t": e["ultimo"], "freno": 5, "precio": 100}]; A.guardar("estado.json", e)

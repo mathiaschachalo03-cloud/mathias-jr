@@ -11,7 +11,7 @@ const [, , sitio, fotos] = process.argv, TIPO = { html: 'text/html', js: 'text/j
     url = `http://127.0.0.1:${srv.address().port}/`;
   }
   const b = await chromium.launch(process.env.CHROME_CANAL ? { channel: process.env.CHROME_CANAL } : {});
-  await Promise.all([['pc', 1440, 900], ['cel', 390, 844]].flatMap(([n, w, h]) => ['resumen', 'metricas', 'mercados'].map(async v => {
+  await Promise.all([['pc', 1440, 900], ['cel', 390, 844]].flatMap(([n, w, h]) => ['resumen', 'metricas', 'mercados', 'aprender'].map(async v => {
     const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 2 }), donde = `${n}-${v}`;
     p.on('pageerror', e => fallas.push(`${donde}: ${e.message}`)); p.on('console', m => m.type() === 'error' && fallas.push(`${donde}: ${m.text()}`));
     await p.goto(`${url}#${v}`);
@@ -21,7 +21,11 @@ const [, , sitio, fotos] = process.argv, TIPO = { html: 'text/html', js: 'text/j
     if (x.sale > 0) fallas.push(`${donde}: se sale ${x.sale} px`);
     const visto = parseFloat(x.tot.replace('−', '-').replace(',', '.')), real = (x.valor - 1) * 100;
     if (!(Math.abs(visto - real) < 8)) fallas.push(`${donde}: dice ${x.tot} y el bot tiene ${real.toFixed(1)}%`);      // solo el movimiento desde la ultima revision
-    if (v === 'resumen') console.log(donde, JSON.stringify(x));
+    const y = await p.evaluate(() => ({ voces: document.querySelectorAll('.voz').length, ahora: document.querySelector('#ahora').innerText, todo: document.body.innerText }));
+    if (y.voces !== 6) fallas.push(`${donde}: el diccionario tiene ${y.voces} palabras`);
+    if (v === 'resumen' && !/Qué está esperando[\s\S]+Con \$100/.test(y.ahora)) fallas.push(`${donde}: falta explicar que espera`);
+    if (/NaN|undefined|Infinity/.test(y.todo)) fallas.push(`${donde}: hay un dato roto a la vista`);
+    if (v === 'resumen') console.log(donde, JSON.stringify(x), y.ahora.replace(/\s+/g, ' '));
     await p.screenshot({ path: path.join(fotos, donde + '.jpg'), type: 'jpeg', quality: 70 });
     await p.close();
   })));

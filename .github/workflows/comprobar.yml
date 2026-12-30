@@ -12,6 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: python3 -m unittest discover -s pruebas
+      - run: node --test pruebas/explica.test.mjs
   agentes:   # los instala de verdad y opina con una clave falsa: tiene que fallar sin comprar
     runs-on: ubuntu-latest
     timeout-minutes: 15

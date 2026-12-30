@@ -3,7 +3,8 @@ from . import cartera as K, motor
 from .estrategia import LIMITES
 
 EN_SIMPLE = {"entrada_dias": "los días de máximo para comprar", "salida_dias": "los días de mínimo para vender",
-             "tendencia_dias": "los días del promedio de tendencia", "freno_atr": "la distancia del freno"}
+             "tendencia_dias": "los días del promedio de tendencia", "freno_atr": "la distancia del freno",
+             "riesgo": "el riesgo por operación", "tope_moneda": "el tope por moneda"}
 
 
 def _nota(c):

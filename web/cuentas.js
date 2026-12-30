@@ -59,7 +59,7 @@ export function abiertas(c, vivos) {
     return { m, t: p.t + SEG, e: p.entrada, f: p.freno, u, cambio: u / p.entrada - 1, abajo: 1 - p.freno / u, peso: p.cantidad * u, ap: p.cantidad * u - p.gasto };
   }).sort((a, b) => b.cambio - a.cambio);
 }
-export const cerradas = c => c.cerradas.map(o => ({ m: o.moneda, a: o.abre + SEG, z: o.cierra + SEG, r: o.resultado, ap: o.aporte, motivo: o.motivo_salida })).sort((a, b) => a.z - b.z);
+export const cerradas = c => c.cerradas.map((o, i) => ({ i, m: o.moneda, a: o.abre + SEG, z: o.cierra + SEG, r: o.resultado, ap: o.aporte, motivo: o.motivo_salida })).sort((a, b) => a.z - b.z);
 export function metricas(c, vivos) {
   const cer = cerradas(c), gan = cer.filter(o => o.ap > 0), per = cer.filter(o => o.ap <= 0), n = cer.length, v = valor(c, vivos), ab = abiertas(c, vivos);
   const pierde = -suma(per.map(o => o.ap)), media = a => a.length ? suma(a.map(o => o.r)) / a.length : null, por = {};

@@ -1,5 +1,6 @@
 // Pinta el panel. Lee lo que el bot dejo en estado/ y config.json; nunca escribe ni decide nada.
 import * as K from './cuentas.js';
+import * as X from './explica.js';
 import { enVivo } from './precios.js';
 import { SERIE, principal, velas, caidas, chispa, riel } from './graficas.js';
 
@@ -30,6 +31,7 @@ async function traer() {
 const c = () => e.carteras[k], abiertas = () => K.abiertas(c(), vivos), fin = () => S.at(-1);
 const V = m => { const v = mer?.monedas?.[m]?.velas; return v ? K.velasCon(v, vivos[m], tVivo) : null; };
 const px = m => vivos[m] ?? V(m)?.at(-1)[4] ?? null;
+const boton = x => `<button class="explicame" data-x="${esc(x)}" aria-haspopup="dialog">Explícame</button>`;
 const luces = (p, n = 50) => `<div class="luces" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i${i < p * n ? ' class="on"' : ''}></i>`).join('')}</div>`;
 const pon = (q, h) => { const x = $(q); if (x.dataset.h !== h) { x.innerHTML = h; x.dataset.h = h; } };   // no toca lo que no cambio
 const di = (q, t) => { const x = $(q); if (x.textContent !== t) x.textContent = t; };
@@ -60,10 +62,16 @@ function vivo() {
   pon('#puerta', pu.map(z => `<li class="p"><div><b>${z.n}</b><span>${z.v}</span></div>${luces(z.ok ? 1 : z.p)}<span class="${z.ok ? 'ok' : ''}">${z.ok ? 'Cumple' : 'Falta'}</span></li>`).join(''));
   di('#puerta-n', `${SERIE[k]}: cumple ${n} de ${pu.length}. ${n === pu.length ? 'Todas cumplidas; la decisión es tuya.' : 'Sigue con dinero de mentira.'}`);
   const ab = abiertas();
-  pon('#ab', ab.map(p => {
-    const v = V(p.m), tr = v?.filter(x => x[0] >= p.t - K.SEG).map(x => x[4]) || [];
-    return `<div class="pos"><b>${esc(nombre(p.m))}<small>desde el ${dia(p.t)}</small></b>${chispa(tr.length > 3 ? tr : (v || []).slice(-20).map(x => x[4]), 150, 44)}<div class="med">${riel(p)}<div class="rot"><span>${p.abajo > 0 ? `Freno ${precio(p.f)}, ${num(p.abajo * 100)}% abajo` : `Bajo el freno de ${precio(p.f)}: si cierra así, vende`}</span><span>Ahora ${precio(p.u)}</span></div></div><span class="res ${cls(p.cambio)}">${pc(p.cambio)}</span></div>`;
-  }).join('') || `<p class="vacio">Nada comprado ahora. ${k === 'ia' && !e.hay_clave ? 'Esta alcancía no compra hasta que guardes la clave de Gemini.' : 'Espera a que una moneda rompa su máximo a favor de la tendencia.'}</p>${cercanas()}`);
+  // la lista se arma una vez y despues solo cambian los numeros: asi un toque nunca se pierde
+  pon('#ab', ab.length ? ab.map(p => `<div class="pos" data-m="${esc(p.m)}"><b>${esc(nombre(p.m))}<small>desde el ${dia(p.t)}</small></b><span class="tr"></span><div class="med"></div><span class="res"></span>${boton('c:' + p.m)}</div>`).join('')
+    : `<p class="vacio">Nada comprado ahora. ${k === 'ia' && !e.hay_clave ? 'Esta alcancía no compra hasta que guardes la clave de Gemini.' : 'Espera a que una moneda rompa su máximo a favor de la tendencia.'}</p>${cercanas()}`);
+  for (const p of ab) {
+    const d = [...$('#ab').children].find(x => x.dataset.m === p.m), v = V(p.m), tr = v?.filter(x => x[0] >= p.t - K.SEG).map(x => x[4]) || [], r = d.querySelector('.res');
+    d.querySelector('.tr').innerHTML = chispa(tr.length > 3 ? tr : (v || []).slice(-20).map(x => x[4]), 150, 44);
+    d.querySelector('.med').innerHTML = `${riel(p)}<div class="rot"><span>${p.abajo > 0 ? `Freno ${precio(p.f)}, ${num(p.abajo * 100)}% abajo` : `Bajo el freno de ${precio(p.f)}: si cierra así, vende`}</span><span>Ahora ${precio(p.u)}</span></div>`;
+    r.className = 'res ' + cls(p.cambio); r.textContent = pc(p.cambio);
+  }
+  pintaAhora();
   const lista = [...new Set([...ab.map(p => p.m), ...cfg.monedas])].filter(m => px(m)).slice(0, 5);
   pon('#viv', lista.map(m => { const v = V(m), d = v && K.cambio(v, 1); return `<div><dt>${esc(nombre(m))}</dt><dd>${precio(px(m))}</dd><dd class="${d == null ? '' : cls(d)}">${d == null ? '' : pc(d)}</dd></div>`; }).join(''));
   calcula(); G.dib();
@@ -75,7 +83,7 @@ function vivo() {
 /* ---- lo que cambia con cada turno ---- */
 function fijo() {
   document.body.classList.toggle('sin', !e);
-  pintaSalud(); di('#marca', cfg?.nombre || 'Mathias Jr.'); document.title = cfg?.nombre || 'Mathias Jr.';
+  pintaSalud(); pintaAprender(); di('#marca', cfg?.nombre || 'Mathias Jr.'); document.title = cfg?.nombre || 'Mathias Jr.';
   if (!e) {
     di('#tot', falla ? 'Sin conexión' : 'Aún sin datos'); di('#frase', falla ? '' : 'El primer resultado aparece cuando termine el primer turno.');
     for (const q of ['#v-metricas', '#v-mercados']) pon(q, '<p class="vacio ancha">Aún no hay datos. Aparecen cuando termine el primer turno.</p>');
@@ -83,7 +91,7 @@ function fijo() {
   }
   const cer = K.cerradas(c()).reverse(), n = todas ? 60 : 6;
   di('#ul-n', cer.length ? 'La más nueva primero' : '');
-  pon('#ul', cer.slice(0, n).map(o => `<article class="p"><span>${esc(nombre(o.m))}</span><b class="${cls(o.r)}">${pc(o.r)}</b><small>${esc(K.porque(o.motivo))}<br>${dia(o.a)} a ${dia(o.z)}</small></article>`).join('') || '<p class="vacio ancha">Todavía no ha cerrado ninguna operación.</p>');
+  pon('#ul', cer.slice(0, n).map(o => `<article class="p"><span>${esc(nombre(o.m))}</span><b class="${cls(o.r)}">${pc(o.r)}</b><small>${esc(K.porque(o.motivo))}<br>${dia(o.a)} a ${dia(o.z)}</small>${boton('v:' + o.i)}</article>`).join('') || '<p class="vacio ancha">Todavía no ha cerrado ninguna operación.</p>');
   const mas = $('#ul-mas'); mas.hidden = cer.length <= 6; di('#ul-mas', todas ? 'Ver menos' : `Ver más (${cer.length} en total)`);
   pintaExamen();
   // los agentes: su texto entra siempre como texto, nunca como codigo
@@ -95,9 +103,10 @@ function fijo() {
   const lista = $('#op'); lista.replaceChildren(...op.map(o => {
     const li = document.createElement('li'), a = document.createElement('div'), t = document.createElement('p'), razon = K.limpio(o.razon) || 'No dejaron explicación.';
     const uno = document.createElement('span'), dos = document.createElement('span'); a.className = 'a'; uno.textContent = nombre(o.moneda); dos.textContent = K.voto(o.voto); if (!o.compro) dos.className = 'ten';
-    a.append(uno, dos); t.textContent = razon; t.className = 'razon'; const pie = document.createElement('small'); pie.textContent = `${dia(o.t)}. ${o.compro ? 'Compró.' : 'No compró.'}`; li.append(a, t); const baj = document.createElement('div'); baj.className = 'bajo';
-    if (razon.length > 170) { const b = document.createElement('button'); b.className = 'leer'; b.textContent = 'Leer todo'; b.setAttribute('aria-expanded', 'false'); b.onclick = () => { const x = t.classList.toggle('abierto'); b.textContent = x ? 'Leer menos' : 'Leer todo'; b.setAttribute('aria-expanded', x); }; baj.append(b); }
-    baj.prepend(pie); li.append(baj); return li;
+    a.append(uno, dos); t.textContent = razon; t.className = 'razon'; const pie = document.createElement('small'); pie.textContent = `${dia(o.t)}. ${o.compro ? 'Compró.' : 'No compró.'}`; li.append(a, t); const llave = o.compro ? comprada(o) : 'o:' + e.opiniones.indexOf(o), botones = document.createElement('span'); const baj = document.createElement('div'); baj.className = 'bajo';
+    if (razon.length > 170) { const b = document.createElement('button'); b.className = 'leer'; b.textContent = 'Leer todo'; b.setAttribute('aria-expanded', 'false'); b.onclick = () => { const x = t.classList.toggle('abierto'); b.textContent = x ? 'Leer menos' : 'Leer todo'; b.setAttribute('aria-expanded', x); }; botones.append(b); }
+    if (llave) { const b = document.createElement('button'); b.className = 'explicame'; b.dataset.x = llave; b.setAttribute('aria-haspopup', 'dialog'); b.textContent = 'Explícame'; botones.append(b); }
+    baj.append(pie, botones); li.append(baj); return li;
   }));
   if (!op.length) { const li = document.createElement('li'); li.className = 'vacio'; li.textContent = e.hay_clave ? 'Aún no opinan. Los llama solo cuando las reglas encuentran una compra.' : 'Aún no hay opiniones.'; lista.append(li); }
   // que aprende
@@ -111,6 +120,38 @@ function fijo() {
   di('#pie', `Última revisión: ${dia(e.revisado)}, ${hora(e.revisado)} (hora de Ecuador). Precios públicos de Coinbase. Es una práctica con dinero de mentira, no un consejo de inversión.`);
   $$('[data-k]').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k));
   vivo();
+}
+
+/* ---- aprender: que hace ahora, "Explicame" y el diccionario ---- */
+const pasosHtml = p => p.map(([a, b]) => `<li><h3>${esc(a)}</h3><p>${esc(b)}</p></li>`).join(''), cienHtml = t => `<div class="cien"><h3>Con $100</h3><p>${esc(t)}</p></div>`;
+const comprada = o => {                       // la compra que salio de esta opinion: abierta o ya vendida
+  const a = e.carteras.ia, t = o.senal?.t ?? o.t - 2 * 86400, p = a.posiciones[o.moneda];
+  if (p && p.t >= t) return 'ia:c:' + o.moneda;
+  const i = a.cerradas.findIndex(x => x.moneda === o.moneda && x.abre >= t); return i < 0 ? null : 'ia:v:' + i;
+};
+function pintaAhora() {
+  const filas = Object.entries(mer?.monedas || {}).filter(([m]) => cfg.monedas.includes(m)).map(([m, z]) => ({ m, u: px(m), maximo: z.maximo, tendencia: z.tendencia }));
+  const a = X.ahora(e, cfg, k, { filas, precioDe: (m, p) => vivos[m] ?? p.ultimo, t: ahora() });
+  if (!$('#hechos')) $('#ahora').innerHTML = '<h2>Qué está haciendo ahora</h2><ul class="hechos" id="hechos"></ul><ul class="pasos" id="ahora-p"></ul><div id="ahora-c"></div>';
+  $('#hechos').hidden = !a.hechos.length;
+  pon('#hechos', a.hechos.map(h => `<li><span>${esc(h.txt)}<small>${dia(h.t)}, ${hora(h.t)}</small></span>${boton(h.x)}</li>`).join(''));
+  pon('#ahora-p', pasosHtml(a.pasos)); pon('#ahora-c', cienHtml(a.cien));
+}
+function explicar(llave) {
+  const ia = /^(ia|o):/.test(llave) || k === 'ia', [q, ...r] = llave.replace('ia:', '').split(':'), id = r.join(':'), a = e.carteras[ia ? 'ia' : 'reglas'], de = { cfg, reglas: e.reglas, ia };
+  const x = q === 'c' ? a.posiciones[id] && X.compra(id, a.posiciones[id], { ...de, u: vivos[id] ?? a.posiciones[id].ultimo }) : q === 'v' ? a.cerradas[id] && X.venta(a.cerradas[id], de)
+    : e.opiniones[id] && X.frenada(e.opiniones[id], { ...de, u: px(e.opiniones[id].moneda) });
+  if (!x) return;
+  $('#x-hoja').innerHTML = `<div class="x-cab"><div><h2 id="x-tit" tabindex="-1">${esc(x.titulo)}</h2><p class="nota">${dia(x.fecha)}, ${ia ? 'reglas + agentes' : 'solo reglas'}. Dinero de mentira.</p></div><button class="cerrar" aria-label="Cerrar">Cerrar</button></div><ol class="pasos">${pasosHtml(x.pasos)}</ol>${cienHtml(x.cien)}<a class="mas" href="#aprender">Ver el mini diccionario</a>`;
+  $('#explica').showModal(); $('#x-tit').focus(); $('#explica').scrollTop = 0;
+}
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-x]'); if (b) return explicar(b.dataset.x);
+  if (ev.target.closest('.cerrar') || ev.target.id === 'explica' || ev.target.closest('#explica a')) $('#explica').close();
+});
+function pintaAprender() {
+  if (!cfg) return;
+  pon('#v-aprender', `<div class="tit ancha"><h2>Mini diccionario</h2><p class="nota">Las seis palabras que más vas a ver aquí.</p></div>${X.diccionario(cfg, e, e && c()).map(([a, b, d, f]) => `<section class="p voz"><h2>${esc(a)}</h2><p>${esc(b)}</p><p class="como">${esc(d)}</p><p class="tuyo"><span>En tu bot</span>${esc(f)}</p></section>`).join('')}`);
 }
 
 /* ---- el examen con el pasado, salga como salga ---- */
@@ -193,7 +234,7 @@ $$('[data-r]').forEach(b => b.onclick = () => { G.rango(+b.dataset.r); $$('[data
 $$('[data-k]').forEach(b => b.onclick = () => { k = b.dataset.k; todas = false; if (e) fijo(); });
 $('#ul-mas').onclick = () => { todas = !todas; fijo(); };
 function ver() {
-  const h = ['metricas', 'mercados'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'resumen';
+  const h = ['metricas', 'mercados', 'aprender'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'resumen';
   $$('.vista').forEach(v => v.hidden = v.id !== 'v-' + h); document.body.dataset.v = h;
   $$('nav a').forEach(a => a.getAttribute('href') === '#' + h ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   scrollTo(0, 0); if (e) vivo();

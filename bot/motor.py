@@ -20,17 +20,19 @@ def avanzar(c, velas, reglas, cfg, por_dia, desde, solo_proponer=False, tope=Non
         for m in list(c["posiciones"]):
             if t not in sen.get(m, {}):
                 continue
-            _, salir, _, cierre = sen[m][t]
+            _, salir, _, cierre, _, minimo, _ = sen[m][t]
+            vio = {"cierre": cierre, "minimo": minimo, "dias": reglas["salida_dias"]}      # para explicarlo despues
             if cierre <= c["posiciones"][m]["freno"]:
-                K.vender(c, m, sigue[m][t], t, cfg, "salto el freno")
+                K.vender(c, m, sigue[m][t], t, cfg, "salto el freno", vio)
             elif salir:
-                K.vender(c, m, sigue[m][t], t, cfg, "se acabo la tendencia")
+                K.vender(c, m, sigue[m][t], t, cfg, "se acabo la tendencia", vio)
         for m, s in sen.items():
             if t in s and s[t][0] and m not in c["posiciones"] and (comprables is None or m in comprables):
+                vio = {"cierre": s[t][3], "maximo": s[t][4], "promedio": s[t][6], "dias": reglas["entrada_dias"], "dias_promedio": reglas["tendencia_dias"]}
                 if not solo_proponer:
-                    K.comprar(c, m, sigue[m][t], s[t][2], t, cfg, reglas, "rompio su maximo a favor de la tendencia")
+                    K.comprar(c, m, sigue[m][t], s[t][2], t, cfg, reglas, "rompio su maximo a favor de la tendencia", vio)
                 else:
-                    candidatas.append({"moneda": m, "t": t, "freno": s[t][2], "precio": sigue[m][t]})
+                    candidatas.append({"moneda": m, "t": t, "freno": s[t][2], "precio": sigue[m][t], "vio": vio})
         tras_operar = K.valorar(c, {m: sigue[m][t] for m, s in sen.items() if t in s})
         if traza is not None:
             traza[t] = (al_cierre, tras_operar)

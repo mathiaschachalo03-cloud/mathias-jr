@@ -27,7 +27,7 @@ class _Extremo:
 
 
 def senales(velas, r, por_dia):
-    """{tiempo: (entrar, salir, distancia_del_freno, cierre)}. Solo mira hacia atras."""
+    """{tiempo: (entrar, salir, distancia_del_freno, cierre, maximo, minimo, promedio)}. Solo mira hacia atras."""
     ne, ns, nt = (int(r[k] * por_dia) for k in ("entrada_dias", "salida_dias", "tendencia_dias"))
     na = 14 * por_dia
     alto, bajo = _Extremo(ne, 1), _Extremo(ns, -1)
@@ -46,6 +46,7 @@ def senales(velas, r, por_dia):
         if i >= minimo:
             # el rango por vela se lleva a escala de un dia
             freno = r["freno_atr"] * (suma_r / na) * por_dia ** 0.5
-            sal[t] = (c > alto.leer(i) and c > suma_c / nt, c < bajo.leer(i), freno, c)
+            maximo, minimo_, promedio = alto.leer(i), bajo.leer(i), suma_c / nt
+            sal[t] = (c > maximo and c > promedio, c < minimo_, freno, c, maximo, minimo_, promedio)
         alto.meter(i, h); bajo.meter(i, l)
     return sal

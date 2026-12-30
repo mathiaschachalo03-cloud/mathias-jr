@@ -1,0 +1,37 @@
+// Las explicaciones salen de los numeros guardados y nunca muestran datos rotos. Uso: node --test pruebas/
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as X from '../web/explica.js';
+const cfg = { costo_por_lado: .0025, puerta: { caida_maxima: .2 }, monedas: ['BTC-USD', 'ETH-USD'] }, reglas = { entrada_dias: 20, salida_dias: 10, tendencia_dias: 50, freno_atr: 3, riesgo: .004 };
+const vio = { cierre: 100, maximo: 98, promedio: 90, dias: 20, dias_promedio: 50 }, gasto = .04, p = { cantidad: gasto * .9975 / 100, gasto, entrada: 100, ultimo: 100, freno: 90, t: 0, total: 1, vio };
+const todo = x => [x.titulo, x.cien, ...x.pasos.flat()].join(' '), sano = x => assert.doesNotMatch(todo(x), /NaN|undefined|null|Infinity|\[object/);
+const venta = (salida, motivo, v) => { const r = p.cantidad * salida * .9975; return X.venta({ moneda: 'BTC-USD', abre: 0, cierra: 864000, entrada: 100, salida, resultado: r / gasto - 1, aporte: r - gasto, motivo_salida: motivo, cantidad: p.cantidad, gasto, freno: 90, total: 1, vio_salida: v }, { cfg }); };
+
+test('compra: 4 frases y $100 con numeros exactos', () => {
+  const x = X.compra('BTC-USD', p, { u: 110, cfg, reglas }); sano(x); assert.equal(x.pasos.length, 4);
+  assert.match(x.cien, /puso \$4 en Bitcoin\. Hoy esa parte vale \$4,39: va ganando \$0,39/);      // 4 * .9975 * 1.1
+  assert.match(x.cien, /cerca de \$0,42/);                                                             // 4 - 4*.9975*.9*.9975
+  assert.match(X.compra('BTC-USD', p, { u: 89, cfg, reglas }).pasos[3][1], /bajo el freno/);
+});
+test('venta: dice por que, cuanto y que se aprende segun lo que paso', () => {
+  const a = venta(89.5, 'salto el freno', { cierre: 89, minimo: 85, dias: 10 }), b = venta(130, 'se acabo la tendencia', { cierre: 131, minimo: 132, dias: 10 }), c = venta(97, 'se acabo la tendencia', { cierre: 97, minimo: 98, dias: 10 }), d = venta(80, 'salto el freno', { cierre: 82, minimo: 85, dias: 10 });
+  for (const x of [a, b, c, d]) { sano(x); assert.equal(x.pasos.length, 5); }
+  assert.match(a.pasos[1][1], /debajo del freno \(90,00\)/); assert.match(a.pasos[4][1], /parte del plan/); assert.match(b.pasos[4][1], /ganancia grande/); assert.match(c.pasos[4][1], /no asegura/); assert.match(d.pasos[4][1], /más de lo planeado/);
+  assert.match(b.cien, /ganó \$1,17/);                                                                 // 4*.9975*1.3*.9975 - 4
+});
+test('frenada: no arriesgo nada, y sin datos no inventa', () => {
+  const o = { t: 9, moneda: 'ETH-USD', voto: 'Hold', compro: false, porque_no: 'voto', senal: { t: 0, precio: 100, freno: 10, habria: .04, vio } };
+  const x = X.frenada(o, { u: 90, cfg }); sano(x); assert.match(x.pasos[2][1], /^Nada/); assert.match(x.cien, /iría perdiendo \$0,41/);
+  sano(X.frenada({ ...o, senal: undefined }, { u: null, cfg })); assert.match(X.frenada({ ...o, voto: 'Buy', porque_no: 'chica' }, { u: 90, cfg }).pasos[1][1], /menos de 1%/);
+});
+test('ahora: explica que espera en cada caso', () => {
+  const T = 1e6, e = (c = {}, x = {}) => ({ revisado: T, reglas, hay_clave: true, opiniones: [], pendientes: [], carteras: { reglas: { efectivo: 1, posiciones: {}, cerradas: [], ...c }, ia: { efectivo: 1, posiciones: {}, cerradas: [], ...c } }, ...x });
+  const filas = [{ m: 'BTC-USD', u: 100, maximo: 110, tendencia: 120 }, { m: 'ETH-USD', u: 100, maximo: 105, tendencia: 90 }], de = { filas, precioDe: () => 100, t: T };
+  const q = X.ahora(e(), cfg, 'reglas', de); assert.equal(q.hechos.length, 0); assert.match(q.pasos[0][1], /^Nada/); assert.match(q.pasos[3][1], /Ethereum: tendría que subir 5,0% y cerrar por encima de 105,00/); assert.match(q.cien, /\$100 están en efectivo/);
+  assert.match(X.ahora(e({}, { hay_clave: false }), cfg, 'ia', de).pasos[1][1], /falta la clave/);
+  assert.match(X.ahora(e({}, { pendientes: [{ moneda: 'BTC-USD' }] }), cfg, 'ia', de).pasos[1][1], /Espera el voto/);
+  assert.match(X.ahora(e(), cfg, 'reglas', { ...de, filas: [{ m: 'BTC-USD', u: 130, maximo: 110, tendencia: 120 }] }).pasos[1][1], /falta que la vela/);
+  assert.match(X.ahora(e(), cfg, 'reglas', { ...de, filas: [] }).pasos[1][1], /no guardó los precios/);
+  const h = X.ahora(e({ efectivo: .96, posiciones: { 'BTC-USD': { ...p, t: T - 30000 } } }), cfg, 'reglas', de); assert.equal(h.hechos[0].x, 'c:BTC-USD'); assert.match(h.pasos[2][1], /cerca de 0,4%/);
+});
+test('diccionario: las seis palabras, con y sin datos', () => { for (const a of [[null, null], [{ reglas }, { cerradas: [], posiciones: {}, caida_maxima: 0 }]]) { const d = X.diccionario({ ...cfg, reglas }, ...a); assert.deepEqual(d.map(x => x[0]), ['Operación', 'Freno', 'Riesgo', 'Caída', 'Tendencia', 'Comisión']); assert.doesNotMatch(d.flat().join(), /NaN|undefined/); } });

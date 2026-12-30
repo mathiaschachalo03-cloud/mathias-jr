@@ -55,7 +55,8 @@ def aplicar(r, precio=datos.precio, ahora=None):
         p = next((x for x in e["pendientes"] if x["moneda"] == v["moneda"]), None)
         if p is None:            # solo puede opinar de lo que las reglas ya encontraron
             continue
-        ok = v["voto"] in COMPRA
+        ok, porque = v["voto"] in COMPRA, "voto"
+        habria = K.tamano(e["carteras"]["ia"], p["precio"], p["freno"], e["reglas"]) / e["carteras"]["ia"]["valor"]
         if ok:
             try:
                 valor = precio(p["moneda"])
@@ -64,9 +65,11 @@ def aplicar(r, precio=datos.precio, ahora=None):
                 falla = True
                 break
             ok = K.comprar(e["carteras"]["ia"], p["moneda"], valor, p["freno"], e["ultimo"], cfg, e["reglas"],
-                           "reglas + agentes: " + v["voto"])
+                           "reglas + agentes: " + v["voto"], p.get("vio"))
+            porque = None if ok else "freno" if valor <= p["freno"] else "chica"
         e["opiniones"].append({"t": ahora, "moneda": p["moneda"], "voto": v["voto"], "compro": ok, "razon": v["razon"][:1500],
-                               "modelo": cfg["agentes"]["modelo"]})
+                               "modelo": cfg["agentes"]["modelo"], "porque_no": porque,      # voto, freno o chica
+                               "senal": {"t": p["t"], "precio": p["precio"], "freno": p["freno"], "habria": habria, "vio": p.get("vio")}})
         e["pendientes"].remove(p)
     if falla:
         e["fallas_ia"], e["falla_ia_t"] = e.get("fallas_ia", 0) + 1, ahora
