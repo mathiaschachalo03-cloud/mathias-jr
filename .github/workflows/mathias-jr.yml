@@ -2,6 +2,8 @@ name: Mathias Jr
 on:
   schedule:
     - cron: "23 */3 * * *"   # cada 3 horas; las velas son de 6, asi hay un segundo intento
+  push:
+    branches: [main]          # al unir cambios corre de una vez y publica el panel nuevo
   workflow_dispatch:
     inputs:
       examen:
@@ -18,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Pruebas del codigo
         run: python3 -m unittest discover -s pruebas
       - name: Examen con el pasado
@@ -56,3 +58,26 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git add -A estado '*.md'
           git diff --cached --quiet || (git commit -qm "Turno" && git pull -q --rebase && git push -q)
+      - name: Armar el panel          # tambien si el turno fallo: el panel tiene que avisarlo
+        if: ${{ !cancelled() }}
+        run: python3 -m bot.sitio
+      - name: Subir el panel
+        if: ${{ !cancelled() }}
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _sitio
+  publicar:
+    needs: turno
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pagina.outputs.page_url }}
+    steps:
+      - name: Publicar el panel
+        id: pagina
+        uses: actions/deploy-pages@v5

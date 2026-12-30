@@ -1,6 +1,6 @@
 import json, math, os, pathlib, random, shutil, sys, tempfile, unittest
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
-from bot import agentes, aprendizaje, archivos as A, cartera as K, datos, motor, panel, salud, turno
+from bot import agentes, aprendizaje, archivos as A, cartera as K, datos, mercado, motor, panel, salud, sitio, turno
 from bot.estrategia import senales, velas_necesarias
 
 SEG, CFG = datos.SEG, json.loads((pathlib.Path(__file__).resolve().parent.parent / "config.json").read_text())
@@ -179,6 +179,21 @@ class Revision(Base):
         self.correr([], traer=faltan); e = A.leer("estado.json")
         K.comprar(e["carteras"]["reglas"], "DOT-USD", 1e6, 1, e["ultimo"], CFG, e["reglas"], "m"); A.guardar("estado.json", e)
         e = turno.turno(faltan, FIN - 399 * SEG + 60); self.assertNotIn("DOT-USD", e["carteras"]["reglas"]["posiciones"])
+
+    def test_el_turno_deja_precios_para_el_panel(self):
+        self.correr([1])
+        z = A.leer("mercado.json"); self.assertEqual(set(z["monedas"]), set(CFG["monedas"]))
+        for m, x in z["monedas"].items():
+            v = [y for y in TODO[m] if y[0] < z["t"] // SEG * SEG]
+            self.assertAlmostEqual(x["maximo"], max(y[2] for y in v[-80:])); self.assertAlmostEqual(x["tendencia"], sum(y[4] for y in v[-200:]) / 200)
+            self.assertEqual(x["velas"][-1][0], z["t"] // SEG * SEG)
+
+    def test_sitio_lleva_solo_lo_necesario(self):
+        web = pathlib.Path(__file__).resolve().parent.parent / "web"
+        d = sitio.armar(web); self.assertFalse((d / "estado" / "estado.json").exists())      # sin datos no se cae
+        self.correr([1]); (self.d / "estado" / "memoria_agentes.md").write_text("x"); d = sitio.armar(web)
+        self.assertEqual(sorted(x.name for x in (d / "estado").iterdir()), ["estado.json", "mercado.json"])
+        self.assertTrue((d / "index.html").exists() and (d / "config.json").exists())
 
     def test_salud_recuerda_el_ultimo_turno_bueno(self):
         salud.anotar(True, ahora=100); salud.anotar(False, "x" * 999, ahora=200); s = A.leer("salud.json")

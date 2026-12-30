@@ -2,6 +2,9 @@
 from . import cartera as K, motor
 from .estrategia import LIMITES
 
+EN_SIMPLE = {"entrada_dias": "los días de máximo para comprar", "salida_dias": "los días de mínimo para vender",
+             "tendencia_dias": "los días del promedio de tendencia", "freno_atr": "la distancia del freno"}
+
 
 def _nota(c):
     return (c["valor"] - 1) / max(c["caida_maxima"], 0.05)

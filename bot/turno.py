@@ -1,6 +1,6 @@
 """Un turno: trae precios, procesa lo pendiente, aprende una vez por semana, guarda."""
 import os, sys, time
-from . import aprendizaje, archivos as A, cartera as K, datos, motor, panel, salud
+from . import aprendizaje, archivos as A, cartera as K, datos, mercado, motor, panel, salud
 from .estrategia import velas_necesarias
 
 D = datos.POR_DIA
@@ -20,7 +20,7 @@ def config_cambio(e, cfg, ahora):
     toco = {k: x for k, x in cfg["reglas"].items() if x != antes.get(k)}
     if toco:
         e["reglas"], e["copia"] = dict(e["reglas"], **toco), None    # el duelo ya no seria parejo
-        e["aprendizaje"].append({"t": ahora, "texto": "Cambiaste config.json: " + ", ".join(f"{k} = {x}" for k, x in toco.items()) + "."})
+        e["aprendizaje"].append({"t": ahora, "texto": "Cambiaste las reglas en config.json: " + ", ".join(f"{aprendizaje.EN_SIMPLE.get(k, k)} = {x}" for k, x in toco.items()) + "."})
     e["reglas_config"] = cfg["reglas"]
 
 
@@ -71,6 +71,7 @@ def turno(traer=datos.traer, ahora=None):
     abiertas = e["carteras"]["ia"]["posiciones"]
     e["pendientes"] = [p for p in e["pendientes"] if ahora - p["t"] - datos.SEG < limite and p["moneda"] not in abiertas]
     e["revisado"] = ahora
+    mercado.escribir({m: v[m] for m in v if m in cfg["monedas"] or m in abiertas or m in e["carteras"]["reglas"]["posiciones"]}, e["reglas"], D, ahora)
     aprender(e, cfg, traer, ahora)
     A.guardar("estado.json", e)
     return e
@@ -82,11 +83,12 @@ def aprender(e, cfg, traer, ahora):
     if cop:
         fallo = aprendizaje.juzgar(cop, e["carteras"]["reglas"], e["ultimo"], cfg)
         if fallo is not None:
+            nombre = aprendizaje.EN_SIMPLE.get(cop["cambio"], cop["cambio"])
             if fallo:
                 e["reglas"] = cop["reglas"]
-                anotar(f"La copia gano: {cop['cambio']} pasa de {cop['antes']} a {cop['despues']}.")
+                anotar(f"La copia ganó: {nombre} pasa de {cop['antes']} a {cop['despues']}.")
             else:
-                anotar(f"La copia perdio: se descarta {cop['cambio']} = {cop['despues']}.")
+                anotar(f"La copia perdió: se descarta cambiar {nombre} de {cop['antes']} a {cop['despues']}.")
             e["copia"] = None
         return
     if e["semana"] == semana:
@@ -98,11 +100,11 @@ def aprender(e, cfg, traer, ahora):
     e["semana"] = semana
     x = aprendizaje.proponer(v, e["reglas"], cfg, D, e["probadas"])
     if x is None:
-        return anotar("Reviso las reglas y ningun cambio fue mejor. Todo sigue igual.")
+        return anotar("Revisó las reglas y ningún cambio fue mejor. Todo sigue igual.")
     p = e["carteras"]["reglas"]["valor"]
     e["probadas"].append([x["cambio"], x["despues"]])
     e["copia"] = dict(x, cartera=K.nueva(e["ultimo"]), base=p, pico_principal=p, caida_principal=0.0)
-    anotar(f"Empieza a probar en una copia: {x['cambio']} de {x['antes']} a {x['despues']}.")
+    anotar(f"Empieza a probar en una copia: {aprendizaje.EN_SIMPLE.get(x['cambio'], x['cambio'])}, de {x['antes']} a {x['despues']}.")
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 name: Comprobar cambios
-# Corre al subir a una rama de trabajo. Usa precios reales, pero NO guarda nada en el repositorio.
+# Corre al subir a una rama de trabajo. Usa precios reales, pero NO guarda nada en el repositorio ni publica.
 on:
   push:
     branches: ["claude/**"]
@@ -10,19 +10,32 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: python3 -m unittest discover -s pruebas
   examen:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: python3 -m bot.pasado
-  turno-real:
+  turno-y-panel:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: python3 -m bot.turno
       - run: python3 -m bot.turno
-      - run: cat PANEL.md && head -c 6000 estado/estado.json && cat estado/salud.json
+      - run: cat PANEL.md && head -c 3000 estado/estado.json && cat estado/salud.json
+      - run: python3 -m bot.sitio && ls -laR _sitio
+      - name: Abrir el panel en Chrome con precios en vivo
+        env:
+          CHROME_CANAL: chrome
+        run: |
+          npm install --silent --no-save --prefix /tmp/n playwright-core
+          NODE_PATH=/tmp/n/node_modules node pruebas/ver_panel.js _sitio /tmp/fotos
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: fotos-del-panel
+          path: /tmp/fotos
+          retention-days: 7

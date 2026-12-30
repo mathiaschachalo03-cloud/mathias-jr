@@ -1,0 +1,202 @@
+// Pinta el panel. Lee lo que el bot dejo en estado/ y config.json; nunca escribe ni decide nada.
+import * as K from './cuentas.js';
+import { enVivo } from './precios.js';
+import { SERIE, principal, velas, caidas, chispa, riel } from './graficas.js';
+
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const { esc, num, pc, precio, cls, nombre, corto, dia, hora, rato } = K, ahora = () => Date.now() / 1000;
+let cfg = null, e = null, s = null, mer = null, falla = '';      // config, estado, salud y mercado
+let k = 'reglas', elegida = 'BTC-USD', todas = false, S = null;  // lo que elegiste ver
+const vivos = {}; let tVivo = 0;
+
+/* ---- leer los datos ---- */
+async function leer(n) {                       // null = el archivo todavia no existe
+  const r = await fetch(`${n}?t=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store' });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(n + ' ' + r.status);
+  return r.json();
+}
+async function traer() {
+  try {
+    const x = await Promise.all(['config.json', 'estado/estado.json', 'estado/salud.json', 'estado/mercado.json'].map(leer));
+    const nuevo = JSON.stringify([x[1]?.revisado, x[2]?.t, x[1]?.opiniones?.length]) !== JSON.stringify([e?.revisado, s?.t, e?.opiniones?.length]) || !cfg || falla;
+    [cfg, e, s, mer] = x; falla = '';
+    if (e && e.revisado > tVivo) { for (const m in vivos) delete vivos[m]; tVivo = 0; }    // lo guardado es mas nuevo
+    return nuevo;
+  } catch (err) { console.warn('No pude leer los datos:', err.message); const antes = falla; falla = 'No pude leer los datos del bot. Revisa tu conexión; reintento solo.'; return !antes; }
+}
+
+/* ---- atajos ---- */
+const c = () => e.carteras[k], abiertas = () => K.abiertas(c(), vivos), fin = () => S.at(-1);
+const V = m => { const v = mer?.monedas?.[m]?.velas; return v ? K.velasCon(v, vivos[m], tVivo) : null; };
+const px = m => vivos[m] ?? V(m)?.at(-1)[4] ?? null;
+const luces = (p, n = 50) => `<div class="luces" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i${i < p * n ? ' class="on"' : ''}></i>`).join('')}</div>`;
+const pon = (q, h) => { const x = $(q); if (x.dataset.h !== h) { x.innerHTML = h; x.dataset.h = h; } };   // no toca lo que no cambio
+const di = (q, t) => { const x = $(q); if (x.textContent !== t) x.textContent = t; };
+
+/* ---- estado del bot: siempre a la vista ---- */
+function pintaSalud() {
+  const h = falla && !cfg ? { k: 'error', b: 'Sin conexión', x: '' } : K.salud(e, s, ahora()), x = $('#est');
+  x.dataset.k = h.k; pon('#est', `<b>${h.b}</b>${h.x ? ', ' + esc(h.x) : ''}`);
+  const aviso = falla || h.detalle || ''; $('#aviso').hidden = !aviso; di('#aviso', aviso);
+}
+
+/** Si no hay nada comprado: las monedas que estan mas cerca de una señal. */
+function cercanas() {
+  const f = Object.entries(mer?.monedas || {}).map(([m, z]) => ({ m, d: Math.max(0, 1 - px(m) / z.maximo), bien: px(m) > z.tendencia })).sort((a, b) => a.d - b.d).slice(0, 4);
+  return f.length ? `<ul class="cerca">${f.map(z => `<li><span>${esc(nombre(z.m))}</span><span>${z.d ? `a ${num(z.d * 100)}% de su máximo` : 'rompe su máximo'}${z.bien ? '' : ', aún bajo su promedio'}</span></li>`).join('')}</ul>` : '';
+}
+
+/* ---- lo que cambia con cada precio ---- */
+function vivo() {
+  if (!e) return;
+  S = K.serie(e, cfg, vivos, tVivo);
+  const f = fin(), r = f[k], h = f.hold;
+  di('#tot', pc(r)); di('#frase', K.frase(r, h)); $('#tot').classList.toggle('baja', r < -5e-4);
+  const v = $('#vivo'), alDia = ahora() - tVivo < 60; v.hidden = false; v.classList.toggle('si', alDia);
+  di('#vivo', alDia ? 'Precios en vivo' : `Precios de las ${hora(tVivo || e.revisado)}${ahora() - (tVivo || e.revisado) > 86400 ? ' del ' + dia(tVivo || e.revisado) : ''}`);
+  $('#principal').setAttribute('aria-label', `Resultado en el tiempo. ${['reglas', 'ia', 'hold'].map(q => SERIE[q] + ' ' + pc(f[q])).join(', ')}.`);
+  const pu = K.puerta(c(), r, h, cfg), n = pu.filter(p => p.ok).length;
+  pon('#puerta', pu.map(z => `<li class="p"><div><b>${z.n}</b><span>${z.v}</span></div>${luces(z.ok ? 1 : z.p)}<span class="${z.ok ? 'ok' : ''}">${z.ok ? 'Cumple' : 'Falta'}</span></li>`).join(''));
+  di('#puerta-n', `${SERIE[k]}: cumple ${n} de ${pu.length}. ${n === pu.length ? 'Todas cumplidas; la decisión es tuya.' : 'Sigue con dinero de mentira.'}`);
+  const ab = abiertas();
+  pon('#ab', ab.map(p => {
+    const v = V(p.m), tr = v?.filter(x => x[0] >= p.t - K.SEG).map(x => x[4]) || [];
+    return `<div class="pos"><b>${esc(nombre(p.m))}<small>desde el ${dia(p.t)}</small></b>${chispa(tr.length > 3 ? tr : (v || []).slice(-20).map(x => x[4]), 150, 44)}<div class="med">${riel(p)}<div class="rot"><span>${p.abajo > 0 ? `Freno ${precio(p.f)}, ${num(p.abajo * 100)}% abajo` : `Bajo el freno de ${precio(p.f)}: si cierra así, vende`}</span><span>Ahora ${precio(p.u)}</span></div></div><span class="res ${cls(p.cambio)}">${pc(p.cambio)}</span></div>`;
+  }).join('') || `<p class="vacio">Nada comprado ahora. ${k === 'ia' && !e.hay_clave ? 'Esta alcancía no compra hasta que guardes la clave de Gemini.' : 'Espera a que una moneda rompa su máximo a favor de la tendencia.'}</p>${cercanas()}`);
+  const lista = [...new Set([...ab.map(p => p.m), ...cfg.monedas])].filter(m => px(m)).slice(0, 5);
+  pon('#viv', lista.map(m => { const v = V(m), d = v && K.cambio(v, 1); return `<div><dt>${esc(nombre(m))}</dt><dd>${precio(px(m))}</dd><dd class="${d == null ? '' : cls(d)}">${d == null ? '' : pc(d)}</dd></div>`; }).join(''));
+  calcula(); G.dib();
+  const vista = document.body.dataset.v;
+  if (vista === 'metricas') pintaMetricas();
+  if (vista === 'mercados') pintaMercados();
+}
+
+/* ---- lo que cambia con cada turno ---- */
+function fijo() {
+  document.body.classList.toggle('sin', !e);
+  pintaSalud(); di('#marca', cfg?.nombre || 'Mathias Jr.'); document.title = cfg?.nombre || 'Mathias Jr.';
+  if (!e) {
+    di('#tot', falla ? 'Sin conexión' : 'Aún sin datos'); di('#frase', falla ? '' : 'El primer resultado aparece cuando termine el primer turno.');
+    for (const q of ['#v-metricas', '#v-mercados']) pon(q, '<p class="vacio ancha">Aún no hay datos. Aparecen cuando termine el primer turno.</p>');
+    di('#pie', ''); G.dib(); return;
+  }
+  const cer = K.cerradas(c()).reverse(), n = todas ? 60 : 6;
+  di('#ul-n', cer.length ? 'La más nueva primero' : '');
+  pon('#ul', cer.slice(0, n).map(o => `<article class="p"><span>${esc(nombre(o.m))}</span><b class="${cls(o.r)}">${pc(o.r)}</b><small>${esc(K.porque(o.motivo))}<br>${dia(o.a)} a ${dia(o.z)}</small></article>`).join('') || '<p class="vacio ancha">Todavía no ha cerrado ninguna operación.</p>');
+  const mas = $('#ul-mas'); mas.hidden = cer.length <= 6; di('#ul-mas', todas ? 'Ver menos' : `Ver más (${cer.length} en total)`);
+  // los agentes: su texto entra siempre como texto, nunca como codigo
+  const op = e.opiniones.slice(-3).reverse(), pen = e.pendientes.map(p => nombre(p.moneda)), notas = [];
+  if (!e.hay_clave) notas.push('Falta la clave de Gemini: los agentes no opinan y siguen solo las reglas.');
+  if (pen.length && e.hay_clave) notas.push(`Esperando opinión: ${pen.join(', ')}.`);
+  if (e.falla_ia_t && ahora() - e.falla_ia_t < 86400) notas.push(`La IA no respondió hace ${rato(ahora() - e.falla_ia_t)}. Sin respuesta no se compra.`);
+  $('#op-n').hidden = !notas.length; di('#op-n', notas.join(' '));
+  const lista = $('#op'); lista.replaceChildren(...op.map(o => {
+    const li = document.createElement('li'), a = document.createElement('div'), t = document.createElement('p'), razon = K.limpio(o.razon) || 'No dejaron explicación.';
+    const uno = document.createElement('span'), dos = document.createElement('span'); a.className = 'a'; uno.textContent = nombre(o.moneda); dos.textContent = K.voto(o.voto); if (!o.compro) dos.className = 'ten';
+    a.append(uno, dos); t.textContent = razon; t.className = 'razon'; const pie = document.createElement('small'); pie.textContent = `${dia(o.t)}. ${o.compro ? 'Compró.' : 'No compró.'}`; li.append(a, t); const baj = document.createElement('div'); baj.className = 'bajo';
+    if (razon.length > 170) { const b = document.createElement('button'); b.className = 'leer'; b.textContent = 'Leer todo'; b.setAttribute('aria-expanded', 'false'); b.onclick = () => { const x = t.classList.toggle('abierto'); b.textContent = x ? 'Leer menos' : 'Leer todo'; b.setAttribute('aria-expanded', x); }; baj.append(b); }
+    baj.prepend(pie); li.append(baj); return li;
+  }));
+  if (!op.length) { const li = document.createElement('li'); li.className = 'vacio'; li.textContent = e.hay_clave ? 'Aún no opinan. Los llama solo cuando las reglas encuentran una compra.' : 'Aún no hay opiniones.'; lista.append(li); }
+  // que aprende
+  const x = e.copia, ap = e.aprendizaje.slice(-4).reverse(); let h = '';
+  if (x) {
+    const [t, u] = K.REGLA[x.cambio] || [x.cambio, ''], q = v => String(v).replace('.', ','), d = Math.max(0, Math.floor((e.revisado - x.cartera.desde) / 86400)), o = x.cartera.cerradas.length, g = cfg.copia;
+    h = `<div class="duelo"><div class="d"><s>${esc(q(x.antes))}</s> → ${esc(q(x.despues))}</div><div><span>${esc(t)}, a prueba en una copia</span>${luces(Math.min(1, d / g.dias_minimos, o / g.operaciones_minimas))}<small>Día ${d} de ${g.dias_minimos}, ${o} de ${g.operaciones_minimas} operaciones</small></div></div>
+      <p class="nota">En ${esc(u)}. Desde que empezó la prueba: la copia va ${pc(x.cartera.valor - 1)}, las reglas de ahora ${pc(e.carteras.reglas.valor / x.base - 1)}. Solo cambia si gana al final.</p>`;
+  } else h = '<p class="nota" style="margin-top:14px">No hay ningún cambio a prueba. Revisa una vez por semana y solo prueba lo que habría sido mejor en el pasado.</p>';
+  pon('#ap', h + `<ul class="li">${ap.map(a => `<li><p>${esc(a.texto)} <small>${dia(a.t)}</small></p></li>`).join('') || '<li class="vacio">Todavía no ha aprendido nada.</li>'}</ul>`);
+  di('#pie', `Última revisión: ${dia(e.revisado)}, ${hora(e.revisado)} (hora de Ecuador). Precios públicos de Coinbase. Es una práctica con dinero de mentira, no un consejo de inversión.`);
+  $$('[data-k]').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k));
+  vivo();
+}
+
+/* ---- metricas ---- */
+let graficaCaidas = null, graficaVelas = null;
+function pintaMetricas() {
+  const m = K.metricas(c(), vivos), no = 'Sin datos', r = fin()[k], x = (v, f) => v == null ? no : f(v);
+  const kp = [['Resultado', pc(r), 'Después de comisiones', cls(r)], ['Peor caída', num(c().caida_maxima * 100) + '%', 'Lo más que bajó desde su punto más alto', c().caida_maxima > 5e-4 ? 'baja' : ''],
+    ['Aciertos', x(m.aciertos, v => num(v * 100, 0) + '%'), `${m.gan} ganadas y ${m.per} perdidas`], ['Gana por cada 1 perdido', x(m.factor, v => num(v, 2)), 'Más de 1 es bueno'],
+    ['Ganancia media', x(m.mg, pc), 'Cuando acierta', m.mg == null ? '' : 'sube'], ['Pérdida media', x(m.mp, pc), 'Cuando falla', m.mp == null ? '' : 'baja'],
+    ['Tiempo por operación', x(m.dias, v => v < 1.5 ? num(v * 24, 0) + ' h' : num(v, 0) + ' días'), 'En promedio'], ['Invertido ahora', num(m.invertido * 100, 0) + '%', 'El resto está en efectivo']];
+  if (!$('#caidas')) {
+    $('#v-metricas').innerHTML = `<div class="tit ancha"><h2>Métricas</h2><p class="nota" id="met-n"></p></div><div class="kpis" id="kpis"></div>
+      <section class="p ancha"><h2>Caídas desde el punto más alto</h2><p class="nota">Bot en línea llena, Bitcoin en puntos.</p><div class="lz" id="caidas" role="img" aria-label="Caídas del bot y de Bitcoin"></div></section>
+      <section class="p"><h2>Cada operación, en orden</h2><p class="nota">Hacia arriba ganó, hacia abajo perdió.</p><div id="m-ops"></div></section>
+      <section class="p"><h2>Mes a mes</h2><p class="nota">Bot y, debajo, Bitcoin sin tocar.</p><div class="meses" id="m-mes"></div></section>
+      <section class="p"><h2>Qué moneda aportó más</h2><p class="nota">Puntos sobre el total, con lo abierto incluido.</p><div class="aporte" id="m-apo"></div></section>`;
+    delete $('#v-metricas').dataset.h;
+    graficaCaidas = caidas($('#caidas'), () => { if (!e || !S) return null; const t = S.map(f => f.t), a = K.caidas(S, k), b = K.caidas(S, 'hold'); return { bot: t.map((z, i) => [z, a[i]]), btc: t.map((z, i) => [z, b[i]]), tope: cfg.puerta.caida_maxima, t0: t[0], t1: t.at(-1) }; });
+  }
+  di('#met-n', `De la alcancía ${k === 'ia' ? 'con reglas y agentes' : 'solo con reglas'}. La cambias en Resumen.`);
+  pon('#kpis', kp.map(z => `<div class="kpi"><span>${z[0]}</span><b class="${z[1] === no ? 'nada' : z[3] || ''}">${z[1]}</b><small>${z[2]}</small></div>`).join(''));
+  const ult = m.cer.slice(-80), mx = Math.max(...ult.map(o => Math.abs(o.r))), me = K.meses(S, k), mm = Math.max(1e-9, ...me.flatMap(z => [Math.abs(z.r), Math.abs(z.h)])), mo = Math.max(1e-9, ...m.por.map(z => Math.abs(z[1])));
+  const barra = (v, t, q = '') => `<i class="${q || cls(v)}" style="${v < 0 ? 'right' : 'left'}:50%;width:${(Math.abs(v) / t * 50).toFixed(1)}%"></i>`;
+  pon('#m-ops', ult.length ? `<div class="ops">${ult.map(o => `<i class="${o.r > 0 ? 'sube' : 'baja'}" title="${esc(nombre(o.m))} ${pc(o.r)}, ${dia(o.z)}"><s style="height:${(Math.abs(o.r) / mx * 50).toFixed(1)}%"></s></i>`).join('')}</div><div class="ext"><span>Mejor <b class="${cls(m.mejor)}">${pc(m.mejor)}</b></span><span>Peor <b class="${cls(m.peor)}">${pc(m.peor)}</b></span></div>` : '<p class="vacio">Todavía no ha cerrado ninguna operación.</p>');
+  pon('#m-mes', me.map(z => `<div><span>${z.n}</span><u>${barra(z.r, mm)}${barra(z.h, mm, 'btc')}</u><b class="${cls(z.r)}">${pc(z.r)}</b><em>${pc(z.h)}</em></div>`).join(''));
+  pon('#m-apo', m.por.map(z => `<div><span>${esc(nombre(z[0]))}</span><u>${barra(z[1], mo)}</u><b class="${cls(z[1])}">${pc(z[1])}</b></div>`).join('') || '<p class="vacio">Todavía no ha comprado nada.</p>');
+  graficaCaidas();
+}
+
+/* ---- mercados ---- */
+function pintaMercados() {
+  const ms = Object.keys(mer?.monedas || {});
+  if (!$('#velas')) {
+    $('#v-mercados').innerHTML = `<div class="merc" role="group" aria-label="Mercados"><button aria-pressed="true">Cripto<small>${cfg.monedas.length} monedas</small></button><button disabled>Oro<small>Sin conectar</small></button><button disabled>Otro mercado<small>Sin conectar</small></button></div>
+      <section class="p ancha"><h2 id="mnom"></h2><div class="mdat" id="mdat"></div><div class="lz" id="velas" role="img"></div></section>
+      <section class="p ancha"><h2>Radar</h2><p class="nota" id="radar-n"></p><div class="radar" id="radar"></div></section>`;
+    delete $('#v-mercados').dataset.h;
+    graficaVelas = velas($('#velas'), () => e && { V: V(elegida), q: abiertas().find(p => p.m === elegida) });
+  }
+  if (!ms.length) { di('#mnom', 'Sin precios'); di('#mdat', 'La última revisión no pudo guardar los precios. Vuelven con la próxima.'); $('#velas').hidden = true; di('#radar-n', 'Sin datos por ahora.'); $('#radar').replaceChildren(); return; }
+  $('#velas').hidden = false; if (!ms.includes(elegida)) elegida = ms[0];
+  const ab = abiertas(), q = ab.find(p => p.m === elegida), v = V(elegida), d = K.cambio(v, 1), w = K.cambio(v, 7), R = e.reglas;
+  di('#mnom', nombre(elegida)); $('#velas').setAttribute('aria-label', `Precio de ${nombre(elegida)}: ${precio(v.at(-1)[4])}`);
+  pon('#mdat', `<b>${precio(v.at(-1)[4])}</b>${d == null ? '' : `<span class="${cls(d)}">${pc(d)} en 24 h</span>`}${w == null ? '' : `<span class="${cls(w)}">${pc(w)} en 7 días</span>`}<span>${q ? `Comprada en ${precio(q.e)}, freno en ${precio(q.f)}` : 'Sin compra abierta'}</span>`);
+  di('#radar-n', `Qué tan cerca está cada moneda de romper su máximo de ${num(R.entrada_dias, 0)} días. El bot compra si lo rompe y además está sobre su promedio de ${num(R.tendencia_dias, 0)} días.`);
+  const filas = ms.map(m => { const v = V(m), z = mer.monedas[m], u = v.at(-1)[4]; return { m, v, u, falta: Math.max(0, 1 - u / z.maximo), rompe: u > z.maximo, bien: u > z.tendencia, w: K.cambio(v, 7), q: ab.some(p => p.m === m) }; });
+  const caja = $('#radar'), hay = Object.fromEntries([...caja.children].map(b => [b.dataset.m, b]));
+  for (const f of filas) {                    // cada fila se actualiza en su sitio: no se pierde el toque ni el foco
+    let b = hay[f.m];
+    if (!b) { b = document.createElement('button'); b.dataset.m = f.m; b.onclick = () => { elegida = f.m; pintaMercados(); $('#mnom').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }; }
+    const txt = f.q ? 'Comprada' : f.rompe ? (f.bien ? 'Rompe su máximo' : 'Lo rompe, sin tendencia') : `A ${num(f.falta * 100)}% de su máximo${f.bien ? '' : ', bajo su promedio'}`;
+    const h = `<b>${esc(corto(f.m))}<small>${esc(nombre(f.m))}</small></b>${chispa(f.v.slice(-60).map(z => z[4]))}<span class="pr">${precio(f.u)}</span><span class="sem ${f.w == null ? '' : cls(f.w)}">${f.w == null ? '' : pc(f.w)}<small>7 días</small></span><span class="dist"><u><i style="width:${Math.max(3, 100 - f.falta / .2 * 100).toFixed(0)}%"></i></u><small>${txt}</small></span>`;
+    if (b.dataset.h !== h) { b.innerHTML = h; b.dataset.h = h; } b.setAttribute('aria-pressed', f.m === elegida); f.b = b;
+  }
+  if (!caja.children.length || !caja.matches(':hover,:focus-within')) { const o = filas.sort((a, b) => a.falta - b.falta || b.u / mer.monedas[b.m].maximo - a.u / mer.monedas[a.m].maximo).map(f => f.b); if (o.some((b, i) => caja.children[i] !== b) || caja.children.length !== o.length) caja.replaceChildren(...o); }
+  graficaVelas();
+}
+
+/* ---- calculadora: se queda en esta pantalla ---- */
+function calcula() {
+  if (!e || !S) return;
+  const t = $('#monto').value.replace(/[\s$]/g, ''), v = Number(/,\d{1,2}$/.test(t) || !t.includes('.') ? t.replace(/\./g, '').replace(',', '.') : /^\d{1,3}(\.\d{3})+$/.test(t) ? t.replace(/\./g, '') : t.replace(/,/g, '')), ok = t !== '' && isFinite(v) && v >= 0;
+  di('#c1', ok ? '$' + num(v * (1 + fin()[k]), 2) : 'Escribe un monto'); di('#c2', ok ? '$' + num(v * (1 + fin().hold), 2) : '');
+}
+
+/* ---- arranque ---- */
+const G = principal($('#principal'), () => e && S ? { S, cer: K.cerradas(c()), k } : null);
+$('#monto').oninput = calcula;
+$$('[data-r]').forEach(b => b.onclick = () => { G.rango(+b.dataset.r); $$('[data-r]').forEach(z => z.setAttribute('aria-pressed', z === b)); });
+$$('[data-k]').forEach(b => b.onclick = () => { k = b.dataset.k; todas = false; if (e) fijo(); });
+$('#ul-mas').onclick = () => { todas = !todas; fijo(); };
+function ver() {
+  const h = ['metricas', 'mercados'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'resumen';
+  $$('.vista').forEach(v => v.hidden = v.id !== 'v-' + h); document.body.dataset.v = h;
+  $$('nav a').forEach(a => a.getAttribute('href') === '#' + h ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  scrollTo(0, 0); if (e) vivo();
+}
+addEventListener('hashchange', ver); ver();
+let conectado = false, cola = 0;
+async function refrescar() {
+  if (await traer()) fijo(); else pintaSalud();
+  if (!conectado && cfg) {
+    conectado = true;
+    enVivo([...new Set([...cfg.monedas, 'BTC-USD', ...(e ? Object.values(e.carteras).flatMap(q => Object.keys(q.posiciones)) : [])])], (m, p) => { vivos[m] = p; tVivo = ahora(); cola ||= setTimeout(() => { cola = 0; vivo(); }, 1000); });
+  }
+}
+refrescar();
+setInterval(() => { if (!document.hidden) refrescar(); }, 120000);
+setInterval(() => { if (!document.hidden) { pintaSalud(); if (e && ahora() - tVivo > 60) vivo(); } }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refrescar(); });
