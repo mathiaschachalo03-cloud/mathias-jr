@@ -6,7 +6,7 @@ on:
       que:
         description: "Que probar"
         type: choice
-        options: [agentes, panel]
+        options: [agentes, panel, aviso]
         default: agentes
       moneda:
         description: "Moneda para los agentes"
@@ -49,6 +49,22 @@ jobs:
       - name: Confirmar que estado/ sigue igual
         if: ${{ !cancelled() }}
         run: test -z "$(git status --porcelain estado config.json)"
+
+  aviso:
+    if: ${{ inputs.que == 'aviso' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Mandar un aviso de prueba
+        env:
+          NTFY_CANAL: ${{ secrets.NTFY_CANAL }}
+          PANEL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+        run: python3 -m bot.aviso prueba
 
   panel:
     if: ${{ inputs.que == 'panel' }}

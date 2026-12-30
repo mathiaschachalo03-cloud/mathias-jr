@@ -1,7 +1,7 @@
 import io, json, math, os, pathlib, re, random, shutil, sys, tempfile, unittest, urllib.error
 from unittest import mock
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
-from bot import agentes, aprendizaje, archivos as A, cartera as K, clave, datos, grandes, medida, mercado, motor, panel, pasado, salud, sitio, turno
+from bot import agentes, aprendizaje, archivos as A, aviso, cartera as K, clave, datos, grandes, medida, mercado, motor, panel, pasado, salud, sitio, turno
 from bot.estrategia import senales, velas_necesarias
 
 SEG, CFG = datos.SEG, json.loads((pathlib.Path(__file__).resolve().parent.parent / "config.json").read_text())
@@ -309,7 +309,7 @@ class Claves(Base):
         for fallas, claves_usadas, compra, uso in (
                 ({}, [P], True, {"uso": "principal", "motivo": None}), ({P: mala}, [P, R], True, {"uso": "repuesto", "motivo": "cancelada"}),
                 ({P: self.error(403)}, [P, R], True, {"uso": "repuesto", "motivo": "cancelada"}), ({P: OSError("raro")}, [P, R], True, {"uso": "repuesto", "motivo": "fallo"}),
-                ({P: self.error(429)}, [P], False, None), ({P: self.error(503)}, [P], False, None), ({P: mala, R: mala}, [P, R], False, None)):
+                ({P: self.error(429)}, [P, R], True, {"uso": "repuesto", "motivo": "cupo"}), ({P: self.error(429), R: self.error(429)}, [P, R], False, None), ({P: self.error(503)}, [P], False, None), ({P: mala, R: mala}, [P, R], False, None)):
             (self.d / "estado" / "estado.json").unlink(missing_ok=True)
             usadas, e = self.opinar(fallas)
             self.assertEqual((usadas, "BTC-USD" in e["carteras"]["ia"]["posiciones"], len(e["pendientes"])), (claves_usadas, compra, 0 if compra else 1), fallas)
@@ -412,6 +412,48 @@ class Nuevas(Base):
             v = traer(CFG["monedas"], 500, FIN - 200 * SEG + 60); K.comprar(c, "BTC-USD", v["BTC-USD"][-1][1], v["BTC-USD"][-1][1] * .02, e["ultimo"], CFG, self.G["reglas"], "m"); A.guardar("estado.json", e)
             e = self.turnos(190, caido, 200)
         self.assertEqual([o["motivo_salida"] for o in e["carteras"]["grandes"]["cerradas"]], ["salto el freno"])
+
+
+class Avisos(Base):
+    def estado(self, **k):
+        return dict({"carteras": {n: K.nueva(0) for n in ("reglas", "ia", "rapida", "grandes")}, "claves": {"principal": "bien", "repuesto": "bien"}}, **k)
+
+    def test_dos_lineas_por_compra_y_venta_y_nada_si_no_paso_nada(self):
+        a, b = self.estado(), self.estado(); r = CFG["rapida"]; self.assertEqual(aviso.movimientos(a, b, .0025), [])
+        K.comprar(b["carteras"]["rapida"], "BTC-USD", 48626.15, 4862.6, 5, CFG, r, "m")
+        x = aviso.movimientos(a, b, .0025); self.assertEqual(x, ["Rápida compró Bitcoin a $48.626.\nCon $100 en la alcancía: puso $4,00. Si sale mal, pierde cerca de $0,42."])
+        d = json.loads(json.dumps(b)); self.assertEqual(aviso.movimientos(b, d, .0025), [])      # una compra vieja no se repite
+        K.vender(d["carteras"]["rapida"], "BTC-USD", 58351.38, 9, CFG, "se acabo la tendencia")
+        x = aviso.movimientos(b, d, .0025); self.assertEqual(x, ["Rápida vendió Bitcoin a $58.351: ganó 19,4%.\nCon $100 en la alcancía: ganó $0,78. Se acabó la subida."])
+        f = json.loads(json.dumps(b)); K.vender(f["carteras"]["rapida"], "BTC-USD", 43000, 9, CFG, "salto el freno"); K.comprar(f["carteras"]["rapida"], "BTC-USD", 44000, 4000, 12, CFG, r, "m")
+        x = aviso.movimientos(b, f, .0025); self.assertEqual(len(x), 2); self.assertIn("perdió 12,0%", x[0]); self.assertIn("Saltó el freno", x[0]); self.assertIn("compró", x[1])
+        viejo = self.estado(); del viejo["carteras"]["rapida"]; self.assertEqual(len(aviso.movimientos(viejo, b, .0025)), 1)
+        for t in x: self.assertEqual(len(t.split("\n")), 2)
+
+    def test_claves_y_fallas(self):
+        c = lambda p, r, **k: self.estado(claves={"principal": p, "repuesto": r}, **k); d = aviso.de_claves
+        self.assertEqual(d(c("bien", "bien"), c("bien", "bien")), []); self.assertIn("principal", d(c("bien", "bien"), c("mala", "bien"))[0]); self.assertEqual(d(c("mala", "bien"), c("mala", "bien")), [])
+        self.assertIn("ninguna", d(c("mala", "bien"), c("mala", "mala"))[0]); self.assertIn("REPUESTO", d(c("bien", "bien"), c("bien", "falta"))[0])
+        u = lambda m: c("bien", "bien", clave_usada={"uso": "repuesto", "motivo": m, "t": 9})
+        self.assertIn("Revisa", d(c("bien", "bien"), u("fallo"))[0]); self.assertEqual(d(c("bien", "bien"), u("cupo")), []); self.assertEqual(d(u("fallo"), u("fallo")), [])
+        self.assertEqual(aviso.de_fallas({"TURNO": "success", "CIERRE": "success", "PUBLICAR": "success"}), [])
+        for k in ("TURNO", "CIERRE", "PUBLICAR"): self.assertEqual(len(aviso.de_fallas({k: "failure"})), 1)
+
+    def test_si_ntfy_falla_no_se_cae_ni_muestra_el_canal(self):
+        def red(*r):
+            r = list(r)
+            def abrir(q, timeout):
+                self.assertNotIn("secreto", q.full_url); self.assertEqual(json.loads(q.data)["topic"], "canal-secreto"); x = r.pop(0)
+                if x == 200: return io.BytesIO(b"{}")
+                raise urllib.error.HTTPError(q.full_url, x, "canal-secreto", {}, io.BytesIO(b"canal-secreto")) if x else OSError("canal-secreto")
+            return abrir
+        with mock.patch("sys.stderr", io.StringIO()) as s, mock.patch("sys.stdout", io.StringIO()) as o:
+            e = lambda *r: aviso.enviar("x", "canal-secreto", None, red(*r), lambda n: 0)
+            self.assertEqual([e(200), e(429, 0, 200), e(503, 503, 503, 503), e(403), e(0, 0, 0, 0)], [True, True, False, False, False])
+            self.assertFalse(aviso.main({}, "")); self.assertFalse(aviso.main({"NTFY_CANAL": "canal secreto con espacios"}, ""))
+            self.assertTrue(aviso.main({"NTFY_CANAL": " https://ntfy.sh/canal-secreto\n"}, "prueba", lambda t, c, k: c == "canal-secreto"))
+            self.assertTrue(aviso.main({"NTFY_CANAL": "canal-secreto", "ANTES": "noexiste"}, "", None))      # sin comparacion no inventa avisos
+        self.assertNotIn("secreto", (s.getvalue() + o.getvalue()).replace("El secreto NTFY", "").replace("el secreto NTFY", ""))
 
 
 if __name__ == "__main__":

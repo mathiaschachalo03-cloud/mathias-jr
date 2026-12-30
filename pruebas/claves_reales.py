@@ -1,13 +1,13 @@
 """Prueba la clave de repuesto con TradingAgents de verdad y un Google simulado, con claves falsas.
-Uso: python pruebas/claves_reales.py cancelada|cupo|ocupado|dos_canceladas|todas"""
+Uso: python pruebas/claves_reales.py cancelada|cupo|cupo_las_dos|ocupado|dos_canceladas|todas"""
 import collections, difflib, json, os, pathlib, subprocess, sys
 RAIZ = pathlib.Path(__file__).resolve().parent.parent; sys.path.insert(0, str(RAIZ))
-CASOS = ("cancelada", "cupo", "ocupado", "dos_canceladas")
+CASOS = ("cancelada", "cupo", "cupo_las_dos", "ocupado", "dos_canceladas")
 P, R = "falsa-principal-0123456789", "falsa-repuesto-0123456789"
 MALA = (400, "INVALID_ARGUMENT", "API key expired. Please renew the API key.", [{"@type": "type.googleapis.com/google.rpc.ErrorInfo", "reason": "API_KEY_INVALID"}])
 CUPO = (429, "RESOURCE_EXHAUSTED", "You exceeded your current quota.", [])
 LLENO = (503, "UNAVAILABLE", "The model is overloaded.", [])
-RESPUESTA = {"cancelada": {P: MALA}, "cupo": {P: CUPO}, "ocupado": {P: LLENO}, "dos_canceladas": {P: MALA, R: MALA}}
+RESPUESTA = {"cancelada": {P: MALA}, "cupo": {P: CUPO}, "cupo_las_dos": {P: CUPO, R: CUPO}, "ocupado": {P: LLENO}, "dos_canceladas": {P: MALA, R: MALA}}
 
 
 def ejemplo(s, defs):
@@ -54,8 +54,8 @@ def caso(n):
     try: r = agentes.con_claves("BTC-USD", A.config(), agentes.preguntar)
     except RuntimeError as x: r = str(x)
     print(n, "| pedidos con la principal:", pedidos[P], "| con el repuesto:", pedidos[R], "|", r if isinstance(r, str) else (r[1], r[2]))
-    if n == "cancelada":
-        assert r[1] in agentes.VOTOS and r[2] == {"uso": "repuesto", "motivo": "cancelada"} and pedidos[P] and pedidos[R] > 5, (r, pedidos)
+    if n in ("cancelada", "cupo"):
+        assert r[1] in agentes.VOTOS and r[2] == {"uso": "repuesto", "motivo": n} and pedidos[P] and pedidos[R] > 5, (r, pedidos)
         # Los analistas parten a la vez, asi que el orden cambia: cada pedido con la principal busca su pareja con el repuesto.
         fijo = lambda u, q: json.dumps([u] + [q.get(x) for x in ("generationConfig", "tools", "toolConfig", "safetySettings")], sort_keys=True)
         texto = lambda q: json.dumps([q.get("systemInstruction"), q["contents"]], ensure_ascii=False).split()
@@ -64,13 +64,14 @@ def caso(n):
         for u, q in hechos[P]:                # mismo modelo y ajustes exactos; en el texto solo cambian precios y noticias en vivo
             libre = not q.get("tools") and "response" not in json.dumps(q.get("generationConfig", {}))
             if libre and any(texto(q)[:60] == v[:60] for v in vistos): continue      # reintento de la libreria: el mismo pedido, sin formato
+            if any(v == texto(q) for v in vistos): continue      # reintento identico
             vistos.append(texto(q))
             igual = max((difflib.SequenceMatcher(None, texto(q), texto(z), False).ratio() for w, z in hechos[R] if fijo(w, z) == fijo(u, q)), default=0)
             print(f"pedido con las mismas instrucciones: {igual:.1%}"); assert igual > .9, igual
         assert len(vistos) == 3               # los tres analistas
     else: assert isinstance(r, str)
-    if n in ("cupo", "ocupado"): assert pedidos[P] and not pedidos[R], pedidos      # no cambio de clave
-    if n == "dos_canceladas": assert pedidos[P] and pedidos[R]
+    if n == "ocupado": assert pedidos[P] and not pedidos[R], pedidos      # no cambio de clave
+    if n in ("dos_canceladas", "cupo_las_dos"): assert pedidos[P] and pedidos[R]
 
 
 if __name__ == "__main__":

@@ -1,7 +1,8 @@
 name: Mathias Jr
 on:
   schedule:
-    - cron: "23 */3 * * *"   # cada 3 horas; las velas son de 6, asi hay un segundo intento
+    - cron: "23 */3 * * *"   # cada 3 horas
+    - cron: "53 */3 * * *"   # respaldo: GitHub a veces se salta un horario. No repite compras: solo procesa lo que falte
   push:
     branches: [main]          # al unir cambios corre de una vez y publica el panel nuevo
   workflow_dispatch:
@@ -45,10 +46,14 @@ jobs:
       contents: write
     outputs:
       hay_oportunidad: ${{ steps.turno.outputs.hay_oportunidad }}
+      antes: ${{ steps.antes.outputs.antes }}
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.ref_name }}
+      - name: Recordar como estaba todo antes
+        id: antes
+        run: echo "antes=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Pruebas del codigo
         run: python3 -m unittest discover -s pruebas
       - name: Turno
@@ -148,3 +153,28 @@ jobs:
       - name: Publicar el panel
         id: pagina
         uses: actions/deploy-pages@v5
+
+  avisar:                     # solo codigo propio y sin permiso para escribir. Si ntfy falla, el turno ya quedo bien
+    needs: [turno, cierre, publicar]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
+          persist-credentials: false
+      - name: Avisar al celular si paso algo
+        env:
+          NTFY_CANAL: ${{ secrets.NTFY_CANAL }}
+          ANTES: ${{ needs.turno.outputs.antes }}
+          TURNO: ${{ needs.turno.result }}
+          CIERRE: ${{ needs.cierre.result }}
+          PUBLICAR: ${{ needs.publicar.result }}
+          PANEL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+        run: |
+          if [ -n "$ANTES" ]; then git fetch -q --depth=1 origin "$ANTES" || true; fi
+          python3 -m bot.aviso

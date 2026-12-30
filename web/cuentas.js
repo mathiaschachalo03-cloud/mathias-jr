@@ -25,9 +25,9 @@ export const corto = m => String(m).split('-')[0];
 export const nombre = m => NOMBRES[corto(m)] || corto(m);
 
 /* ---- como esta el bot ---- */
-export function proxima(ahora) {               // el turno corre al minuto 23, cada 3 horas (UTC)
-  const base = Math.floor(ahora / (3 * 3600)) * 3 * 3600 + 23 * 60;
-  return base > ahora ? base : base + 3 * 3600;
+export function proxima(ahora) {               // al minuto 23, cada 3 horas (UTC), y un respaldo al minuto 53
+  const b = Math.floor(ahora / 10800) * 10800;
+  return [b + 23 * 60, b + 53 * 60, b + 10800 + 23 * 60].find(t => t > ahora);
 }
 export function salud(e, s, ahora) {
   const visto = Math.max(e?.revisado || 0, s?.ultimo_bueno || 0), hace = visto ? rato(ahora - visto) : '';
@@ -67,7 +67,8 @@ export function claves(e, ahora) {
   const c = e?.claves || {}, u = e?.clave_usada, no = x => x === 'mala' || x === 'falta', pon = 'Crea una nueva en Google, en el mismo proyecto, y guárdala en GitHub con el nombre GEMINI_API_KEY.';
   if (no(c.principal) && no(c.repuesto)) return { grave: true, t: `Ninguna de las dos claves de Gemini sirve. La alcancía con agentes no compra; las demás siguen igual. ${pon}` };
   if (no(c.principal)) return { grave: true, t: `Estoy usando la clave de repuesto de Gemini: la principal ${c.principal === 'mala' ? 'ya no sirve' : 'no está guardada'}. ${pon}` };
-  if (u?.uso === 'repuesto' && ahora - u.t < 7 * DIA) return { grave: true, t: `El ${dia(u.t)} usé la clave de repuesto de Gemini porque la principal ${u.motivo === 'cancelada' ? 'fue rechazada' : 'falló'}. Si se repite, cambia la principal.` };
+  if (u?.uso === 'repuesto' && u.motivo === 'cupo' && ahora - u.t < DIA) return { grave: false, t: `El ${dia(u.t)} se acabó el cupo de la clave principal de Gemini y usé la de repuesto. No tienes que hacer nada.` };
+  if (u?.uso === 'repuesto' && u.motivo !== 'cupo' && ahora - u.t < 7 * DIA) return { grave: true, t: `El ${dia(u.t)} usé la clave de repuesto de Gemini porque la principal ${u.motivo === 'cancelada' ? 'fue rechazada' : 'falló'}. Si se repite, cambia la principal.` };
   if (no(c.repuesto)) return { grave: false, t: c.repuesto === 'falta' ? 'No encuentro la clave de repuesto. Guárdala en GitHub con el nombre GEMINI_API_KEY_REPUESTO.' : 'La clave de repuesto de Gemini ya no sirve. La principal sí.' };
   return null;
 }
