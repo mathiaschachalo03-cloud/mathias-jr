@@ -60,9 +60,13 @@ def caso(n):
         fijo = lambda u, q: json.dumps([u] + [q.get(x) for x in ("generationConfig", "tools", "toolConfig", "safetySettings")], sort_keys=True)
         texto = lambda q: json.dumps([q.get("systemInstruction"), q["contents"]], ensure_ascii=False).split()
         assert all(A.config()["agentes"]["modelo"] in u for u, _ in hechos[P] + hechos[R])
+        vistos = []
         for u, q in hechos[P]:                # mismo modelo y ajustes exactos; en el texto solo cambian precios y noticias en vivo
+            if texto(q) in vistos: continue      # la libreria repite el mismo texto sin formato cuando se lo rechazan
+            vistos.append(texto(q))
             igual = max((difflib.SequenceMatcher(None, texto(q), texto(z), False).ratio() for w, z in hechos[R] if fijo(w, z) == fijo(u, q)), default=0)
             print(f"pedido con las mismas instrucciones: {igual:.1%}"); assert igual > .9, igual
+        assert len(vistos) == 3               # los tres analistas
     else: assert isinstance(r, str)
     if n in ("cupo", "ocupado"): assert pedidos[P] and not pedidos[R], pedidos      # no cambio de clave
     if n == "dos_canceladas": assert pedidos[P] and pedidos[R]
