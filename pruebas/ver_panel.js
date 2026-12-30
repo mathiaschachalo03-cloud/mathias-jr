@@ -11,7 +11,8 @@ const [, , sitio, fotos] = process.argv, TIPO = { html: 'text/html', js: 'text/j
     url = `http://127.0.0.1:${srv.address().port}/`;
   }
   const b = await chromium.launch(process.env.CHROME_CANAL ? { channel: process.env.CHROME_CANAL } : {});
-  await Promise.all([['pc', 1440, 900], ['cel', 390, 844]].flatMap(([n, w, h]) => ['inicio', 'ia', 'resumen', 'metricas', 'mercados', 'aprender'].map(async v => {
+  await Promise.all([['pc', 1440, 900], ['cel', 390, 844]].flatMap(([n, w, h]) => ['inicio', 'ia', 'resumen', 'metricas', 'mercados', 'aprender'].map(async (v, i) => {
+    await new Promise(r => setTimeout(r, (i * 2 + (n === 'cel')) * 900));      // de a una: Coinbase limita las conexiones que llegan juntas
     const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 2 }), donde = `${n}-${v}`;
     p.on('pageerror', e => fallas.push(`${donde}: ${e.message}`)); p.on('console', m => m.type() === 'error' && fallas.push(`${donde}: ${m.text()}`));
     await p.goto(`${url}#${v}`);
@@ -30,14 +31,14 @@ const [, , sitio, fotos] = process.argv, TIPO = { html: 'text/html', js: 'text/j
       for (const q of ['hoy', 'segura', 'vio', 'hace']) { await p.click(`[data-q=${q}]`); if (!await p.evaluate(() => document.querySelector('#explica').open && document.querySelectorAll('#x-hoja .pasos li').length > 2)) fallas.push(`${donde}: no explica ${q}`); await p.click('.cerrar'); }
     }
     if (v === 'ia') { const n = await p.evaluate(() => [document.querySelectorAll('#v-ia .compara tbody tr').length, document.querySelectorAll('#v-ia .cree').length]); if (n[0] !== 4 || n[1] < 1) fallas.push(`${donde}: faltan versiones o predicciones: ${n}`); }
-    if (!await p.evaluate(() => { const r = document.querySelector('.mentira').getBoundingClientRect(); return r.width > 0 && r.top >= 0 && r.bottom < innerHeight; })) fallas.push(`${donde}: no se ve "Dinero de mentira"`);
+    if (!await p.evaluate(() => { scrollTo(0, 1e6); const r = document.querySelector('.mentira').getBoundingClientRect(); return r.width > 0 && r.top >= 0 && r.bottom < innerHeight; })) fallas.push(`${donde}: no se ve "Dinero de mentira"`);
     if (v === 'resumen') {                    // la tabla con las cuatro alcancias, y cada una se puede abrir
       const t = await p.evaluate(() => [...document.querySelectorAll('#tabla tbody tr')].map(r => r.innerText.replace(/\s+/g, ' '))); console.log(donde, t.join(' | ')); if (t.length !== 4) fallas.push(`${donde}: la tabla tiene ${t.length} alcancías`);
       for (const q of ['rapida', 'grandes', 'reglas']) { await p.click(`.quien [data-k=${q}]`); if (/NaN|undefined|Infinity/.test(await p.evaluate(() => document.body.innerText))) fallas.push(`${donde}: dato roto en ${q}`); }
     }
     if (/NaN|undefined|Infinity/.test(y.todo)) fallas.push(`${donde}: hay un dato roto a la vista`);
     if (v === 'resumen') console.log(donde, JSON.stringify(x), y.ahora.replace(/\s+/g, ' '));
-    await p.screenshot({ path: path.join(fotos, donde + '.jpg'), type: 'jpeg', quality: 70 });
+    await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path: path.join(fotos, donde + '.jpg'), type: 'jpeg', quality: 70 });
     await p.close();
   })));
   await b.close(); srv?.close();
