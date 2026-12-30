@@ -33,7 +33,7 @@ jobs:
         run: |
           npm install --silent --no-save --prefix /tmp/n playwright-core
           NODE_PATH=/tmp/n/node_modules node pruebas/ver_panel.js _sitio /tmp/fotos
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: fotos-del-panel
