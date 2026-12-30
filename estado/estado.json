@@ -2,7 +2,7 @@
  "version": 1,
  "inicio": 1798610400,
  "ultimo": 1798610400,
- "revisado": 1798643469,
+ "revisado": 1798653580,
  "reglas": {
   "entrada_dias": 20,
   "salida_dias": 10,
@@ -37,6 +37,24 @@
    "pico": 1.0,
    "caida_maxima": 0.0,
    "valor": 1.0
+  },
+  "rapida": {
+   "desde": 1798610400,
+   "efectivo": 1.0,
+   "posiciones": {},
+   "cerradas": [],
+   "pico": 1.0,
+   "caida_maxima": 0.0,
+   "valor": 1.0
+  },
+  "grandes": {
+   "desde": 1798610400,
+   "efectivo": 1.0,
+   "posiciones": {},
+   "cerradas": [],
+   "pico": 1.0,
+   "caida_maxima": 0.0,
+   "valor": 1.0
   }
  },
  "hold_inicio": 48626.15,
@@ -55,5 +73,20 @@
  "probadas": [],
  "historia": [],
  "semana": 2973,
- "hay_clave": true
+ "hay_clave": true,
+ "inicios": {
+  "rapida": {
+   "t": 1798610400,
+   "btc": 48626.15
+  },
+  "grandes": {
+   "t": 1798610400,
+   "btc": 48626.15
+  }
+ },
+ "claves": {
+  "principal": "bien",
+  "repuesto": "bien",
+  "t": 1798653783
+ }
 }
