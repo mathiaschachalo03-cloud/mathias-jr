@@ -791,6 +791,187 @@
      ]
     }
    }
+  },
+  {
+   "t": 1798667303,
+   "cuentas": {
+    "0xf47237079aeec748370d5ac827747f490e8f5d8b": {
+     "BTC-USD": [
+      93.80165,
+      true
+     ]
+    },
+    "0x84e303e09239550c35e21f6ebef34190fcafdfb8": {
+     "BTC-USD": [
+      -10.0,
+      false
+     ]
+    },
+    "0xe79d69fd1ed52dd14d7f55155259519ea20d0534": {
+     "BTC-USD": [
+      -3.02461,
+      false
+     ]
+    },
+    "0xf215c807672f168f6894bb2f5154000de11b4d85": {
+     "BTC-USD": [
+      -49.1328,
+      false
+     ]
+    },
+    "0x40a632026febd007b0e4431a29170507f7aa3896": {
+     "BTC-USD": [
+      -3.0,
+      false
+     ]
+    },
+    "0xdcd62a213d1009992da52d8428b5562adee065b0": {
+     "BTC-USD": [
+      -2.0,
+      false
+     ]
+    },
+    "0x2fcb6898d5a0623de19c3691904927685014c4d8": {
+     "BTC-USD": [
+      97.0,
+      true
+     ]
+    },
+    "0xc2b14fde015fe4da3a238aa0e6fb7365af32760b": {
+     "BTC-USD": [
+      -1.0,
+      false
+     ],
+     "ETH-USD": [
+      -50.0,
+      false
+     ],
+     "SOL-USD": [
+      -1000.0,
+      false
+     ],
+     "XRP-USD": [
+      -50000.0,
+      false
+     ]
+    },
+    "0x622fc18a3f1a616a331b96e4c17f1b457feb5c6f": {
+     "BTC-USD": [
+      0.22302,
+      false
+     ],
+     "ETH-USD": [
+      79.0518,
+      true
+     ]
+    },
+    "0x2d99fe0f36c1aebd28a1a2c0e82e8ca13c2ea351": {
+     "BTC-USD": [
+      31.86571,
+      true
+     ]
+    },
+    "0x30031f21e4927c7b7c8d9bdb803bc14e57388028": {
+     "BTC-USD": [
+      0.12297,
+      false
+     ],
+     "ETH-USD": [
+      3.0518,
+      false
+     ],
+     "SOL-USD": [
+      6.01,
+      false
+     ],
+     "XRP-USD": [
+      -2037.0,
+      false
+     ],
+     "ADA-USD": [
+      -4.0,
+      false
+     ],
+     "DOGE-USD": [
+      -209851.0,
+      false
+     ],
+     "LINK-USD": [
+      1.0,
+      false
+     ],
+     "DOT-USD": [
+      7.0,
+      false
+     ]
+    },
+    "0x86a8c6ad0e90d3a3c25fcadcbf20ab9e89013137": {
+     "ETH-USD": [
+      -6.8609,
+      false
+     ]
+    },
+    "0x0f47023734313b2169e5d7b41861ef1248e7a539": {
+     "BTC-USD": [
+      2.74976,
+      true
+     ],
+     "ETH-USD": [
+      0.6238,
+      false
+     ]
+    },
+    "0x999510ad3dd8c94a6659d6401d983137565283e3": {
+     "BTC-USD": [
+      18.80154,
+      true
+     ]
+    },
+    "0x9a991732cd4cf14712b07fbeb8c5d87de90dd21a": {
+     "BTC-USD": [
+      20.0,
+      true
+     ]
+    },
+    "0x3773257803cafa8e48dde50867f6f3723be9a3a6": {
+     "BTC-USD": [
+      -4.176,
+      false
+     ],
+     "ETH-USD": [
+      127.6,
+      true
+     ]
+    },
+    "0x685feceec46dd4e5c9b5b726f5d7550fd0eda526": {
+     "ETH-USD": [
+      32.0419,
+      true
+     ]
+    },
+    "0x380b7a85ca1db98b6b11008db09454987ecd5b84": {
+     "ETH-USD": [
+      -10000.0,
+      false
+     ]
+    },
+    "0x8f8d2d2565bfb10608a7ce64b48e2aea7875a344": {
+     "BTC-USD": [
+      12.5,
+      true
+     ]
+    },
+    "0xce508465b243216fcf372d3146fd62e8f7a7b8e2": {
+     "BTC-USD": [
+      0.73312,
+      true
+     ],
+     "ETH-USD": [
+      45.8637,
+      true
+     ]
+    }
+   }
   }
  ],
  "conteo": {
@@ -845,7 +1026,7 @@
    "nuevas": 0
   }
  },
- "t": 1798656841,
+ "t": 1798667303,
  "falla_t": null,
  "falla": null
 }
