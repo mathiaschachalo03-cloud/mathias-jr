@@ -1,0 +1,122 @@
+"""Un turno: trae precios, procesa lo pendiente, aprende una vez por semana, guarda."""
+import os, sys, time
+from . import aprendizaje, archivos as A, cartera as K, datos, motor, panel, salud
+from .estrategia import velas_necesarias
+
+D = datos.POR_DIA
+
+
+def empezar(cfg, v, t):
+    btc = next(x[1] for x in v["BTC-USD"] if x[0] > t)      # misma vela que las alcancias
+    return {"version": 1, "inicio": t, "ultimo": t, "revisado": t, "reglas": cfg["reglas"], "reglas_config": cfg["reglas"],
+            "carteras": {"reglas": K.nueva(t), "ia": K.nueva(t)}, "hold_inicio": btc, "hold": 0.0,
+            "hold_pico": 1.0, "hold_caida": 0.0, "copia": None, "pendientes": [], "opiniones": [], "aprendizaje": [],
+            "probadas": [], "historia": [], "semana": 0}
+
+
+def config_cambio(e, cfg, ahora):
+    """Si el dueno edita las reglas en config.json, se aplica solo lo que toco: lo aprendido se queda."""
+    antes = e.get("reglas_config", cfg["reglas"])
+    toco = {k: x for k, x in cfg["reglas"].items() if x != antes.get(k)}
+    if toco:
+        e["reglas"], e["copia"] = dict(e["reglas"], **toco), None    # el duelo ya no seria parejo
+        e["aprendizaje"].append({"t": ahora, "texto": "Cambiaste config.json: " + ", ".join(f"{k} = {x}" for k, x in toco.items()) + "."})
+    e["reglas_config"] = cfg["reglas"]
+
+
+def monedas(e, cfg):
+    """Las de config.json, mas las que se quitaron con una compra abierta: esas se vigilan hasta vender."""
+    cs = list(e["carteras"].values()) + ([e["copia"]["cartera"]] if e["copia"] else []) if e else []
+    return list(dict.fromkeys(cfg["monedas"] + ["BTC-USD"] + [m for c in cs for m in c["posiciones"]]))
+
+
+def turno(traer=datos.traer, ahora=None):
+    cfg, e = A.config(), A.leer("estado.json")
+    ahora = int(ahora or time.time())
+    if e:
+        config_cambio(e, cfg, ahora)
+    reglas = [e["reglas"] if e else cfg["reglas"]] + ([e["copia"]["reglas"]] if e and e["copia"] else [])
+    falta = (ahora - e["ultimo"]) // datos.SEG if e else 0
+    # 60 velas de sobra: si a la fuente le faltan algunas, los frenos siguen funcionando
+    v = traer(monedas(e, cfg), max(velas_necesarias(r, D) for r in reglas) + falta + 60, ahora=ahora)
+    tope = min(x[-2][0] for x in v.values())      # todas las monedas avanzan juntas
+    if e is None:
+        e = empezar(cfg, v, tope)
+    desde, cop = e["ultimo"], e["copia"]
+    if tope > desde:
+        tr, ti, op = {}, {}, cfg["monedas"]
+        motor.avanzar(e["carteras"]["reglas"], v, e["reglas"], cfg, D, desde, tope=tope, traza=tr, comprables=op)
+        _, nuevas = motor.avanzar(e["carteras"]["ia"], v, e["reglas"], cfg, D, desde, solo_proponer=True, tope=tope, traza=ti, comprables=op)
+        if cop:
+            motor.avanzar(cop["cartera"], v, cop["reglas"], cfg, D, desde, tope=tope, comprables=op)
+            for p in (x for t in sorted(tr) for x in tr[t]):
+                cop["pico_principal"] = max(cop["pico_principal"], p)
+                cop["caida_principal"] = max(cop["caida_principal"], 1 - p / cop["pico_principal"])
+        # una oportunidad por moneda; no se vuelve a preguntar lo que ya se opino en 3 dias
+        recientes = {o["moneda"] for o in e["opiniones"] if ahora - o["t"] < 3 * 86400}
+        por = {p["moneda"]: p for p in e["pendientes"]}
+        for n in nuevas:
+            if n["moneda"] not in recientes:
+                por[n["moneda"]] = n
+        e["pendientes"] = list(por.values())
+        for t in sorted(tr):      # vela por vela: un turno atrasado no deja huecos ni esconde caidas
+            cierre = [x[4] for x in v["BTC-USD"] if x[0] <= t][-1]
+            for x in (cierre, next(x[1] for x in v["BTC-USD"] if x[0] > t)):
+                btc = x / e["hold_inicio"] * (1 - cfg["costo_por_lado"])
+                e["hold_pico"] = max(e["hold_pico"], btc); e["hold_caida"] = max(e["hold_caida"], 1 - btc / e["hold_pico"])
+            e["hold"] = btc - 1
+            e["historia"].append({"t": t, "reglas": tr[t][1] - 1, "ia": ti[t][1] - 1, "hold": e["hold"]})
+        e["ultimo"] = tope
+    limite = cfg["agentes"]["horas_para_opinar"] * 3600
+    abiertas = e["carteras"]["ia"]["posiciones"]
+    e["pendientes"] = [p for p in e["pendientes"] if ahora - p["t"] - datos.SEG < limite and p["moneda"] not in abiertas]
+    e["revisado"] = ahora
+    aprender(e, cfg, traer, ahora)
+    A.guardar("estado.json", e)
+    return e
+
+
+def aprender(e, cfg, traer, ahora):
+    anotar = lambda x: e["aprendizaje"].append({"t": ahora, "texto": x})
+    cop, semana = e["copia"], ahora // 604800
+    if cop:
+        fallo = aprendizaje.juzgar(cop, e["carteras"]["reglas"], e["ultimo"], cfg)
+        if fallo is not None:
+            if fallo:
+                e["reglas"] = cop["reglas"]
+                anotar(f"La copia gano: {cop['cambio']} pasa de {cop['antes']} a {cop['despues']}.")
+            else:
+                anotar(f"La copia perdio: se descarta {cop['cambio']} = {cop['despues']}.")
+            e["copia"] = None
+        return
+    if e["semana"] == semana:
+        return
+    try:
+        v = traer(cfg["monedas"], 3 * 365 * D, ahora=ahora)
+    except datos.FALLAS as x:      # el turno ya hecho no se pierde; se reintenta en el siguiente
+        return print("No pude estudiar el pasado, reintento luego:", type(x).__name__, x, file=sys.stderr)
+    e["semana"] = semana
+    x = aprendizaje.proponer(v, e["reglas"], cfg, D, e["probadas"])
+    if x is None:
+        return anotar("Reviso las reglas y ningun cambio fue mejor. Todo sigue igual.")
+    p = e["carteras"]["reglas"]["valor"]
+    e["probadas"].append([x["cambio"], x["despues"]])
+    e["copia"] = dict(x, cartera=K.nueva(e["ultimo"]), base=p, pico_principal=p, caida_principal=0.0)
+    anotar(f"Empieza a probar en una copia: {x['cambio']} de {x['antes']} a {x['despues']}.")
+
+
+if __name__ == "__main__":
+    try:
+        e = turno()
+        e["hay_clave"] = os.environ.get("HAY_CLAVE") == "true"     # solo si existe; la clave nunca pasa por aqui
+        A.guardar("estado.json", e)
+        panel.escribir()
+    except Exception as x:
+        salud.anotar(False, str(x) if isinstance(x, RuntimeError) else "No pude terminar el turno: " + type(x).__name__)
+        raise
+    salud.anotar(True)
+    if os.environ.get("GITHUB_OUTPUT"):
+        hoy = sum(time.time() - o["t"] < 86400 for o in e["opiniones"])
+        hay = bool(e["pendientes"]) and hoy < A.config()["agentes"]["max_analisis_por_dia"]
+        with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+            f.write(f"hay_oportunidad={'si' if hay else 'no'}\n")

@@ -1,0 +1,58 @@
+name: Mathias Jr
+on:
+  schedule:
+    - cron: "23 */3 * * *"   # cada 3 horas; las velas son de 6, asi hay un segundo intento
+  workflow_dispatch:
+    inputs:
+      examen:
+        description: "Hacer el examen con el pasado"
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: mathias-jr
+  cancel-in-progress: false
+jobs:
+  turno:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pruebas del codigo
+        run: python3 -m unittest discover -s pruebas
+      - name: Examen con el pasado
+        if: ${{ inputs.examen }}
+        run: python3 -m bot.pasado
+      - name: Turno
+        id: turno
+        env:
+          HAY_CLAVE: ${{ secrets.GEMINI_API_KEY != '' }}   # solo dice si existe
+        run: python3 -m bot.turno
+      - name: Instalar agentes (sin darles la clave todavia)
+        id: instalar
+        if: ${{ steps.turno.outputs.hay_oportunidad == 'si' }}
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          python3 -m venv /tmp/v
+          /tmp/v/bin/pip install -q "tradingagents @ git+https://github.com/TauricResearch/TradingAgents@c4544913a14ed3df5f1ed7b9e8483270ce20682a"
+      - name: Agentes (solo si hay una oportunidad)
+        if: ${{ steps.instalar.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 25
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "$GOOGLE_API_KEY" ]; then echo "Falta la clave de Gemini: siguen solo las reglas"; exit 0; fi
+          /tmp/v/bin/python -m bot.agentes
+      - name: Anotar si algo fallo
+        if: ${{ failure() }}
+        run: python3 -m bot.salud "El turno no termino. Mira la pestana Actions."
+      - name: Guardar
+        if: ${{ !cancelled() }}
+        run: |
+          git config user.name "Mathias Jr"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A estado '*.md'
+          git diff --cached --quiet || (git commit -qm "Turno" && git pull -q --rebase && git push -q)

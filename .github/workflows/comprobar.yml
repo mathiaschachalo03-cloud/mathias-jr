@@ -1,0 +1,28 @@
+name: Comprobar cambios
+# Corre al subir a una rama de trabajo. Usa precios reales, pero NO guarda nada en el repositorio.
+on:
+  push:
+    branches: ["claude/**"]
+permissions:
+  contents: read
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s pruebas
+  examen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m bot.pasado
+  turno-real:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m bot.turno
+      - run: python3 -m bot.turno
+      - run: cat PANEL.md && head -c 6000 estado/estado.json && cat estado/salud.json

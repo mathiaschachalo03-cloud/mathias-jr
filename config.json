@@ -1,0 +1,10 @@
+{
+  "nombre": "Mathias Jr.",
+  "modo": "simulado",
+  "monedas": ["BTC-USD","ETH-USD","SOL-USD","XRP-USD","ADA-USD","DOGE-USD","LINK-USD","LTC-USD","AVAX-USD","DOT-USD"],
+  "costo_por_lado": 0.0025,
+  "reglas": {"entrada_dias": 20, "salida_dias": 10, "tendencia_dias": 50, "freno_atr": 3.0, "riesgo": 0.01, "tope_moneda": 0.25},
+  "agentes": {"modelo": "gemini-3.5-flash-lite", "max_analisis_por_dia": 2, "horas_para_opinar": 24},
+  "puerta": {"operaciones": 100, "caida_maxima": 0.20},
+  "copia": {"dias_minimos": 60, "operaciones_minimas": 30}
+}
