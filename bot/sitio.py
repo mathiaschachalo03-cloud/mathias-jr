@@ -2,7 +2,7 @@
 import shutil, sys
 from . import archivos as A, datos, mercado
 
-DATOS = ("estado.json", "mercado.json", "salud.json", "examen.json", "grandes.json")
+DATOS = ("estado.json", "mercado.json", "salud.json", "examen.json", "grandes.json", "principal.json")
 
 
 def armar(web=None, destino=None):

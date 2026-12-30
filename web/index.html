@@ -18,7 +18,8 @@
   <div class="marca" id="marca">Mathias Jr.</div>
   <nav aria-label="Secciones">
     <a href="#inicio"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3 10l8-7 8 7v9h-6v-6H9v6H3z"/></svg>Inicio</a>
-    <a href="#resumen"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M2 16l5-6 4 3 9-9"/></svg>Resumen</a>
+    <a href="#ia"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M11 3v3M11 16v3M3 11h3M16 11h3M11 7a4 4 0 100 8 4 4 0 000-8z"/></svg>IA</a>
+    <a href="#resumen"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M2 16l5-6 4 3 9-9"/></svg>Rivales</a>
     <a href="#metricas"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 19V11M11 19V3M18 19v-6"/></svg>Métricas</a>
     <a href="#mercados"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M6 3v16M16 3v16M3.500 7h5v8h-5zM13.500 6h5v7h-5z"/></svg>Mercados</a>
     <a href="#aprender"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3 4h5a3 3 0 013 3v11a2 2 0 00-2-2H3zM19 4h-5a3 3 0 00-3 3v11a2 2 0 012-2h6z"/></svg>Aprender</a>
@@ -28,14 +29,16 @@
 </header>
 <main>
   <div class="w vista" id="v-inicio">
+    <p class="aviso centro" id="i-aviso" hidden></p>
     <div class="cuatro">
-      <section class="p" id="i-vivo"><h2>¿Está vivo?</h2><div class="gr"></div><p></p><p class="aviso" id="i-aviso" hidden></p><button class="explicame" data-q="vivo" aria-haspopup="dialog">¿Qué significa esto?</button></section>
-      <section class="p" id="i-llevo"><h2><label for="monto">¿Cuánto llevo con</label> <span class="monto">$<input id="monto" inputmode="decimal" autocomplete="off" maxlength="9" value="100" size="3"></span>?</h2><div class="gr"></div><p></p><button class="explicame" data-q="llevo" aria-haspopup="dialog">¿Qué significa esto?</button></section>
-      <section class="p" id="i-btc"><h2>¿Voy mejor que Bitcoin?</h2><div class="gr"></div><p></p><button class="explicame" data-q="btc" aria-haspopup="dialog">¿Qué significa esto?</button></section>
-      <section class="p" id="i-hace"><h2>¿Qué hace ahora?</h2><div class="gr"></div><p></p><button class="explicame" data-q="hace" aria-haspopup="dialog">¿Qué significa esto?</button></section>
+      <section class="p" id="i-hoy"><h2><label for="monto">¿Cuánto gané hoy con</label> <span class="monto">$<input id="monto" inputmode="decimal" autocomplete="off" maxlength="9" value="200" size="3"></span>?</h2><div class="gr"></div><p></p><button class="explicame" data-q="hoy" aria-haspopup="dialog">Explícame</button></section>
+      <section class="p" id="i-segura"><h2>¿Qué tan segura está la IA?</h2><div class="gr"></div><p></p><button class="explicame" data-q="segura" aria-haspopup="dialog">Explícame</button></section>
+      <section class="p" id="i-vio"><h2 id="vio-t">¿Qué vio?</h2><div class="gr"></div><p></p><ul class="vio" id="vio"></ul><button class="explicame" data-q="vio" aria-haspopup="dialog">Explícame</button></section>
+      <section class="p" id="i-hace"><h2>¿Qué hace ahora?</h2><div class="gr"></div><p></p><button class="explicame" data-q="hace" aria-haspopup="dialog">Explícame</button></section>
     </div>
-    <a class="entrar" href="#resumen">Ver detalles</a>
+    <a class="entrar" href="#ia">Ver detalles</a>
   </div>
+  <div class="w vista rej" id="v-ia" hidden></div>
   <div class="vista" id="v-resumen">
     <section class="heroe" aria-label="Resultado total">
       <div class="dicho">

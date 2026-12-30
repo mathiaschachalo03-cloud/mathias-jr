@@ -20,21 +20,21 @@ export const hora = t => { const d = ec(t); return String(d.getUTCHours()).padSt
 export const rato = s => s < 90 ? '1 min' : s < 3600 ? Math.round(s / 60) + ' min' : s < 2 * DIA
   ? Math.floor(s / 3600) + ' h' + (s < 6 * 3600 && Math.floor(s % 3600 / 60) ? ' ' + Math.floor(s % 3600 / 60) + ' min' : '')
   : Math.round(s / DIA) + ' días';
-const NOMBRES = { BTC: 'Bitcoin', ETH: 'Ethereum', SOL: 'Solana', XRP: 'XRP', ADA: 'Cardano', DOGE: 'Dogecoin', LINK: 'Chainlink', LTC: 'Litecoin', AVAX: 'Avalanche', DOT: 'Polkadot' };
+const NOMBRES = { BTC: 'Bitcoin', ETH: 'Ethereum', SOL: 'Solana', XRP: 'XRP', ADA: 'Cardano', DOGE: 'Dogecoin', LINK: 'Chainlink', LTC: 'Litecoin', AVAX: 'Avalanche', DOT: 'Polkadot', PAXG: 'Oro digital' };
 export const corto = m => String(m).split('-')[0];
 export const nombre = m => NOMBRES[corto(m)] || corto(m);
 
 /* ---- como esta el bot ---- */
-export function proxima(ahora) {               // al minuto 23, cada 3 horas (UTC), y un respaldo al minuto 53
-  const b = Math.floor(ahora / 10800) * 10800;
-  return [b + 23 * 60, b + 53 * 60, b + 10800 + 23 * 60].find(t => t > ahora);
+export function proxima(ahora) {               // cron-job.org lo despierta cada hora, al minuto 7
+  const b = Math.floor(ahora / 3600) * 3600 + 7 * 60;
+  return b > ahora ? b : b + 3600;
 }
 export function salud(e, s, ahora) {
   const visto = Math.max(e?.revisado || 0, s?.ultimo_bueno || 0), hace = visto ? rato(ahora - visto) : '';
   const vuelve = `Vuelve en ${rato(proxima(ahora) - ahora)}`;
   if (s && s.ok === false) return { k: 'error', b: 'Con error', x: visto ? `la última revisión buena fue hace ${hace}` : 'todavía no hay una revisión buena', detalle: s.detalle || 'El último turno no terminó.' };
   if (!e) return { k: 'vacio', b: 'Sin empezar', x: 'falta el primer turno' };
-  if (ahora - visto > 7 * 3600) return { k: 'atraso', b: 'Atrasado', x: `no revisa desde hace ${hace}`, detalle: 'El bot debería revisar cada 3 horas. Cuando vuelva, procesa todo lo que faltó.' };
+  if (ahora - visto > 3 * 3600) return { k: 'atraso', b: 'Atrasado', x: `no revisa desde hace ${hace}`, detalle: 'El bot debería revisar cada hora. Cuando vuelva, procesa todo lo que faltó.' };
   return { k: 'bien', b: 'Trabajando', x: `revisó hace ${hace}. ${vuelve}` };
 }
 

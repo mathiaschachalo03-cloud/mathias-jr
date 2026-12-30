@@ -105,7 +105,7 @@ export function ahora(e, cfg, k, { filas, precioDe, t, g }) {
       ['Qué hizo', hechos.length ? 'Se movió en las últimas 24 horas. Toca "Explícame" para ver cada caso.' : `Nada en las últimas 24 horas: no compró ni vendió.${pos.length ? '' : ' Todo está en efectivo.'}`],
       ['Qué está esperando', G ? G.espera : espera],
       ['Cuánto arriesga ahora', pos.length ? `Si saltaran todos los frenos, perdería cerca de ${por(riesgo)} de lo que tiene hoy.` : 'Nada. Mientras espera no hay dinero en riesgo.'],
-      ['Qué puede pasar ahora', [sigue, G ? G.cerca : cerca && !(ia && !e.hay_clave) ? `La compra más cercana es ${nombre(cerca.m)}: tendría que subir ${por(cerca.meta / cerca.u - 1)} y cerrar por encima de ${precio(cerca.meta)}.` : ''].filter(Boolean).join(' ') || 'Vuelve a revisar cada 3 horas.'],
+      ['Qué puede pasar ahora', [sigue, G ? G.cerca : cerca && !(ia && !e.hay_clave) ? `La compra más cercana es ${nombre(cerca.m)}: tendría que subir ${por(cerca.meta / cerca.u - 1)} y cerrar por encima de ${precio(cerca.meta)}.` : ''].filter(Boolean).join(' ') || 'Vuelve a revisar cada hora.'],
     ],
     cien: `De cada ${plata(100)} que hay hoy en la alcancía, ${plata(efe * 100)} están en efectivo y ${plata(100 - efe * 100)} en monedas. Esperar no cuesta comisión.`,
   };
@@ -122,15 +122,4 @@ export function diccionario(cfg, e, c) {
     ['Tendencia', 'Hacia dónde va el precio en general, sin fijarse en cada subida y bajada.', 'Como la marea: una ola sola no dice nada, pero si cada ola llega más arriba, está subiendo.', `Solo compra si el precio está sobre su promedio de ${num(R.tendencia_dias, 0)} días.`],
     ['Comisión', 'Lo que se cobra por cada compra y por cada venta, ganes o pierdas.', 'Como el peaje de una carretera: pagas al ir y pagas al volver.', `Descuenta ${por(costo, 2)} al comprar y ${por(costo, 2)} al vender: unos ${plata(costo * 200)} por cada ${plata(100)} que compra y vende.`],
   ];
-}
-
-/** Las cuatro respuestas de la portada, en simple. x = lo que ya se ve en pantalla. */
-export function portada(cual, x) {
-  const cuenta = `Es como una libreta: anota que empezó con ${x.con} y va sumando y restando lo que habría pasado.`;
-  return {
-    vivo: ['¿Está vivo?', [['Qué mira', 'Si el bot hizo su última revisión a tiempo. No está prendido todo el día: despierta cada 3 horas, revisa los precios, decide y se vuelve a dormir. Media hora después de cada turno hay otro de respaldo, por si el primero no salió.'], ['Qué puede salir', '"Sí": revisó hace poco. "Atrasado": pasaron más de 7 horas. "Con error": intentó, pero algo falló.'], ['Si se atrasa', 'Cuando vuelve, revisa todo lo que faltó. Pero mientras duerme no puede vender, así que un freno puede llegar tarde.']]],
-    llevo: ['¿Cuánto llevo?', [['Qué muestra', `Cuánto tendrías hoy si hubieras empezado con ${x.con} en la alcancía principal, que se llama Solo reglas. Hoy serían ${x.hoy}.`], ['Es de mentira', cuenta], ['Cambiar el monto', 'Puedes escribir otro monto. Solo cambia esta cuenta: el bot decide siempre en porcentajes, así que se porta igual con $50 que con $5.000.'], ['Las comisiones', 'Ya están descontadas.']]],
-    btc: ['¿Voy mejor que Bitcoin?', [['Qué compara', `El bot contra algo muy fácil: comprar Bitcoin el primer día y no tocarlo. El bot va ${x.bot} y Bitcoin va ${x.btc}.`], ['Por qué importa', 'Si no le gana a eso, tanto trabajo no sirve: era mejor comprar Bitcoin y olvidarse.'], ['Cuidado', 'Unos días o semanas no prueban nada. Cuando el mercado cae, el bot puede ganarle a Bitcoin solo por quedarse quieto.']]],
-    hace: ['¿Qué hace ahora?', x.pasos],
-  }[cual];
 }
