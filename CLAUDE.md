@@ -14,7 +14,7 @@ Cómo se persigue, para no perder el dinero en el camino:
 - Solo dinero simulado: nada de conectar cuentas ni enviar órdenes.
 - Todo en porcentajes, nunca según el monto. El dinero del panel es solo una cuenta para mirar.
 - El mismo motor para el pasado y para el día a día. Las alcancías y su memoria (`estado/`) no se tocan a mano.
-- Gemini: `GEMINI_API_KEY` y, si se cancela o falla, `GEMINI_API_KEY_REPUESTO`, del mismo proyecto. Con cupo agotado (429) o servicio ocupado (503) no se cambia de clave. Sin más claves, proyectos ni cuentas. Nunca se muestran.
+- Gemini: `GEMINI_API_KEY` y, SIEMPRE que se cancele, falle o se le acabe el cupo (429), `GEMINI_API_KEY_REPUESTO`, del mismo proyecto. Regla fija de Matías (30-dic-2026), también para la IA principal. Solo con servicio ocupado (503) no se cambia de clave. Sin más claves, proyectos ni cuentas. Nunca se muestran.
 - Si la IA falla o se acaba el cupo, no compra.
 - Avisos por ntfy con el secreto `NTFY_CANAL` (nunca se muestra): compra, venta, turno fallido o clave por cambiar. Si no pasó nada, no se avisa.
 - TradingAgents fijo en su versión, en un trabajo sin permiso de escritura. Todo gratis.

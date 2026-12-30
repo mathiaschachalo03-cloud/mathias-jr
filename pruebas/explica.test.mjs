@@ -51,7 +51,7 @@ test('copia a los grandes: compra, venta y espera', () => {
 test('claves de Gemini: que aviso sale en cada caso', () => {
   const t = (p, r, u) => K.claves({ claves: { principal: p, repuesto: r }, clave_usada: u }, 1e6)?.t || '';
   assert.equal(t('bien', 'bien'), ''); assert.equal(K.claves({}, 1), null); assert.match(t('mala', 'bien'), /Estoy usando la clave de repuesto/); assert.match(t('mala', 'mala'), /Ninguna de las dos/);
-  assert.match(t('bien', 'falta'), /No encuentro la clave de repuesto/); assert.match(t('bien', 'bien', { uso: 'repuesto', motivo: 'cancelada', t: 1e6 - 9 }), /fue rechazada/); assert.equal(t('bien', 'bien', { uso: 'principal', t: 1e6 }), '');
+  assert.match(t('bien', 'falta'), /No encuentro la clave de repuesto/); assert.match(t('bien', 'bien', { uso: 'repuesto', motivo: 'cancelada', t: 1e6 - 9 }), /fue rechazada/); assert.match(t('bien', 'bien', { uso: 'repuesto', motivo: 'cupo', t: 1e6 - 9 }), /se acabó el cupo.*No tienes que hacer nada/); assert.equal(t('bien', 'bien', { uso: 'repuesto', motivo: 'cupo', t: 1e6 - 9e4 }), ''); assert.equal(t('bien', 'bien', { uso: 'principal', t: 1e6 }), '');
 });
 test('el dinero es solo una cuenta sobre el porcentaje', () => {
   assert.deepEqual(['100', '1.250,50', '50,5', '$ 1.000', '0', 'x', '12.5'].map(K.monto), [100, 1250.5, 50.5, 1000, null, null, 12.5]);

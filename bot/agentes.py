@@ -23,7 +23,7 @@ def preguntar(moneda, cfg):
 
 def con_claves(moneda, cfg, preguntar):
     """Pregunta con la clave principal. Si falla o responde algo que no sirve, repite UNA vez con la de repuesto.
-    Con cupo agotado o servicio ocupado no cambia: las dos claves los comparten."""
+    Con el servicio ocupado no cambia: es el mismo servicio para las dos."""
     claves, motivo = clave.disponibles(), None
     for i, (nombre, valor) in enumerate(claves):
         if valor:
@@ -36,9 +36,9 @@ def con_claves(moneda, cfg, preguntar):
         except Exception as x:
             n = clave.codigo(x)
             print(f"Fallo con la clave {nombre} en {moneda}:", type(x).__name__, clave.tapar(str(x))[:300], file=sys.stderr)
-            if n in clave.SIGUE or i == len(claves) - 1:
-                raise RuntimeError(clave.SIGUE.get(n) or f"sin respuesta util ({n or type(x).__name__})") from None
-            motivo = "cancelada" if clave.cancelada(n, clave.texto(x)) else "fallo"
+            if n == clave.OCUPADO or i == len(claves) - 1:
+                raise RuntimeError(clave.DICE.get(n) or f"sin respuesta util ({n or type(x).__name__})") from None
+            motivo = "cupo" if n == clave.CUPO else "cancelada" if clave.cancelada(n, clave.texto(x)) else "fallo"
 
 
 def sombra(ia, moneda, precio, p, t, cfg, reglas):
@@ -78,7 +78,7 @@ def revisar(r):
     votos = [{k: v[k] for k in ("moneda", "voto", "razon")} for v in (r["votos"][:20] if bien else [])
              if isinstance(v, dict) and all(isinstance(v.get(k), str) for k in ("moneda", "voto", "razon")) and v["voto"] in VOTOS]
     uso = r.get("clave") if bien and isinstance(r.get("clave"), dict) else {}
-    uso = {"uso": uso["uso"], "motivo": uso.get("motivo") if uso.get("motivo") in ("cancelada", "fallo") else None} if uso.get("uso") in clave.VARIABLE else None
+    uso = {"uso": uso["uso"], "motivo": uso.get("motivo") if uso.get("motivo") in ("cupo", "cancelada", "fallo") else None} if uso.get("uso") in clave.VARIABLE else None
     return {"clave": uso, "votos": votos, "falla": not bien or r.get("falla") is not False or len(votos) < len(r["votos"])}
 
 

@@ -309,7 +309,7 @@ class Claves(Base):
         for fallas, claves_usadas, compra, uso in (
                 ({}, [P], True, {"uso": "principal", "motivo": None}), ({P: mala}, [P, R], True, {"uso": "repuesto", "motivo": "cancelada"}),
                 ({P: self.error(403)}, [P, R], True, {"uso": "repuesto", "motivo": "cancelada"}), ({P: OSError("raro")}, [P, R], True, {"uso": "repuesto", "motivo": "fallo"}),
-                ({P: self.error(429)}, [P], False, None), ({P: self.error(503)}, [P], False, None), ({P: mala, R: mala}, [P, R], False, None)):
+                ({P: self.error(429)}, [P, R], True, {"uso": "repuesto", "motivo": "cupo"}), ({P: self.error(429), R: self.error(429)}, [P, R], False, None), ({P: self.error(503)}, [P], False, None), ({P: mala, R: mala}, [P, R], False, None)):
             (self.d / "estado" / "estado.json").unlink(missing_ok=True)
             usadas, e = self.opinar(fallas)
             self.assertEqual((usadas, "BTC-USD" in e["carteras"]["ia"]["posiciones"], len(e["pendientes"])), (claves_usadas, compra, 0 if compra else 1), fallas)
@@ -444,7 +444,7 @@ class Avisos(Base):
         self.assertEqual(d(c("bien", "bien"), c("bien", "bien")), []); self.assertIn("principal", d(c("bien", "bien"), c("mala", "bien"))[0]); self.assertEqual(d(c("mala", "bien"), c("mala", "bien")), [])
         self.assertIn("ninguna", d(c("mala", "bien"), c("mala", "mala"))[0]); self.assertIn("REPUESTO", d(c("bien", "bien"), c("bien", "falta"))[0])
         u = lambda m: c("bien", "bien", clave_usada={"uso": "repuesto", "motivo": m, "t": 9})
-        self.assertIn("Revisa", d(c("bien", "bien"), u("fallo"))[0]); self.assertEqual(d(u("fallo"), u("fallo")), [])
+        self.assertIn("Revisa", d(c("bien", "bien"), u("fallo"))[0]); self.assertEqual(d(c("bien", "bien"), u("cupo")), []); self.assertEqual(d(u("fallo"), u("fallo")), [])
         self.assertEqual(aviso.de_fallas({"TURNO": "success", "CIERRE": "success", "PUBLICAR": "success"}), [])
         for k in ("TURNO", "CIERRE", "PUBLICAR"): self.assertEqual(len(aviso.de_fallas({k: "failure"})), 1)
 
