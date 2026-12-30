@@ -40,12 +40,12 @@ def caso(n):
     from bot import agentes, archivos as A, clave
     clave.tapar_salidas()
     os.environ.update(GOOGLE_API_KEY=P, GEMINI_API_KEY_REPUESTO=R)
-    pedidos, primero = collections.Counter(), {}
+    pedidos, hechos = collections.Counter(), collections.defaultdict(list)
     for lib in filter(None, (httpx, httpx2)):
         def enviar(self, pedido, *a, _real=lib.Client.send, _lib=lib, **k):
             if pedido.url.host != "generativelanguage.googleapis.com": return _real(self, pedido, *a, **k)
             c = pedido.headers.get("x-goog-api-key"); pedidos[c] += 1; q = json.loads(pedido.content)
-            primero.setdefault(c, (str(pedido.url), q))
+            hechos[c].append((str(pedido.url), q))
             m = RESPUESTA[n].get(c)
             j = {"error": dict(code=m[0], status=m[1], message=m[2] + " " + c, details=m[3])} if m else google(q)      # a proposito trae la clave: no debe salir
             return _lib.Response(m[0] if m else 200, json=j, request=pedido)
@@ -56,12 +56,13 @@ def caso(n):
     print(n, "| pedidos con la principal:", pedidos[P], "| con el repuesto:", pedidos[R], "|", r if isinstance(r, str) else (r[1], r[2]))
     if n == "cancelada":
         assert r[1] in agentes.VOTOS and r[2] == {"uso": "repuesto", "motivo": "cancelada"} and pedidos[P] and pedidos[R] > 5, (r, pedidos)
-        (u1, a), (u2, b) = primero[P], primero[R]; assert u1 == u2 and A.config()["agentes"]["modelo"] in u2      # mismo modelo
-        for x in ("generationConfig", "tools", "toolConfig", "safetySettings"): assert a.get(x) == b.get(x), x      # mismos ajustes
-        # mismas instrucciones: solo pueden cambiar los precios y noticias en vivo, que se vuelven a leer
-        t1, t2 = (json.dumps([q.get("systemInstruction"), q["contents"]], ensure_ascii=False).split() for q in (a, b)); m = difflib.SequenceMatcher(None, t1, t2, False)
-        print("instrucciones iguales en", f"{m.ratio():.1%};", "cambia:", [(" ".join(t1[i:j])[:90], " ".join(t2[k:l])[:90]) for o, i, j, k, l in m.get_opcodes() if o != "equal"][:4])
-        assert m.ratio() > .9
+        # Los analistas parten a la vez, asi que el orden cambia: cada pedido con la principal busca su pareja con el repuesto.
+        fijo = lambda u, q: json.dumps([u] + [q.get(x) for x in ("generationConfig", "tools", "toolConfig", "safetySettings")], sort_keys=True)
+        texto = lambda q: json.dumps([q.get("systemInstruction"), q["contents"]], ensure_ascii=False).split()
+        assert all(A.config()["agentes"]["modelo"] in u for u, _ in hechos[P] + hechos[R])
+        for u, q in hechos[P]:                # mismo modelo y ajustes exactos; en el texto solo cambian precios y noticias en vivo
+            igual = max((difflib.SequenceMatcher(None, texto(q), texto(z), False).ratio() for w, z in hechos[R] if fijo(w, z) == fijo(u, q)), default=0)
+            print(f"pedido con las mismas instrucciones: {igual:.1%}"); assert igual > .9, igual
     else: assert isinstance(r, str)
     if n in ("cupo", "ocupado"): assert pedidos[P] and not pedidos[R], pedidos      # no cambio de clave
     if n == "dos_canceladas": assert pedidos[P] and pedidos[R]
@@ -73,5 +74,5 @@ if __name__ == "__main__":
     mal = 0
     for c, p in ps:
         t = p.communicate(timeout=600)[0]; fuga = P in t or R in t; mal += bool(p.returncode or fuga)
-        print("\n".join(t.strip().splitlines()[-5:]) if not p.returncode else t[-3000:], "\n  ->", "BIEN" if not p.returncode and not fuga else "MAL", "(se vio una clave)" if fuga else "")
+        print("\n".join(t.strip().splitlines()[-6:]) if not p.returncode else t[-3000:], "\n  ->", "BIEN" if not p.returncode and not fuga else "MAL", "(se vio una clave)" if fuga else "")
     sys.exit(bool(mal))
