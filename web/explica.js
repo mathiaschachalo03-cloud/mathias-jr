@@ -43,18 +43,25 @@ export function venta(o, { cfg }) {
   };
 }
 
+/** o.sombra es la compra que no se hizo: el bot la sigue aparte y la vende con su freno y su regla de salida. */
 export function frenada(o, { u, cfg }) {
-  const n = nombre(o.moneda), s = o.senal, k = 1 - cfg.costo_por_lado, r = s ? s.habria * (1 - k * k * (s.precio - s.freno) / s.precio) : null, hoy = s && u ? s.habria * (k * u / s.precio - 1) * 100 : null;
-  const voto = { Hold: 'prefirieron esperar', Underweight: 'no quedaron convencidos', Sell: 'votaron en contra' }[o.voto];
+  const n = nombre(o.moneda), costo = cfg.costo_por_lado, p = o.sombra?.posiciones[o.moneda], v = o.sombra?.cerradas[0], x = p || v, r = x ? plan(x, costo) : null;
+  const voto = o.porque_no === 'voto' ? { Hold: 'prefirieron esperar', Underweight: 'no quedaron convencidos', Sell: 'votaron en contra' }[o.voto] : null;
+  const habria = d => Math.abs(d) < 5e-5 ? 'habría quedado igual' : `habría ${d > 0 ? 'ganado' : 'perdido'}`;
+  const pasa = v ? `Si la compraba, el bot la habría vendido el ${dia(v.cierra + SEG)} a ${precio(v.salida)}, porque ${/freno/.test(v.motivo_salida) ? 'saltó el freno' : 'se acabó la subida'}. ${v.aporte < -5e-7 ? 'Frenarla evitó esa pérdida.' : v.aporte > 5e-7 ? 'Frenarla dejó pasar esa ganancia.' : 'Daba igual comprarla o no.'}`
+    : p ? (u <= p.freno ? 'Si la compraba, seguiría abierta, pero el precio ya está bajo su freno: si la vela de 6 horas cierra así, la habría vendido.' : 'Si la compraba, todavía la tendría. El bot sigue la cuenta de mentira hasta que toque el freno o se acabe la subida.')
+      : `Puede volver a mirar ${n} si rompe su máximo otra vez.`;
+  const g = x && x.gasto * 100, hoy = p && p.cantidad * u * 100;
   return {
     titulo: `${n}: no se compró`, fecha: o.t,
     pasos: [
       ['Qué hizo', voto ? `Las reglas querían comprar ${n}, pero los agentes ${voto}. No compró.` : `Las reglas querían comprar ${n} y los agentes votaron a favor, pero no compró.`],
       ['Por qué', o.porque_no === 'chica' ? 'La compra habría sido de menos de 1% de la alcancía, y el bot no hace compras tan chicas.' : o.porque_no === 'freno' ? 'Cuando los agentes respondieron, el precio había caído tanto que ya no se podía poner el freno.' : 'En esta alcancía solo se compra si los agentes lo aprueban. Sus razones están en su texto, en el panel.'],
-      ['Cuánto arriesgó', `Nada: no puso dinero.${r ? ` Si compraba, arriesgaba cerca de ${por(r, 2)} de la alcancía.` : ''}`],
-      ['Qué puede pasar ahora', `${u && s ? `Desde esa señal, ${n} ${Math.abs(u / s.precio - 1) < 5e-4 ? 'sigue casi igual' : `ha ${u > s.precio ? 'subido' : 'bajado'} ${por(Math.abs(u / s.precio - 1))}`}. ` : ''}Si sube, se perdió esa ganancia; si baja, se ahorró la pérdida.`],
+      ['Cuánto arriesgó', `Nada: no puso dinero.${x ? ` Si compraba, arriesgaba cerca de ${por(r, 2)} de la alcancía.` : ''}`],
+      ['Qué puede pasar ahora', pasa],
     ],
-    cien: s ? `De ${plata(100)} en la alcancía, habría puesto ${plata(s.habria * 100)} y arriesgado cerca de ${plata(r * 100)}. Se quedaron en efectivo.${hoy == null ? '' : ` Si hubiera comprado y guardado hasta hoy, ${van(hoy).replace('va ', 'iría ')}.`}` : 'No hay números guardados de esta oportunidad.',
+    cien: !x ? 'Los $100 se quedaron en efectivo. No hay una compra que comparar.'
+      : `De ${plata(100)} en la alcancía, habría puesto ${plata(g)} a ${precio(x.entrada)}. ${v ? `Al vender habría recibido ${plata(g + v.aporte * 100)}: ${habria(v.aporte)}${Math.abs(v.aporte) < 5e-5 ? '' : ' ' + plata(Math.abs(v.aporte) * 100)}, con las comisiones incluidas.` : `Hoy esa parte valdría ${plata(hoy)}: ${van(hoy - g).replace('va ', 'iría ')}. Si saltara el freno, perdería cerca de ${plata(r * 100)}.`}`,
   };
 }
 
@@ -64,7 +71,7 @@ export function ahora(e, cfg, k, { filas, precioDe, t }) {
   const hechos = [
     ...pos.filter(([, p]) => p.t + SEG > desde).map(([m, p]) => ({ t: p.t + SEG, x: 'c:' + m, txt: `Compró ${nombre(m)}` })),
     ...c.cerradas.map((o, i) => ({ o, i })).filter(({ o }) => o.cierra + SEG > desde).map(({ o, i }) => ({ t: o.cierra + SEG, x: 'v:' + i, txt: `Vendió ${nombre(o.moneda)}: ${gano(o.resultado)} ${por(o.resultado)}` })),
-    ...(ia ? e.opiniones.map((o, i) => ({ o, i })).filter(({ o }) => !o.compro && o.t > desde).map(({ o, i }) => ({ t: o.t, x: 'o:' + i, txt: `No compró ${nombre(o.moneda)}: los agentes la frenaron` })) : []),
+    ...(ia ? e.opiniones.map((o, i) => ({ o, i })).filter(({ o }) => !o.compro && o.t > desde).map(({ o, i }) => ({ t: o.t, x: 'o:' + i, txt: `No compró ${nombre(o.moneda)}${o.porque_no === 'voto' ? ': los agentes la frenaron' : ''}` })) : []),
   ].sort((a, b) => b.t - a.t);
   const valor = c.efectivo + pos.reduce((a, [m, p]) => a + p.cantidad * precioDe(m, p), 0), efe = c.efectivo / valor;
   const riesgo = pos.reduce((a, [m, p]) => a + Math.max(0, p.cantidad * (precioDe(m, p) - p.freno * (1 - costo))), 0) / valor;

@@ -19,10 +19,14 @@ test('venta: dice por que, cuanto y que se aprende segun lo que paso', () => {
   assert.match(a.pasos[1][1], /debajo del freno \(90,00\)/); assert.match(a.pasos[4][1], /parte del plan/); assert.match(b.pasos[4][1], /ganancia grande/); assert.match(c.pasos[4][1], /no asegura/); assert.match(d.pasos[4][1], /más de lo planeado/);
   assert.match(b.cien, /ganó \$1,17/);                                                                 // 4*.9975*1.3*.9975 - 4
 });
-test('frenada: no arriesgo nada, y sin datos no inventa', () => {
-  const o = { t: 9, moneda: 'ETH-USD', voto: 'Hold', compro: false, porque_no: 'voto', senal: { t: 0, precio: 100, freno: 10, habria: .04, vio } };
-  const x = X.frenada(o, { u: 90, cfg }); sano(x); assert.match(x.pasos[2][1], /^Nada/); assert.match(x.cien, /iría perdiendo \$0,41/);
-  sano(X.frenada({ ...o, senal: undefined }, { u: null, cfg })); assert.match(X.frenada({ ...o, voto: 'Buy', porque_no: 'chica' }, { u: 90, cfg }).pasos[1][1], /menos de 1%/);
+test('frenada: usa el freno y la salida del bot, no "guardar hasta hoy"', () => {
+  const o = { t: 9, moneda: 'ETH-USD', voto: 'Hold', compro: false, porque_no: 'voto', t_senal: 0 }, r = p.cantidad * 89.5 * .9975;
+  const vendida = X.frenada({ ...o, sombra: { posiciones: {}, cerradas: [{ ...p, abre: 0, cierra: 864000, salida: 89.5, aporte: r - gasto, motivo_salida: 'salto el freno' }] } }, { u: 40, cfg }); sano(vendida);
+  assert.match(vendida.pasos[2][1], /^Nada/); assert.match(vendida.pasos[3][1], /vendido el .* a 89,50, porque saltó el freno\. Frenarla evitó/);
+  assert.match(vendida.cien, /recibido \$3,56: habría perdido \$0,44/); assert.doesNotMatch(todo(vendida), /hoy/i);      // el precio de hoy (40) ya no cuenta
+  const abierta = X.frenada({ ...o, sombra: { posiciones: { 'ETH-USD': p }, cerradas: [] } }, { u: 110, cfg }); sano(abierta); assert.match(abierta.cien, /valdría \$4,39: iría ganando \$0,39/);
+  assert.match(X.frenada({ ...o, sombra: { posiciones: { 'ETH-USD': p }, cerradas: [] } }, { u: 89, cfg }).pasos[3][1], /bajo su freno/);
+  const sin = X.frenada({ ...o, voto: 'Buy', porque_no: 'chica', sombra: null }, { u: null, cfg }); sano(sin); assert.match(sin.pasos[1][1], /menos de 1%/);
 });
 test('ahora: explica que espera en cada caso', () => {
   const T = 1e6, e = (c = {}, x = {}) => ({ revisado: T, reglas, hay_clave: true, opiniones: [], pendientes: [], carteras: { reglas: { efectivo: 1, posiciones: {}, cerradas: [], ...c }, ia: { efectivo: 1, posiciones: {}, cerradas: [], ...c } }, ...x });

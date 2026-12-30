@@ -24,9 +24,14 @@ def config_cambio(e, cfg, ahora):
     e["reglas_config"] = cfg["reglas"]
 
 
+def sombras(e):
+    """Las compras frenadas que se siguen de mentira para saber en que habrian terminado."""
+    return [o["sombra"] for o in e["opiniones"] if o.get("sombra") and o["sombra"]["posiciones"]]
+
+
 def monedas(e, cfg):
     """Las de config.json, mas las que se quitaron con una compra abierta: esas se vigilan hasta vender."""
-    cs = list(e["carteras"].values()) + ([e["copia"]["cartera"]] if e["copia"] else []) if e else []
+    cs = list(e["carteras"].values()) + ([e["copia"]["cartera"]] if e["copia"] else []) + sombras(e) if e else []
     return list(dict.fromkeys(cfg["monedas"] + ["BTC-USD"] + [m for c in cs for m in c["posiciones"]]))
 
 
@@ -47,6 +52,8 @@ def turno(traer=datos.traer, ahora=None):
         tr, ti, op = {}, {}, cfg["monedas"]
         motor.avanzar(e["carteras"]["reglas"], v, e["reglas"], cfg, D, desde, tope=tope, traza=tr, comprables=op)
         _, nuevas = motor.avanzar(e["carteras"]["ia"], v, e["reglas"], cfg, D, desde, solo_proponer=True, tope=tope, traza=ti, comprables=op)
+        for s in sombras(e):
+            motor.seguir(s, v, e["reglas"], cfg, D, desde, tope)
         if cop:
             motor.avanzar(cop["cartera"], v, cop["reglas"], cfg, D, desde, tope=tope, comprables=op)
             for p in (x for t in sorted(tr) for x in tr[t]):

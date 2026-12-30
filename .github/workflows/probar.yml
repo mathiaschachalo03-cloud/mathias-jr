@@ -1,0 +1,65 @@
+name: Probar a mano
+# Solo mira: no compra, no toca las alcancias y no guarda nada en el repositorio.
+on:
+  workflow_dispatch:
+    inputs:
+      que:
+        description: "Que probar"
+        type: choice
+        options: [agentes, panel]
+        default: agentes
+      moneda:
+        description: "Moneda para los agentes"
+        type: choice
+        options: [BTC-USD, ETH-USD, SOL-USD, XRP-USD, ADA-USD, DOGE-USD, LINK-USD, LTC-USD, AVAX-USD, DOT-USD]
+        default: BTC-USD
+permissions: {}
+jobs:
+  agentes:
+    if: ${{ inputs.que == 'agentes' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Instalar agentes (sin darles la clave todavia)
+        timeout-minutes: 10
+        run: |
+          python3 -m venv /tmp/v
+          /tmp/v/bin/pip install -q "tradingagents @ git+https://github.com/TauricResearch/TradingAgents@c4544913a14ed3df5f1ed7b9e8483270ce20682a"
+      - name: Pedir un voto
+        timeout-minutes: 25
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          MONEDA: ${{ inputs.moneda }}
+        run: /tmp/v/bin/python -m bot.agentes probar "$MONEDA"
+      - name: Confirmar que estado/ sigue igual
+        if: ${{ !cancelled() }}
+        run: test -z "$(git status --porcelain estado config.json)"
+
+  panel:
+    if: ${{ inputs.que == 'panel' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Abrir el panel publicado en Chrome
+        env:
+          CHROME_CANAL: chrome
+          DIRECCION: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+        run: |
+          npm install --silent --no-save --prefix /tmp/n playwright-core
+          NODE_PATH=/tmp/n/node_modules node pruebas/ver_panel.js "$DIRECCION" /tmp/fotos
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: fotos-del-panel
+          path: /tmp/fotos
+          retention-days: 7

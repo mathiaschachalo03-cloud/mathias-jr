@@ -205,7 +205,31 @@ class Revision(Base):
         for voto, precio, por in (("Hold", 100., "voto"), ("Buy", 4., "freno"), ("Buy", 100., None)):
             e = self.correr([]); e["pendientes"] = [{"moneda": "BTC-USD", "t": e["ultimo"], "freno": 5, "precio": 100}]; A.guardar("estado.json", e)
             agentes.correr(lambda *a: (voto, "x"), lambda m: precio, FIN); o = A.leer("estado.json")["opiniones"][0]
-            self.assertEqual((o["porque_no"], o["compro"]), (por, por is None)); self.assertAlmostEqual(o["senal"]["habria"], CFG["reglas"]["riesgo"] * 20)
+            self.assertEqual((o["porque_no"], o["compro"], bool(o["sombra"])), (por, por is None, por == "voto"))
+
+    def test_frenada_termina_igual_que_si_se_hubiera_comprado(self):
+        """La sombra tiene que vender el mismo dia, al mismo precio y por el mismo motivo que una compra real."""
+        fin = {}
+        for voto in ("Buy", "Hold"):
+            t0 = FIN - 700 * SEG; (self.d / "estado" / "estado.json").unlink(missing_ok=True); turno.turno(traer, t0 + 60)
+            e = A.leer("estado.json"); px = next(x[1] for x in TODO["BTC-USD"] if x[0] > e["ultimo"])
+            e["pendientes"] = [{"moneda": "BTC-USD", "t": e["ultimo"], "freno": px * .06, "precio": px}]; A.guardar("estado.json", e)
+            antes = json.dumps(e["carteras"]); agentes.correr(lambda *a: (voto, "x"), lambda m: px, t0 + 60)
+            if voto == "Hold":
+                self.assertEqual(json.dumps(A.leer("estado.json")["carteras"]), antes)
+            for k in (150, 151, 400, 699):      # turnos puntuales y atrasados
+                e = turno.turno(traer, t0 + k * SEG + 60)
+            c = e["carteras"]["ia"] if voto == "Buy" else e["opiniones"][0]["sombra"]
+            self.assertEqual((c["posiciones"], len(c["cerradas"])), ({}, 1)); fin[voto] = c["cerradas"][0]
+        for k in ("moneda", "abre", "cierra", "motivo_salida", "vio_salida"):
+            self.assertEqual(fin["Buy"][k], fin["Hold"][k], k)
+        for k in ("entrada", "salida", "resultado", "aporte", "gasto", "freno"):
+            self.assertAlmostEqual(fin["Buy"][k], fin["Hold"][k], 9, k)
+
+    def test_probar_agentes_a_mano_no_toca_nada(self):
+        self.correr([]); foto = lambda: {f.name: f.read_bytes() for f in (self.d / "estado").iterdir()}; antes = foto()
+        self.assertEqual(agentes.probar("BTC-USD", lambda *a: ("Buy", "x"))["voto"], "Buy"); self.assertEqual(foto(), antes)
+        with self.assertRaises(RuntimeError): agentes.probar("BTC-USD", lambda *a: ("Quizas", "x"))
 
     def test_opinar_no_escribe_la_memoria(self):
         e = self.correr([]); e["pendientes"] = [{"moneda": "BTC-USD", "t": e["ultimo"], "freno": 5, "precio": 100}]; A.guardar("estado.json", e)
@@ -213,12 +237,16 @@ class Revision(Base):
         self.assertEqual(agentes.opinar(lambda *a: ("Buy", "x"), FIN)["votos"][0]["voto"], "Buy"); self.assertEqual(f.read_bytes(), antes)
 
     def test_codigo_de_terceros_no_puede_escribir_en_el_repositorio(self):
-        y = (pathlib.Path(__file__).resolve().parent.parent / ".github" / "workflows" / "mathias-jr.yml").read_text("utf-8")
-        self.assertRegex(y, r"(?m)^permissions: \{\}")
-        p = re.split(r"(?m)^  (\w+):", y[y.index("\njobs:"):])[1:]; trabajos = dict(zip(p[::2], p[1::2]))
-        ajeno = [n for n, t in trabajos.items() if "pip install" in t or "agentes opinar" in t or "secrets.GEMINI_API_KEY }}" in t]
-        self.assertEqual(ajeno, ["agentes"]); t = trabajos["agentes"]
-        self.assertIn("contents: read", t); self.assertNotIn(": write", t); self.assertIn("persist-credentials: false", t); self.assertNotIn("guardar.sh", t)
+        ajeno = {}
+        for f in (pathlib.Path(__file__).resolve().parent.parent / ".github" / "workflows").glob("*.yml"):
+            y = f.read_text("utf-8"); self.assertRegex(y, r"(?m)^permissions:( \{\}.*|\n  contents: read)$", f.name)
+            p = re.split(r"(?m)^  ([\w-]+):", y[y.index("\njobs:"):])[1:]
+            for n, t in zip(p[::2], p[1::2]):
+                if "pip install" in t or "agentes opinar" in t or "agentes probar" in t or "secrets.GEMINI_API_KEY }}" in t:
+                    ajeno[f.stem + "/" + n] = t
+        self.assertEqual(set(ajeno), {"mathias-jr/agentes", "probar/agentes", "comprobar/agentes"})
+        for t in ajeno.values():
+            self.assertNotIn(": write", t); self.assertIn("persist-credentials: false", t); self.assertNotIn("guardar.sh", t)
 
     def test_examen_se_guarda_aunque_salga_mal_y_se_repite_si_cambian_las_reglas(self):
         self.assertTrue(pasado.toca(CFG, FIN)); x = pasado.examen(CFG, TODO, FIN); x["filas"][0]["caida"] = .333; pasado.escribir(x, CFG)

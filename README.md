@@ -9,6 +9,7 @@ Bot que practica con **dinero de mentira**. No tiene codigo para mover dinero re
 - **Clave de Gemini:** va en Settings > Secrets and variables > Actions, con el nombre `GEMINI_API_KEY`. Nunca en un archivo.
 - **Examen con el pasado:** se repite solo una vez al mes y cuando cambian las reglas. Sale en el panel y en `PASADO.md`, aunque salga mal. Para pedirlo: Actions > Mathias Jr > Run workflow > marcar la casilla.
 - **Aprender:** cada compra, venta u oportunidad frenada tiene un boton "Explicame" con un ejemplo de $100. Son frases fijas (`web/explica.js`) que se llenan con los numeros guardados; no gastan IA.
+- **Probar a mano:** Actions > Probar a mano > Run workflow. "agentes" pide un voto real a Gemini para una moneda, sin comprar ni tocar las alcancias. "panel" abre el panel publicado en computadora y celular.
 - **Seguridad:** TradingAgents es codigo de terceros. Corre en un trabajo aparte que puede leer pero no escribir en el repositorio; el bot revisa sus votos antes de usarlos.
 - **Apagarlo:** Actions > Mathias Jr > Disable workflow.
 

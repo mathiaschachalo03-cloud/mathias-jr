@@ -125,7 +125,7 @@ function fijo() {
 /* ---- aprender: que hace ahora, "Explicame" y el diccionario ---- */
 const pasosHtml = p => p.map(([a, b]) => `<li><h3>${esc(a)}</h3><p>${esc(b)}</p></li>`).join(''), cienHtml = t => `<div class="cien"><h3>Con $100</h3><p>${esc(t)}</p></div>`;
 const comprada = o => {                       // la compra que salio de esta opinion: abierta o ya vendida
-  const a = e.carteras.ia, t = o.senal?.t ?? o.t - 2 * 86400, p = a.posiciones[o.moneda];
+  const a = e.carteras.ia, t = o.t_senal ?? o.t - 2 * 86400, p = a.posiciones[o.moneda];
   if (p && p.t >= t) return 'ia:c:' + o.moneda;
   const i = a.cerradas.findIndex(x => x.moneda === o.moneda && x.abre >= t); return i < 0 ? null : 'ia:v:' + i;
 };
@@ -140,7 +140,7 @@ function pintaAhora() {
 function explicar(llave) {
   const ia = /^(ia|o):/.test(llave) || k === 'ia', [q, ...r] = llave.replace('ia:', '').split(':'), id = r.join(':'), a = e.carteras[ia ? 'ia' : 'reglas'], de = { cfg, reglas: e.reglas, ia };
   const x = q === 'c' ? a.posiciones[id] && X.compra(id, a.posiciones[id], { ...de, u: vivos[id] ?? a.posiciones[id].ultimo }) : q === 'v' ? a.cerradas[id] && X.venta(a.cerradas[id], de)
-    : e.opiniones[id] && X.frenada(e.opiniones[id], { ...de, u: px(e.opiniones[id].moneda) });
+    : e.opiniones[id] && X.frenada(e.opiniones[id], { ...de, u: px(e.opiniones[id].moneda) ?? e.opiniones[id].sombra?.posiciones[e.opiniones[id].moneda]?.ultimo });
   if (!x) return;
   $('#x-hoja').innerHTML = `<div class="x-cab"><div><h2 id="x-tit" tabindex="-1">${esc(x.titulo)}</h2><p class="nota">${dia(x.fecha)}, ${ia ? 'reglas + agentes' : 'solo reglas'}. Dinero de mentira.</p></div><button class="cerrar" aria-label="Cerrar">Cerrar</button></div><ol class="pasos">${pasosHtml(x.pasos)}</ol>${cienHtml(x.cien)}<a class="mas" href="#aprender">Ver el mini diccionario</a>`;
   $('#explica').showModal(); $('#x-tit').focus(); $('#explica').scrollTop = 0;

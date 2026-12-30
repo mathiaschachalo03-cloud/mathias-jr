@@ -39,6 +39,11 @@ def avanzar(c, velas, reglas, cfg, por_dia, desde, solo_proponer=False, tope=Non
     return (tiempos[-1] if tiempos else desde), candidatas
 
 
+def seguir(c, velas, reglas, cfg, por_dia, desde, tope):
+    """Solo cuida lo que ya esta comprado, con el mismo freno y la misma salida. Nunca compra."""
+    avanzar(c, {m: velas[m] for m in c["posiciones"]}, reglas, cfg, por_dia, desde, tope=tope, comprables=())
+
+
 def probar_pasado(velas, reglas, cfg, por_dia, desde=0, hasta=None):
     if hasta is not None:
         velas = {m: [x for x in v if x[0] <= hasta] for m, v in velas.items()}

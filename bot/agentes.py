@@ -21,6 +21,22 @@ def preguntar(moneda, cfg):
     return voto, str(final.get("final_trade_decision", ""))[:1500]
 
 
+def sombra(ia, moneda, precio, p, t, cfg, reglas):
+    """Lo que habria pasado si no la frenaban: una alcancia aparte con esa sola compra, del tamano que
+    habria tenido. motor.seguir la vende con las mismas reglas que a las demas. No toca ninguna alcancia real."""
+    s = dict(K.nueva(t), efectivo=ia["efectivo"] / ia["valor"])
+    return s if K.comprar(s, moneda, precio, p["freno"], t, cfg, reglas, "sombra", p.get("vio")) else None
+
+
+def probar(moneda, preguntar=preguntar):
+    """Prueba a mano: pide un voto de verdad y lo muestra. No lee ni escribe estado/, asi que no puede comprar."""
+    ENTREGA.mkdir(exist_ok=True)
+    voto, razon = preguntar(moneda, A.config())
+    if voto not in VOTOS or not razon.strip():
+        raise RuntimeError("Respuesta que el bot no aceptaria: " + repr(voto)[:80])
+    return {"moneda": moneda, "voto": voto, "razon": razon}
+
+
 def opinar(preguntar=preguntar, ahora=None):
     """Corre junto a TradingAgents, en un trabajo SIN permiso para escribir en el repositorio.
     Solo mira la memoria y devuelve opiniones; no compra ni guarda."""
@@ -32,7 +48,7 @@ def opinar(preguntar=preguntar, ahora=None):
         try:
             voto, razon = preguntar(p["moneda"], cfg)
         except Exception as x:   # cupo, red o servicio caido: queda pendiente hasta que caduque
-            print("Sin respuesta de la IA para", p["moneda"], type(x).__name__, file=sys.stderr)
+            print("Sin respuesta de la IA para", p["moneda"], type(x).__name__, str(x)[:300], file=sys.stderr)
             return {"votos": votos, "falla": True}
         votos.append({"moneda": p["moneda"], "voto": voto, "razon": razon})
     return {"votos": votos, "falla": False}
@@ -56,20 +72,23 @@ def aplicar(r, precio=datos.precio, ahora=None):
         if p is None:            # solo puede opinar de lo que las reglas ya encontraron
             continue
         ok, porque = v["voto"] in COMPRA, "voto"
-        habria = K.tamano(e["carteras"]["ia"], p["precio"], p["freno"], e["reglas"]) / e["carteras"]["ia"]["valor"]
-        if ok:
-            try:
-                valor = precio(p["moneda"])
-            except Exception as x:
-                print("Sin precio para", p["moneda"], type(x).__name__, file=sys.stderr)
+        ia, valor, otra = e["carteras"]["ia"], None, None
+        try:
+            valor = precio(p["moneda"])
+        except Exception as x:
+            print("Sin precio para", p["moneda"], type(x).__name__, file=sys.stderr)
+            if ok:               # sin precio no se compra; queda pendiente
                 falla = True
                 break
+        if ok:
             ok = K.comprar(e["carteras"]["ia"], p["moneda"], valor, p["freno"], e["ultimo"], cfg, e["reglas"],
                            "reglas + agentes: " + v["voto"], p.get("vio"))
             porque = None if ok else "freno" if valor <= p["freno"] else "chica"
+        elif valor:
+            otra = sombra(ia, p["moneda"], valor, p, e["ultimo"], cfg, e["reglas"])
         e["opiniones"].append({"t": ahora, "moneda": p["moneda"], "voto": v["voto"], "compro": ok, "razon": v["razon"][:1500],
                                "modelo": cfg["agentes"]["modelo"], "porque_no": porque,      # voto, freno o chica
-                               "senal": {"t": p["t"], "precio": p["precio"], "freno": p["freno"], "habria": habria, "vio": p.get("vio")}})
+                               "t_senal": p["t"], "sombra": otra})
         e["pendientes"].remove(p)
     if falla:
         e["fallas_ia"], e["falla_ia_t"] = e.get("fallas_ia", 0) + 1, ahora
@@ -100,6 +119,8 @@ if __name__ == "__main__":
         if antes.exists():
             shutil.copy(antes, ENTREGA)
         (ENTREGA / "opiniones.json").write_text(json.dumps(opinar(), ensure_ascii=False), "utf-8")
+    elif sys.argv[1] == "probar":
+        print(json.dumps(probar(sys.argv[2]), ensure_ascii=False, indent=1))
     else:
         from . import panel
         aplicar(recibir(ENTREGA))
