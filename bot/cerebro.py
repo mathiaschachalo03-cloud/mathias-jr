@@ -15,8 +15,9 @@ Cómo responder:
 - plazo_horas: 6, 12, 24, 48 o 72.
 - freno_pct: cuánto tendría que moverse en contra, en %, para reconocer que la idea estaba mal.
 - factores: de 2 a 5, los que más pesaron. empuja dice hacia dónde empuja ese factor, aunque sea contra tu predicción. peso va de 1 a 3.
-- riesgo: qué podría hacer que te equivoques.
-- resumen: tu idea en una frase. clima: cómo está el mercado en general, en una frase.
+- resumen: tu idea en una sola frase de menos de 20 palabras.
+- riesgo: qué podría llevar el precio al lado CONTRARIO de tu predicción, en menos de 20 palabras. Si dices que baja, el riesgo es algo que lo haría subir.
+- clima: cómo está el mercado en general, en una sola frase.
 
 Escribe para alguien que no sabe de inversiones: español simple, frases cortas, sin siglas ni palabras técnicas.
 
@@ -32,7 +33,7 @@ resumen: cómo le fue, en dos frases. errores: hasta 3 errores que se repiten (v
 T = lambda **k: dict(k, type="STRING")
 UNO = {"type": "OBJECT", "properties": {
     "factores": {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {"que": T(enum=list(FACTORES)), "empuja": T(enum=["sube", "baja"]), "peso": {"type": "INTEGER"}, "porque": T()}, "required": ["que", "empuja", "peso", "porque"]}},
-    "riesgo": T(), "direccion": T(enum=["sube", "baja"]), "seguridad": {"type": "INTEGER"}, "espera_pct": {"type": "NUMBER"}, "plazo_horas": {"type": "INTEGER"}, "freno_pct": {"type": "NUMBER"}, "resumen": T()}}
+    "direccion": T(enum=["sube", "baja"]), "seguridad": {"type": "INTEGER"}, "espera_pct": {"type": "NUMBER"}, "plazo_horas": {"type": "INTEGER"}, "freno_pct": {"type": "NUMBER"}, "resumen": T(), "riesgo": T()}}
 UNO["required"] = UNO["propertyOrdering"] = list(UNO["properties"])
 FORMA = {"type": "OBJECT", "properties": {"clima": T(), **{m.split("-")[0]: UNO for m in fuentes.ACTIVOS}}}
 FORMA["required"] = FORMA["propertyOrdering"] = list(FORMA["properties"])
@@ -106,7 +107,12 @@ def entre(x, a, b):
 
 
 def texto(x, n):
-    return fuentes.limpiar(x, n) if isinstance(x, str) else ""
+    """Si se alarga, corta en la ultima frase completa o, si no hay, en la ultima palabra."""
+    t = fuentes.limpiar(x, 5000) if isinstance(x, str) else ""
+    if len(t) <= n:
+        return t
+    t = t[:n]
+    return t[:t.rindex(". ") + 1] if ". " in t else t[:t.rfind(" ")].rstrip(",;: ") + "…" if " " in t else t
 
 
 def revisar(r, foto, cfg):
