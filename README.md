@@ -4,7 +4,8 @@ Bot que practica con **dinero de mentira**. No tiene codigo para mover dinero re
 
 - **Que mirar:** el panel web (Settings > Pages dice la direccion) o `PANEL.md`. Los dos se actualizan solos despues de cada turno.
 - **Panel web:** la pagina esta en `web/`. Lee lo que el bot guarda en `estado/` y pide a Coinbase el precio del momento, sin clave, solo para mostrarlo. No decide ni guarda nada.
-- **Que hace:** cada 3 horas revisa 10 monedas. Las reglas buscan la oportunidad y los agentes la aprueban o la frenan.
+- **IA principal:** cada hora (la despierta cron-job.org) analiza Bitcoin, Ethereum y oro con Gemini. Los limites del codigo deciden si compra. Son 4 versiones, todas con dinero de mentira. Guarda y califica cada prediccion en `estado/`.
+- **Que hacen las 4 alcancias rivales:** revisan 10 monedas. Las reglas buscan la oportunidad y los agentes la aprueban o la frenan.
 - **Que ajustar:** `config.json`.
 - **Avisos al celular:** por ntfy, al canal guardado en el secreto `NTFY_CANAL`. Solo si compra, vende, falla o hay que cambiar una clave.
 - **Clave de Gemini:** va en Settings > Secrets and variables > Actions, con el nombre `GEMINI_API_KEY`. La de repuesto, del mismo proyecto de Google, se llama `GEMINI_API_KEY_REPUESTO`: se usa siempre que la principal se cancele, falle o se quede sin cupo, pero no si el servicio está ocupado. Nunca en un archivo.
