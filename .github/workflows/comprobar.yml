@@ -39,3 +39,16 @@ jobs:
           name: fotos-del-panel
           path: /tmp/fotos
           retention-days: 7
+  precios-de-muestra:   # TEMPORAL: precios publicos de 6 anos para estudiar la caida; se imprimen, no se guardan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          python3 - <<'P'
+          import base64, json, lzma
+          from bot import archivos as A, datos
+          v = datos.traer(A.config()["monedas"], 6 * 365 * 4)
+          b = base64.b64encode(lzma.compress(json.dumps(v, separators=(",", ":")).encode())).decode()
+          for i in range(0, len(b), 8000): print("DATO:" + b[i:i + 8000])
+          P
