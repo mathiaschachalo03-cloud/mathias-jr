@@ -1,6 +1,6 @@
 import json, math, os, pathlib, re, random, shutil, sys, tempfile, unittest
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
-from bot import agentes, aprendizaje, archivos as A, cartera as K, datos, mercado, motor, panel, pasado, salud, sitio, turno
+from bot import agentes, aprendizaje, archivos as A, cartera as K, datos, medida, mercado, motor, panel, pasado, salud, sitio, turno
 from bot.estrategia import senales, velas_necesarias
 
 SEG, CFG = datos.SEG, json.loads((pathlib.Path(__file__).resolve().parent.parent / "config.json").read_text())
@@ -225,6 +225,12 @@ class Revision(Base):
             self.assertEqual(fin["Buy"][k], fin["Hold"][k], k)
         for k in ("entrada", "salida", "resultado", "aporte", "gasto", "freno"):
             self.assertAlmostEqual(fin["Buy"][k], fin["Hold"][k], 9, k)
+
+    def test_medida_cuenta_reintentos_y_limites(self):
+        m = medida.Medida(); ok = {"usageMetadata": {"promptTokenCount": 100, "candidatesTokenCount": 7, "thoughtsTokenCount": 3}, "modelVersion": "g"}
+        m.anotar(200, ok, 0); m.anotar(429, {"error": {"details": [{"violations": [{"quotaId": "PorDia", "quotaValue": "20"}]}]}}, 30); m.anotar(200, ok, 59); m.anotar(200, ok, 61); m.anotar(503, [], 200)
+        r = m.resumen(); self.assertEqual((r["peticiones"], r["respondidas"], r["rechazadas"], r["palabras_entran"], r["palabras_salen"]), (5, 3, {"429": 1, "503": 1}, 300, 30))
+        self.assertEqual((r["maximo_por_minuto"], r["maximo_entrada_por_minuto"], r["limites_que_dijo_google"], r["modelo_que_respondio"]), (3, 200, ["PorDia = 20"], ["g"]))
 
     def test_probar_agentes_a_mano_no_toca_nada(self):
         self.correr([]); foto = lambda: {f.name: f.read_bytes() for f in (self.d / "estado").iterdir()}; antes = foto()

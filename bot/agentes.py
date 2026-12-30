@@ -120,7 +120,12 @@ if __name__ == "__main__":
             shutil.copy(antes, ENTREGA)
         (ENTREGA / "opiniones.json").write_text(json.dumps(opinar(), ensure_ascii=False), "utf-8")
     elif sys.argv[1] == "probar":
-        print(json.dumps(probar(sys.argv[2]), ensure_ascii=False, indent=1))
+        from . import medida
+        m = medida.conectar()
+        try:
+            print(json.dumps(probar(sys.argv[2]), ensure_ascii=False, indent=1))
+        finally:                 # si falla, tambien interesa cuanto gasto
+            print("MEDIDA", json.dumps(m.resumen(), ensure_ascii=False))
     else:
         from . import panel
         aplicar(recibir(ENTREGA))
