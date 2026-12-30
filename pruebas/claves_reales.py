@@ -62,7 +62,8 @@ def caso(n):
         assert all(A.config()["agentes"]["modelo"] in u for u, _ in hechos[P] + hechos[R])
         vistos = []
         for u, q in hechos[P]:                # mismo modelo y ajustes exactos; en el texto solo cambian precios y noticias en vivo
-            if texto(q) in vistos: continue      # la libreria repite el mismo texto sin formato cuando se lo rechazan
+            libre = not q.get("tools") and "response" not in json.dumps(q.get("generationConfig", {}))
+            if libre and any(texto(q)[:60] == v[:60] for v in vistos): continue      # reintento de la libreria: el mismo pedido, sin formato
             vistos.append(texto(q))
             igual = max((difflib.SequenceMatcher(None, texto(q), texto(z), False).ratio() for w, z in hechos[R] if fijo(w, z) == fijo(u, q)), default=0)
             print(f"pedido con las mismas instrucciones: {igual:.1%}"); assert igual > .9, igual
