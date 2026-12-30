@@ -6,7 +6,7 @@ on:
       que:
         description: "Que probar"
         type: choice
-        options: [agentes, panel, aviso]
+        options: [agentes, panel, aviso, fuentes]
         default: agentes
       moneda:
         description: "Moneda para los agentes"
@@ -74,6 +74,27 @@ jobs:
           NTFY_CANAL: ${{ secrets.NTFY_CANAL }}
           PANEL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
         run: python3 -m bot.aviso prueba
+
+  fuentes:                    # que datos gratis responden de verdad y que modelos ofrece Google. No gasta cupo
+    if: ${{ inputs.que == 'fuentes' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: python3 -m bot.fuentes
+      - name: Modelos que ofrece la clave
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python3 - <<'P'
+          import json, os, urllib.request as u
+          r = json.load(u.urlopen(u.Request("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000", headers={"x-goog-api-key": os.environ["GOOGLE_API_KEY"]}), timeout=30))
+          print([m["name"][7:] for m in r["models"] if "generateContent" in m.get("supportedGenerationMethods", [])])
+          P
 
   panel:
     if: ${{ inputs.que == 'panel' }}
