@@ -10,7 +10,7 @@ TESORO = "https://home.treasury.gov/resource-center/data-chart-center/interest-r
 NYFED = "https://markets.newyorkfed.org/api/rates/all/latest.json"
 BLS = "https://api.bls.gov/publicAPI/v1/timeseries/data/CUUR0000SA0"
 BCE = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml"
-NOTICIAS = {"Reserva Federal": "https://www.federalreserve.gov/feeds/press_all.xml", "CoinDesk": "https://www.coindesk.com/arc/outboundfeeds/rss/",
+NOTICIAS = {"Reserva Federal": "https://www.federalreserve.gov/feeds/press_all.xml", "Decrypt": "https://decrypt.co/feed",
             "Cointelegraph": "https://cointelegraph.com/rss"}
 FALLAS = datos.FALLAS + (KeyError, TypeError, IndexError, AttributeError, ZeroDivisionError)      # red caida o respuesta con otra forma
 

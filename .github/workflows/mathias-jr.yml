@@ -79,24 +79,30 @@ jobs:
         if: ${{ !cancelled() }}
         run: bash .github/guardar.sh
 
-  principal:                  # la IA principal: solo codigo propio, sin librerias. Va aparte: si falla, las otras alcancias ya estan guardadas
+  principal:                  # la IA principal: solo codigo propio, sin librerias. Tiene la clave, asi que NO puede escribir: guarda "cierre"
     needs: turno
     if: ${{ !cancelled() && needs.turno.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.ref_name }}
+          persist-credentials: false
       - name: Mirar, pensar y decidir
         env:
           GOOGLE_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_API_KEY_REPUESTO: ${{ secrets.GEMINI_API_KEY_REPUESTO }}
         run: python3 -m bot.principal
-      - name: Guardar
-        run: bash .github/guardar.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: principal
+          path: |
+            estado/principal.json
+            estado/predicciones
+          retention-days: 3
 
   agentes:                    # codigo de terceros: puede leer, NO puede escribir en el repositorio
     needs: turno
@@ -147,6 +153,12 @@ jobs:
         with:
           name: entrega-agentes
           path: entrega
+      - name: Recibir lo que hizo la IA principal
+        if: ${{ needs.principal.result == 'success' }}
+        uses: actions/download-artifact@v8
+        with:
+          name: principal
+          path: estado
       - name: Aplicar opiniones
         if: ${{ needs.turno.outputs.hay_oportunidad == 'si' }}
         run: python3 -m bot.agentes aplicar
