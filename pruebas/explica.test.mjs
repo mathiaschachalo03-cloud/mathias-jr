@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as X from '../web/explica.js';
+import * as K from '../web/cuentas.js';
 const cfg = { costo_por_lado: .0025, puerta: { caida_maxima: .2 }, monedas: ['BTC-USD', 'ETH-USD'] }, reglas = { entrada_dias: 20, salida_dias: 10, tendencia_dias: 50, freno_atr: 3, riesgo: .004 };
 const vio = { cierre: 100, maximo: 98, promedio: 90, dias: 20, dias_promedio: 50 }, gasto = .04, p = { cantidad: gasto * .9975 / 100, gasto, entrada: 100, ultimo: 100, freno: 90, t: 0, total: 1, vio };
 const todo = x => [x.titulo, x.cien, ...x.pasos.flat()].join(' '), sano = x => assert.doesNotMatch(todo(x), /NaN|undefined|null|Infinity|\[object/);
@@ -39,3 +40,20 @@ test('ahora: explica que espera en cada caso', () => {
   const h = X.ahora(e({ efectivo: .96, posiciones: { 'BTC-USD': { ...p, t: T - 30000 } } }), cfg, 'reglas', de); assert.equal(h.hechos[0].x, 'c:BTC-USD'); assert.match(h.pasos[2][1], /cerca de 0,4%/);
 });
 test('diccionario: las seis palabras, con y sin datos', () => { for (const a of [[null, null], [{ reglas }, { cerradas: [], posiciones: {}, caida_maxima: 0 }]]) { const d = X.diccionario({ ...cfg, reglas }, ...a); assert.deepEqual(d.map(x => x[0]), ['Operación', 'Freno', 'Riesgo', 'Caída', 'Tendencia', 'Comisión']); assert.doesNotMatch(d.flat().join(), /NaN|undefined/); } });
+test('copia a los grandes: compra, venta y espera', () => {
+  const g = { ...cfg, grandes: { cuentas: 20, comprar_con: 6, comprar_nuevas: 3, vender_si_menos_de: 3, horas: 24 } }, v = { alza: 7, nuevas: 3, de: 20, horas: 24 };
+  const a = X.compra('BTC-USD', { ...p, vio: v }, { u: 110, cfg: g, reglas }); sano(a); assert.match(a.pasos[1][1], /^7 de 20 cuentas .* y 3 de ellas/); assert.match(a.pasos[3][1], /menos de 3/);
+  const b = venta(97, 'quedaron pocos grandes', { alza: 2, de: 20, minimo: 3 }); sano(b); assert.match(b.pasos[1][1], /Solo quedaban 2 de 20/); assert.match(b.pasos[4][1], /no asegura que acierten/);
+  const l = { lista: {}, lecturas: [1], conteo: { 'BTC-USD': { alza: 7, nuevas: 1 } } };
+  assert.match(X.grandes(null, g, 0).espera, /primera lectura/); assert.match(X.grandes(l, g, 0).espera, /no compra/); assert.match(X.grandes({ ...l, falla_t: 5 }, g, 0).espera, /falló/);
+  assert.match(X.grandes({ ...l, lecturas: [1, 2] }, g, 0).espera, /al menos 6 de 20/); assert.match(X.grandes(l, g, 0).cerca, /Bitcoin: 7 de 20, y 1 entró/);
+});
+test('claves de Gemini: que aviso sale en cada caso', () => {
+  const t = (p, r, u) => K.claves({ claves: { principal: p, repuesto: r }, clave_usada: u }, 1e6)?.t || '';
+  assert.equal(t('bien', 'bien'), ''); assert.equal(K.claves({}, 1), null); assert.match(t('mala', 'bien'), /Estoy usando la clave de repuesto/); assert.match(t('mala', 'mala'), /Ninguna de las dos/);
+  assert.match(t('bien', 'falta'), /No encuentro la clave de repuesto/); assert.match(t('bien', 'bien', { uso: 'repuesto', motivo: 'cancelada', t: 1e6 - 9 }), /fue rechazada/); assert.equal(t('bien', 'bien', { uso: 'principal', t: 1e6 }), '');
+});
+test('el dinero es solo una cuenta sobre el porcentaje', () => {
+  assert.deepEqual(['100', '1.250,50', '50,5', '$ 1.000', '0', 'x', '12.5'].map(K.monto), [100, 1250.5, 50.5, 1000, null, null, 12.5]);
+  assert.deepEqual([K.plata(103.694), K.plata(-1.2), K.plata(.001, true), K.plata(3, true), K.plata(-3, true)], ['$103,69', '−$1,20', '$0,00', '+$3,00', '−$3,00']);
+});

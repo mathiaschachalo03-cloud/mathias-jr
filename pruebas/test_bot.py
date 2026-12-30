@@ -1,6 +1,7 @@
-import json, math, os, pathlib, re, random, shutil, sys, tempfile, unittest
+import io, json, math, os, pathlib, re, random, shutil, sys, tempfile, unittest, urllib.error
+from unittest import mock
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
-from bot import agentes, aprendizaje, archivos as A, cartera as K, datos, medida, mercado, motor, panel, pasado, salud, sitio, turno
+from bot import agentes, aprendizaje, archivos as A, cartera as K, clave, datos, grandes, medida, mercado, motor, panel, pasado, salud, sitio, turno
 from bot.estrategia import senales, velas_necesarias
 
 SEG, CFG = datos.SEG, json.loads((pathlib.Path(__file__).resolve().parent.parent / "config.json").read_text())
@@ -248,9 +249,9 @@ class Revision(Base):
             y = f.read_text("utf-8"); self.assertRegex(y, r"(?m)^permissions:( \{\}.*|\n  contents: read)$", f.name)
             p = re.split(r"(?m)^  ([\w-]+):", y[y.index("\njobs:"):])[1:]
             for n, t in zip(p[::2], p[1::2]):
-                if "pip install" in t or "agentes opinar" in t or "agentes probar" in t or "secrets.GEMINI_API_KEY }}" in t:
+                if "pip install" in t or "agentes opinar" in t or "agentes probar" in t or "secrets.GEMINI_API_KEY }}" in t or "secrets.GEMINI_API_KEY_REPUESTO }}" in t:
                     ajeno[f.stem + "/" + n] = t
-        self.assertEqual(set(ajeno), {"mathias-jr/agentes", "probar/agentes", "comprobar/agentes"})
+        self.assertEqual(set(ajeno), {"mathias-jr/agentes", "mathias-jr/claves", "probar/agentes", "comprobar/agentes"})
         for t in ajeno.values():
             self.assertNotIn(": write", t); self.assertIn("persist-credentials: false", t); self.assertNotIn("guardar.sh", t)
 
@@ -278,6 +279,139 @@ class Revision(Base):
     def test_salud_recuerda_el_ultimo_turno_bueno(self):
         salud.anotar(True, ahora=100); salud.anotar(False, "x" * 999, ahora=200); s = A.leer("salud.json")
         self.assertEqual((s["ok"], s["t"], s["ultimo_bueno"], len(s["detalle"])), (False, 200, 100, 300))
+
+
+class Claves(Base):
+    LLAVES = {"GOOGLE_API_KEY": "principal-falsa-1", "GEMINI_API_KEY_REPUESTO": "repuesto-falso-2"}
+
+    def opinar(self, fallas):
+        """fallas = {clave: error}. Devuelve lo que entrega el trabajo de los agentes y que claves se usaron."""
+        usadas = []
+        def pregunta(*a):
+            c = os.environ["GOOGLE_API_KEY"]; usadas.append(c)
+            if c in fallas: raise fallas[c]
+            return "Buy", "bien " + c
+        turno.turno(traer, FIN - 60 * SEG + 60); e = A.leer("estado.json")
+        e["pendientes"] = [{"moneda": "BTC-USD", "t": e["ultimo"], "freno": 5, "precio": 100}]; A.guardar("estado.json", e)
+        with mock.patch.dict(os.environ, self.LLAVES), mock.patch("sys.stderr", io.StringIO()) as sal:
+            r = agentes.opinar(pregunta, FIN)
+            self.assertNotIn("-falsa-1", sal.getvalue() + json.dumps(r)); self.assertNotIn("-falso-2", sal.getvalue() + json.dumps(r))
+            agentes.aplicar(r, lambda m: 100., FIN)
+        return usadas, A.leer("estado.json")
+
+    def error(self, n, texto=""):
+        x = RuntimeError(f"{n} {texto} principal-falsa-1"); x.code = n
+        y = ValueError("la libreria lo envolvio"); y.__cause__ = x
+        return y
+
+    def test_cuando_cambia_de_clave_y_cuando_no(self):
+        P, R = self.LLAVES.values(); mala = self.error(400, "API_KEY_INVALID")
+        for fallas, claves_usadas, compra, uso in (
+                ({}, [P], True, {"uso": "principal", "motivo": None}), ({P: mala}, [P, R], True, {"uso": "repuesto", "motivo": "cancelada"}),
+                ({P: self.error(403)}, [P, R], True, {"uso": "repuesto", "motivo": "cancelada"}), ({P: OSError("raro")}, [P, R], True, {"uso": "repuesto", "motivo": "fallo"}),
+                ({P: self.error(429)}, [P], False, None), ({P: self.error(503)}, [P], False, None), ({P: mala, R: mala}, [P, R], False, None)):
+            (self.d / "estado" / "estado.json").unlink(missing_ok=True)
+            usadas, e = self.opinar(fallas)
+            self.assertEqual((usadas, "BTC-USD" in e["carteras"]["ia"]["posiciones"], len(e["pendientes"])), (claves_usadas, compra, 0 if compra else 1), fallas)
+            u = e.get("clave_usada"); self.assertEqual(u and {k: u[k] for k in ("uso", "motivo")}, uso)
+            self.assertEqual(e.get("fallas_ia", 0), 0 if compra else 1)
+
+    def test_mirar_si_la_clave_sirve(self):
+        def google(n, cuerpo=b""):
+            def abrir(q, timeout):
+                self.assertNotIn("falsa", q.full_url)
+                if n == 0: raise OSError("sin red")
+                if n == 200: return io.BytesIO(b"{}")
+                raise urllib.error.HTTPError(q.full_url, n, "x", {}, io.BytesIO(cuerpo))
+            return clave.mirar("falsa", abrir)
+        self.assertEqual([google(200), google(400, b"API_KEY_INVALID"), google(403), google(429), google(503), google(0), clave.mirar("")], ["bien", "mala", "mala", "duda", "duda", "duda", "falta"])
+        e = {"claves": {"principal": "mala"}}; turno.claves(e, {"CLAVE_PRINCIPAL": "duda", "CLAVE_REPUESTO": "bien"}, 5)
+        self.assertEqual(e["claves"], {"principal": "mala", "repuesto": "bien", "t": 5})
+
+
+class Nuevas(Base):
+    G = CFG["grandes"]
+
+    def turnos(self, n, copiar=None, desde=400):
+        with mock.patch.object(turno, "aprender", lambda *a: None):
+            for i in range(n):
+                e = turno.turno(traer, FIN - (desde - i) * SEG + 60, copiar)
+        return e
+
+    def test_se_suman_en_cero_y_no_tocan_a_las_de_antes(self):
+        a = self.turnos(300); (self.d / "estado" / "estado.json").unlink()
+        self.turnos(200); e = A.leer("estado.json")      # como si el estado fuera de antes de tenerlas
+        for k in ("rapida", "grandes"): del e["carteras"][k]; del e["inicios"][k]
+        for h in e["historia"]: h.pop("rapida", 0), h.pop("grandes", 0)
+        A.guardar("estado.json", e); b = self.turnos(1, desde=200)
+        self.assertEqual((b["carteras"]["rapida"]["valor"], b["carteras"]["rapida"]["posiciones"], b["carteras"]["rapida"]["desde"]), (1.0, {}, b["ultimo"]))
+        b = self.turnos(99, desde=199)
+        self.assertEqual((a["carteras"]["reglas"], a["carteras"]["ia"], a["reglas"]), (b["carteras"]["reglas"], b["carteras"]["ia"], b["reglas"]))
+        self.assertTrue(b["carteras"]["rapida"]["cerradas"]); self.assertNotIn("rapida", b["historia"][150]); self.assertIn("rapida", b["historia"][-1])
+
+    def test_la_rapida_es_el_mismo_motor(self):
+        e = self.turnos(380); x = motor.probar_pasado(TODO, CFG["rapida"], CFG, 4, e["inicio"], e["ultimo"])
+        self.assertGreater(len(x["cerradas"]), 5); self.assertAlmostEqual(e["carteras"]["rapida"]["valor"], x["valor"], 9)
+
+    def gente(self, n=60, **k):
+        base = lambda i: dict(valor=2e6 + i, mes=1000 * (i + 1), total=1e5, rota=3, btc=1.0, deuda=.5, ordenes=5, rol="user")
+        return {f"0x{i:03d}": dict(base(i), **{a: f(i) for a, f in k.items()}) for i in range(n)}
+
+    def hyper(self, g):
+        def pedir(q):
+            if q is None: return {"leaderboardRows": [{"ethAddress": a, "accountValue": str(x["valor"]), "windowPerformances": [["month", {"pnl": str(x["mes"]), "roi": "0", "vlm": str(x["rota"] * x["valor"])}], ["allTime", {"pnl": str(x["total"]), "roi": "0", "vlm": "0"}]]} for a, x in g.items()]}
+            x = g[q["user"]]
+            if q["type"] == "userRole": return {"role": x["rol"], "data": {"master": "0xdueno"}} if x["rol"] == "subAccount" else {"role": x["rol"]}
+            if q["type"] == "userFillsByTime": return [{"oid": i} for i in range(x["ordenes"])]
+            return {"marginSummary": {"totalNtlPos": str(x["deuda"] * x["valor"])}, "assetPositions": [{"position": {"coin": "BTC", "szi": str(x["btc"]), "positionValue": str(.1 * x["valor"])}}] if x["btc"] else []}
+        return pedir
+
+    def test_elige_20_variadas_y_descarta_lo_que_no_sirve(self):
+        malas = {0: ("valor", 9e5), 1: ("mes", -1), 2: ("total", -1), 3: ("rota", 500), 4: ("rota", 0), 5: ("deuda", 3), 6: ("ordenes", 900), 7: ("rol", "vault"), 8: ("btc", 0), 9: ("ordenes", 0)}
+        g = self.gente()
+        for i, (a, v) in malas.items(): g[f"0x{i:03d}"][a] = v
+        for i in (20, 21, 22): g[f"0x{i:03d}"]["rol"] = "subAccount"      # tres cuentas de la misma persona
+        x = grandes.elegir([], CFG, FIN, self.hyper(g)); c = [y["cuenta"] for y in x["cuentas"]]
+        self.assertEqual((len(c), len(set(c)), [sum(y["grupo"] == q for y in x["cuentas"]) for q in (1, 2, 3, 4)]), (20, 20, [5, 5, 5, 5]))
+        self.assertFalse(set(c) & {f"0x{i:03d}" for i in malas}); self.assertLessEqual(len(set(c) & {"0x020", "0x021", "0x022"}), 1)
+        self.assertNotEqual(set(c), {f"0x{i:03d}" for i in range(40, 60)})      # no son las 20 primeras
+        otra = grandes.elegir(x["cuentas"], CFG, FIN + 7 * 86400, self.hyper(g)); self.assertEqual({y["cuenta"] for y in otra["cuentas"]}, set(c))
+        with self.assertRaises(RuntimeError): grandes.elegir([], CFG, FIN, self.hyper(self.gente(15)))
+
+    def test_copia_compra_y_vende_segun_la_regla(self):
+        e = self.turnos(1); g = self.gente(20); v = traer(CFG["monedas"], 500, FIN - 400 * SEG + 60); t = FIN; c = e["carteras"]["grandes"]
+        def paso(horas, falla=False):
+            nonlocal t
+            t += int(horas * 3600); e["ultimo"] += SEG
+            def pedir(q):
+                if falla: raise OSError("caida")
+                return self.hyper(g)(q)
+            with mock.patch("sys.stderr", io.StringIO()): grandes.paso(e, CFG, v, t, pedir, lambda m: v[m][-1][4])
+            return A.leer("grandes.json"), set(c["posiciones"])
+        otras = json.dumps([e["carteras"][k] for k in ("reglas", "ia", "rapida")])
+        for i, x in enumerate(g.values()): x["btc"] = 1.0 if i < 9 else -1.0
+        h, p = paso(0); self.assertEqual((h["conteo"]["BTC-USD"], p), ({"alza": 9, "baja": 11, "nuevas": 0}, set()))      # la primera lectura no compra
+        ids = list(g); g[ids[9]]["btc"] = 1.0; g[ids[0]]["btc"] = 1.2; g[ids[1]]["btc"] = 1.01      # 1% mas no es aumentar
+        h, p = paso(3); self.assertEqual((h["conteo"]["BTC-USD"]["nuevas"], p), (2, set()))
+        g[ids[10]]["btc"] = 1.0
+        h, p = paso(3, falla=True); self.assertEqual((bool(h["falla_t"]), p), (True, set()))
+        h, p = paso(3); self.assertEqual((h["conteo"]["BTC-USD"], p, h["falla_t"]), ({"alza": 11, "baja": 9, "nuevas": 3}, {"BTC-USD"}, None))
+        self.assertAlmostEqual((c["posiciones"]["BTC-USD"]["gasto"] * (1 - c["posiciones"]["BTC-USD"]["freno"] / c["posiciones"]["BTC-USD"]["entrada"])), .004, 4)
+        for x in list(g.values())[3:]: x["btc"] = -1.0
+        h, p = paso(3); self.assertEqual((h["conteo"]["BTC-USD"]["alza"], p), (3, {"BTC-USD"}))      # con 3 se queda
+        g[ids[0]]["btc"] = 0
+        h, p = paso(3); self.assertEqual((h["conteo"]["BTC-USD"]["alza"], p, c["cerradas"][-1]["motivo_salida"]), (2, set(), "quedaron pocos grandes"))
+        h, p = paso(40); self.assertEqual(h["conteo"]["BTC-USD"]["nuevas"], 0)      # sin lectura del ultimo dia no se inventa
+        self.assertEqual(json.dumps([e["carteras"][k] for k in ("reglas", "ia", "rapida")]), otras)
+
+    def test_si_hyperliquid_falla_el_turno_sigue_y_el_freno_tambien(self):
+        def caido(e, cfg, v, ahora): grandes.paso(e, cfg, v, ahora, mock.Mock(side_effect=OSError("caida")))
+        with mock.patch("sys.stderr", io.StringIO()):
+            e = self.turnos(200, caido); c = e["carteras"]["grandes"]
+            self.assertEqual((c["valor"], c["posiciones"]), (1.0, {})); self.assertTrue(e["carteras"]["reglas"]["cerradas"])
+            v = traer(CFG["monedas"], 500, FIN - 200 * SEG + 60); K.comprar(c, "BTC-USD", v["BTC-USD"][-1][1], v["BTC-USD"][-1][1] * .02, e["ultimo"], CFG, self.G["reglas"], "m"); A.guardar("estado.json", e)
+            e = self.turnos(190, caido, 200)
+        self.assertEqual([o["motivo_salida"] for o in e["carteras"]["grandes"]["cerradas"]], ["salto el freno"])
 
 
 if __name__ == "__main__":

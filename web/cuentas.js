@@ -43,16 +43,36 @@ export function salud(e, s, ahora) {
 export function valor(c, vivos) {
   return c.efectivo + suma(Object.entries(c.posiciones).map(([m, p]) => p.cantidad * (vivos[m] ?? p.ultimo)));
 }
-export function hold(e, cfg, vivos) {
-  const b = vivos['BTC-USD'];
-  return b ? b / e.hold_inicio * (1 - cfg.costo_por_lado) - 1 : e.hold;
+export const ALC = [
+  ['reglas', 'Solo reglas', 'Compra cuando un precio rompe su máximo de 20 días. Es la principal.'],
+  ['ia', 'Reglas + agentes', 'Igual que la principal, pero solo compra si los agentes de IA lo aprueban.'],
+  ['rapida', 'Rápida', 'La misma idea con plazos más cortos: entra y sale antes.'],
+  ['grandes', 'Copia a los grandes', 'Compra cuando varias cuentas de más de $1 millón apuestan a la subida.'],
+];
+export const NOMBRE = Object.fromEntries(ALC.map(a => [a[0], a[1]]));
+export const reglasDe = (e, cfg, k) => k === 'rapida' ? cfg.rapida : k === 'grandes' ? cfg.grandes.reglas : e.reglas;
+/** Desde cuando corre una alcancia y a cuanto estaba Bitcoin ese dia: cada una se compara desde su propio inicio. */
+export const inicio = (e, k) => e.inicios?.[k] || { t: e.inicio, btc: e.hold_inicio };
+export function hold(e, cfg, vivos, k) {
+  const b = vivos['BTC-USD'], i = inicio(e, k).btc;
+  return b ? b / i * (1 - cfg.costo_por_lado) - 1 : (1 + e.hold) * e.hold_inicio / i - 1;
 }
-/** Las tres lineas: parten de 0 al empezar, siguen vela por vela y terminan en el precio de ahora. */
-export function serie(e, cfg, vivos, tVivo) {
-  const s = [{ t: e.inicio + SEG, reglas: 0, ia: 0, hold: 0 }, ...e.historia.map(h => ({ ...h, t: h.t + SEG }))];
-  const fin = { t: Math.max(tVivo || e.revisado, s.at(-1).t + 1), reglas: valor(e.carteras.reglas, vivos) - 1, ia: valor(e.carteras.ia, vivos) - 1, hold: hold(e, cfg, vivos) };
-  return [...s, fin];
+/** Dos lineas, la alcancia k y Bitcoin: parten de 0 al empezar, siguen vela por vela y terminan en el precio de ahora. */
+export function serie(e, cfg, vivos, tVivo, k) {
+  const i = inicio(e, k), s = [{ t: i.t + SEG, [k]: 0, hold: 0 }, ...e.historia.filter(h => h.t > i.t && h[k] != null).map(h => ({ t: h.t + SEG, [k]: h[k], hold: (1 + h.hold) * e.hold_inicio / i.btc - 1 }))];
+  return [...s, { t: Math.max(tVivo || e.revisado, s.at(-1).t + 1), [k]: valor(e.carteras[k], vivos) - 1, hold: hold(e, cfg, vivos, k) }];
 }
+/** Que decir de las dos claves de Gemini. Solo se sabe si sirven; ninguna llega nunca al panel. */
+export function claves(e, ahora) {
+  const c = e?.claves || {}, u = e?.clave_usada, no = x => x === 'mala' || x === 'falta', pon = 'Crea una nueva en Google, en el mismo proyecto, y guárdala en GitHub con el nombre GEMINI_API_KEY.';
+  if (no(c.principal) && no(c.repuesto)) return { grave: true, t: `Ninguna de las dos claves de Gemini sirve. La alcancía con agentes no compra; las demás siguen igual. ${pon}` };
+  if (no(c.principal)) return { grave: true, t: `Estoy usando la clave de repuesto de Gemini: la principal ${c.principal === 'mala' ? 'ya no sirve' : 'no está guardada'}. ${pon}` };
+  if (u?.uso === 'repuesto' && ahora - u.t < 7 * DIA) return { grave: true, t: `El ${dia(u.t)} usé la clave de repuesto de Gemini porque la principal ${u.motivo === 'cancelada' ? 'fue rechazada' : 'falló'}. Si se repite, cambia la principal.` };
+  if (no(c.repuesto)) return { grave: false, t: c.repuesto === 'falta' ? 'No encuentro la clave de repuesto. Guárdala en GitHub con el nombre GEMINI_API_KEY_REPUESTO.' : 'La clave de repuesto de Gemini ya no sirve. La principal sí.' };
+  return null;
+}
+export const plata = (x, signo = false) => (signo ? (+x.toFixed(2) > 0 ? '+' : +x.toFixed(2) < 0 ? '−' : '') : +x.toFixed(2) < 0 ? '−' : '') + '$' + num(x, 2);
+export const monto = z => { const t = String(z).replace(/[\s$]/g, ''), v = Number(/,\d{1,2}$/.test(t) || !t.includes('.') ? t.replace(/\./g, '').replace(',', '.') : /^\d{1,3}(\.\d{3})+$/.test(t) ? t.replace(/\./g, '') : t.replace(/,/g, '')); return t !== '' && isFinite(v) && v > 0 ? v : null; };
 export function abiertas(c, vivos) {
   return Object.entries(c.posiciones).map(([m, p]) => {
     const u = vivos[m] ?? p.ultimo;
@@ -111,7 +131,7 @@ export function cambio(v, dias) {             // contra el cierre de hace N dias
 }
 
 /* ---- palabras simples ---- */
-export const porque = m => /freno/.test(m) ? 'Tocó el freno. Vendió para no perder más.' : /tendencia/.test(m) ? 'Se acabó la subida. Vendió.' : m;
+export const porque = m => /freno/.test(m) ? 'Tocó el freno. Vendió para no perder más.' : /grandes/.test(m) ? 'Quedaban pocas cuentas grandes a la subida. Vendió.' : /tendencia/.test(m) ? 'Se acabó la subida. Vendió.' : m;
 export const voto = v => ({ Buy: 'A favor', Overweight: 'A favor, con cautela', Hold: 'Prefirieron esperar', Underweight: 'Poco convencidos', Sell: 'En contra' })[v] || v;
 export const REGLA = {
   entrada_dias: ['Días de máximo para comprar', 'días'], salida_dias: ['Días de mínimo para vender', 'días'],

@@ -1,8 +1,8 @@
 // Las graficas, dibujadas a mano en canvas: sin librerias de nadie.
-import { num, pc, precio, dia, mesDe, hora } from './cuentas.js';
+import { num, pc, precio, dia, mesDe, hora, NOMBRE } from './cuentas.js';
 
-export const C = { reglas: '#eafcfc', ia: '#7fa9b3', hold: '#7c898c', cero: '#33474c', tenue: '#8a9a9e', txt: '#e8f1f2', sube: '#a5d8d3', baja: '#e2907f', base: '#070d10' };
-export const SERIE = { reglas: 'Solo reglas', ia: 'Reglas + agentes', hold: 'Bitcoin sin tocar' };
+export const C = { bot: '#eafcfc', hold: '#7c898c', cero: '#33474c', tenue: '#8a9a9e', txt: '#e8f1f2', sube: '#a5d8d3', baja: '#e2907f', base: '#070d10' };
+export const SERIE = { ...NOMBRE, hold: 'Bitcoin sin tocar' };
 const LETRA = "'Hanken Grotesk',sans-serif", chico = () => innerWidth <= 900;
 
 function lienzo(el, pinta) {
@@ -38,12 +38,12 @@ export function principal(el, leer) {
     const alto = Math.max(dicho.offsetTop + dicho.offsetHeight, mandos.offsetTop + mandos.offsetHeight, viv.offsetTop + viv.offsetHeight);
     const p = mov ? { l: m + 36, r: 66, t: alto + 22, b: 58 } : { l: m + 48, r: m + 156, t: alto + 26, b: 62 };
     let lo = Infinity, hi = -Infinity;
-    for (const f of S) for (const q of ['reglas', 'ia', 'hold']) { lo = Math.min(lo, f[q]); hi = Math.max(hi, f[q]); }
+    for (const f of S) for (const q of [k, 'hold']) { lo = Math.min(lo, f[q]); hi = Math.max(hi, f[q]); }
     if (hi - lo < .02) { const c = (hi + lo) / 2; lo = c - .01; hi = c + .01; }        // el primer dia no exagera migajas
     const a = (hi - lo) * .07; lo -= a; hi += a;
     const t0 = S[0].t, X = t => p.l + (W - p.l - p.r) * (t - t0) / (fin - t0), Y = v => p.t + (H - p.t - p.b) * (hi - v) / (hi - lo);
     g = { S, X, Y, W, H, p, t0, fin };
-    const P = {}; for (const q of ['reglas', 'ia', 'hold']) P[q] = S.map(f => [X(f.t), Y(f[q])]);
+    const P = {}; for (const q of [k, 'hold']) P[q] = S.map(f => [X(f.t), Y(f[q])]);
 
     // campo de puntos: se encienden debajo de tu linea
     const s = mov ? 7 : 9, R = P[k]; let j = 0;
@@ -64,8 +64,7 @@ export function principal(el, leer) {
     }
     x.lineJoin = x.lineCap = 'round';
     x.setLineDash([2, 5]); x.strokeStyle = C.hold; x.lineWidth = 1.8; linea(x, P.hold); x.stroke(); x.setLineDash([]);
-    for (const q of k === 'ia' ? ['reglas', 'ia'] : ['ia', 'reglas']) { x.strokeStyle = C[q]; x.lineWidth = q === k ? 2.2 : 1.3; x.globalAlpha = q === k ? 1 : .8; linea(x, P[q]); x.stroke(); }
-    x.globalAlpha = 1;
+    x.strokeStyle = C.bot; x.lineWidth = 2.2; linea(x, P[k]); x.stroke();
 
     // una huella por operacion cerrada: arriba gano, abajo perdio
     const by = H - p.b + (mov ? 16 : 20), vis = cer.filter(o => o.z >= t0 && o.z <= fin);
@@ -76,11 +75,11 @@ export function principal(el, leer) {
     x.textAlign = 'left';
 
     // puntas con su valor
-    const F = ['reglas', 'ia', 'hold'].map(q => ({ q, v: S.at(-1)[q], y: Y(S.at(-1)[q]) })).sort((A, B) => A.y - B.y), sep = mov ? 20 : 38;
+    const F = [k, 'hold'].map(q => ({ q, v: S.at(-1)[q], y: Y(S.at(-1)[q]) })).sort((A, B) => A.y - B.y), sep = mov ? 20 : 38;
     F.forEach((o, i) => o.l = i ? Math.max(o.y, F[i - 1].l + sep) : o.y);
     const sobra = F.at(-1).l - (H - p.b); if (sobra > 0) F.forEach(o => o.l -= sobra);
     for (const o of F) {
-      const xx = X(fin); x.fillStyle = C[o.q]; x.beginPath(); x.arc(xx, o.y, o.q === k ? 4.5 : 3, 0, 7); x.fill();
+      const xx = X(fin); x.fillStyle = o.q === k ? C.bot : C.hold; x.beginPath(); x.arc(xx, o.y, o.q === k ? 4.5 : 3, 0, 7); x.fill();
       x.fillStyle = C.txt; x.font = `600 ${mov ? 14 : 18}px ${LETRA}`; x.fillText(pc(o.v), xx + 12, o.l - (mov ? 0 : 7));
       if (!mov) { x.fillStyle = C.tenue; x.font = `13px ${LETRA}`; x.fillText(SERIE[o.q], xx + 12, o.l + 10); }
       if (o.q === k) { pulso.hidden = false; pulso.style.transform = `translate(${xx}px,${o.y}px)`; }
@@ -88,8 +87,8 @@ export function principal(el, leer) {
     if (foco == null) { tip.hidden = true; return; }
     const f = S[Math.min(foco, S.length - 1)], xx = X(f.t);
     x.strokeStyle = C.tenue; x.lineWidth = 1; x.beginPath(); x.moveTo(xx + .5, p.t - 6); x.lineTo(xx + .5, H - p.b); x.stroke();
-    for (const q of ['hold', 'ia', 'reglas']) for (const [r, col] of [[5.5, C.base], [3.5, C[q]]]) { x.fillStyle = col; x.beginPath(); x.arc(xx, Y(f[q]), r, 0, 7); x.fill(); }
-    tip.innerHTML = `<b>${dia(f.t)}, ${hora(f.t)}</b>` + ['reglas', 'ia', 'hold'].map(q => `<span><i style="background:${C[q]}"></i>${SERIE[q]}<em>${pc(f[q])}</em></span>`).join('');
+    for (const q of ['hold', k]) for (const [r, col] of [[5.5, C.base], [3.5, q === k ? C.bot : C.hold]]) { x.fillStyle = col; x.beginPath(); x.arc(xx, Y(f[q]), r, 0, 7); x.fill(); }
+    tip.innerHTML = `<b>${dia(f.t)}, ${hora(f.t)}</b>` + [k, 'hold'].map(q => `<span><i style="background:${q === k ? C.bot : C.hold}"></i>${SERIE[q]}<em>${pc(f[q])}</em></span>`).join('');
     tip.hidden = false; const w = tip.offsetWidth;
     tip.style.left = Math.max(4, Math.min(W - w - 4, xx + (xx > W / 2 ? -w - 14 : 14))) + 'px'; tip.style.top = p.t + 'px';
   });
@@ -110,7 +109,7 @@ export const velas = (el, leer) => lienzo(el, (x, W, H) => {
   for (const v of pasos(lo, hi, 5)) if (lej(v, u, 17) && (!q || lej(v, q.f) && lej(v, q.e))) x.fillText(precio(v), W - p.r + 8, Y(v));
   V.forEach((v, i) => {
     const sube = v[4] >= v[1], y = Y(Math.max(v[1], v[4])), h = Math.max(1.5, Math.abs(Y(v[1]) - Y(v[4]))), w = Math.max(2, s * .62);
-    x.fillStyle = sube ? C.reglas : C.baja; x.globalAlpha = sube ? .95 : .75;
+    x.fillStyle = sube ? C.bot : C.baja; x.globalAlpha = sube ? .95 : .75;
     x.fillRect(X(i) - .5, Y(v[2]), 1, Math.max(1, Y(v[3]) - Y(v[2]))); x.fillRect(X(i) - w / 2, y, w, h);
     if (sube && w > 4) { x.globalAlpha = 1; x.fillStyle = C.base; x.fillRect(X(i) - w / 2 + 1, y + 1, w - 2, Math.max(0, h - 2)); }
   });

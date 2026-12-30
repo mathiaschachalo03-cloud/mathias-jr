@@ -1,6 +1,6 @@
 """Un turno: trae precios, procesa lo pendiente, aprende una vez por semana, guarda."""
 import os, sys, time
-from . import aprendizaje, archivos as A, cartera as K, datos, motor, panel, salud
+from . import aprendizaje, archivos as A, cartera as K, datos, grandes, motor, panel, salud
 from .estrategia import velas_necesarias
 
 D = datos.POR_DIA
@@ -35,23 +35,44 @@ def monedas(e, cfg):
     return list(dict.fromkeys(cfg["monedas"] + ["BTC-USD"] + [m for c in cs for m in c["posiciones"]]))
 
 
-def turno(traer=datos.traer, ahora=None):
+def nuevas(e, cfg, v, t):
+    """Las alcancias que se suman despues empiezan en 0% desde este momento; las que ya estaban no se tocan."""
+    for k in ("rapida", "grandes"):
+        if k in cfg and k not in e["carteras"]:
+            e["carteras"][k] = K.nueva(t)
+            e.setdefault("inicios", {})[k] = {"t": t, "btc": next(x[1] for x in v["BTC-USD"] if x[0] > t)}
+
+
+def claves(e, amb, ahora):
+    """Anota como esta cada clave de Gemini: bien, mala o falta. Si no se pudo saber, queda lo ultimo que se supo."""
+    antes = e.get("claves", {})
+    e["claves"] = {n: s if (s := amb.get("CLAVE_" + n.upper())) in ("bien", "mala", "falta") else antes.get(n, "duda") for n in ("principal", "repuesto")}
+    e["claves"]["t"] = ahora
+
+
+def turno(traer=datos.traer, ahora=None, copiar=None):
     cfg, e = A.config(), A.leer("estado.json")
     ahora = int(ahora or time.time())
     if e:
         config_cambio(e, cfg, ahora)
-    reglas = [e["reglas"] if e else cfg["reglas"]] + ([e["copia"]["reglas"]] if e and e["copia"] else [])
+    reglas = [e["reglas"] if e else cfg["reglas"]] + ([e["copia"]["reglas"]] if e and e["copia"] else []) + [cfg["rapida"], cfg["grandes"]["reglas"]]
     falta = (ahora - e["ultimo"]) // datos.SEG if e else 0
     # 60 velas de sobra: si a la fuente le faltan algunas, los frenos siguen funcionando
     v = traer(monedas(e, cfg), max(velas_necesarias(r, D) for r in reglas) + falta + 60, ahora=ahora)
     tope = min(x[-2][0] for x in v.values())      # todas las monedas avanzan juntas
     if e is None:
         e = empezar(cfg, v, tope)
+    nuevas(e, cfg, v, tope)
     desde, cop = e["ultimo"], e["copia"]
     if tope > desde:
         tr, ti, op = {}, {}, cfg["monedas"]
         motor.avanzar(e["carteras"]["reglas"], v, e["reglas"], cfg, D, desde, tope=tope, traza=tr, comprables=op)
-        _, nuevas = motor.avanzar(e["carteras"]["ia"], v, e["reglas"], cfg, D, desde, solo_proponer=True, tope=tope, traza=ti, comprables=op)
+        _, senaladas = motor.avanzar(e["carteras"]["ia"], v, e["reglas"], cfg, D, desde, solo_proponer=True, tope=tope, traza=ti, comprables=op)
+        otras = {"rapida": {}, "grandes": {}}
+        for k, tz in otras.items():      # las recien creadas empiezan despues de tope: aqui no hacen nada
+            q = e["carteras"][k]
+            motor.avanzar(q, v, cfg["rapida"] if k == "rapida" else cfg["grandes"]["reglas"], cfg, D, max(desde, q["desde"]), tope=tope, traza=tz,
+                          comprables=op if k == "rapida" else (), solo_freno=k == "grandes")
         for s in sombras(e):
             motor.seguir(s, v, e["reglas"], cfg, D, desde, tope)
         if cop:
@@ -62,7 +83,7 @@ def turno(traer=datos.traer, ahora=None):
         # una oportunidad por moneda; no se vuelve a preguntar lo que ya se opino en 3 dias
         recientes = {o["moneda"] for o in e["opiniones"] if ahora - o["t"] < 3 * 86400}
         por = {p["moneda"]: p for p in e["pendientes"]}
-        for n in nuevas:
+        for n in senaladas:
             if n["moneda"] not in recientes:
                 por[n["moneda"]] = n
         e["pendientes"] = list(por.values())
@@ -72,12 +93,14 @@ def turno(traer=datos.traer, ahora=None):
                 btc = x / e["hold_inicio"] * (1 - cfg["costo_por_lado"])
                 e["hold_pico"] = max(e["hold_pico"], btc); e["hold_caida"] = max(e["hold_caida"], 1 - btc / e["hold_pico"])
             e["hold"] = btc - 1
-            e["historia"].append({"t": t, "reglas": tr[t][1] - 1, "ia": ti[t][1] - 1, "hold": e["hold"]})
+            e["historia"].append({"t": t, "reglas": tr[t][1] - 1, "ia": ti[t][1] - 1, "hold": e["hold"], **{k: z[t][1] - 1 for k, z in otras.items() if t in z}})
         e["ultimo"] = tope
     limite = cfg["agentes"]["horas_para_opinar"] * 3600
     abiertas = e["carteras"]["ia"]["posiciones"]
     e["pendientes"] = [p for p in e["pendientes"] if ahora - p["t"] - datos.SEG < limite and p["moneda"] not in abiertas]
     e["revisado"] = ahora
+    if copiar:                # al final y aparte: si falla, lo anterior ya esta hecho
+        copiar(e, cfg, v, ahora)
     aprender(e, cfg, traer, ahora)
     A.guardar("estado.json", e)
     return e
@@ -115,8 +138,9 @@ def aprender(e, cfg, traer, ahora):
 
 if __name__ == "__main__":
     try:
-        e = turno()
+        e = turno(copiar=grandes.paso)
         e["hay_clave"] = os.environ.get("HAY_CLAVE") == "true"     # solo si existe; la clave nunca pasa por aqui
+        claves(e, os.environ, int(time.time()))
         A.guardar("estado.json", e)
         panel.escribir()
     except Exception as x:

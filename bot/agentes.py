@@ -1,8 +1,8 @@
 """El comite: TradingAgents v0.7.1. Analistas -> debate -> riesgo -> jefe.
 Solo puede aprobar o frenar una compra que las reglas ya encontraron.
 Si la IA no responde o se acaba el cupo gratis, NO se compra: nunca improvisa."""
-import datetime, json, shutil, sys, time
-from . import archivos as A, cartera as K, datos
+import datetime, json, os, shutil, sys, time
+from . import archivos as A, cartera as K, clave, datos
 
 COMPRA = ("Buy", "Overweight")
 VOTOS = COMPRA + ("Hold", "Underweight", "Sell")
@@ -21,6 +21,26 @@ def preguntar(moneda, cfg):
     return voto, str(final.get("final_trade_decision", ""))[:1500]
 
 
+def con_claves(moneda, cfg, preguntar):
+    """Pregunta con la clave principal. Si falla o responde algo que no sirve, repite UNA vez con la de repuesto.
+    Con cupo agotado o servicio ocupado no cambia: las dos claves comparten cupo y servicio, asi que no ayudaria."""
+    claves, motivo = clave.disponibles(), None
+    for i, (nombre, valor) in enumerate(claves):
+        if valor:
+            os.environ["GOOGLE_API_KEY"] = valor
+        try:
+            voto, razon = preguntar(moneda, cfg)
+            if voto not in VOTOS or not razon.strip():
+                raise RuntimeError("Respuesta que el bot no acepta: " + repr(voto)[:80])
+            return clave.tapar(razon), voto, {"uso": nombre, "motivo": motivo}
+        except Exception as x:
+            n = clave.codigo(x)
+            print(f"Fallo con la clave {nombre} en {moneda}:", type(x).__name__, clave.tapar(str(x))[:300], file=sys.stderr)
+            if n in clave.SIGUE or i == len(claves) - 1:
+                raise RuntimeError(clave.SIGUE.get(n) or f"sin respuesta util ({n or type(x).__name__})") from None
+            motivo = "cancelada" if clave.cancelada(n, clave.texto(x)) else "fallo"
+
+
 def sombra(ia, moneda, precio, p, t, cfg, reglas):
     """Lo que habria pasado si no la frenaban: una alcancia aparte con esa sola compra, del tamano que
     habria tenido. motor.seguir la vende con las mismas reglas que a las demas. No toca ninguna alcancia real."""
@@ -31,10 +51,8 @@ def sombra(ia, moneda, precio, p, t, cfg, reglas):
 def probar(moneda, preguntar=preguntar):
     """Prueba a mano: pide un voto de verdad y lo muestra. No lee ni escribe estado/, asi que no puede comprar."""
     ENTREGA.mkdir(exist_ok=True)
-    voto, razon = preguntar(moneda, A.config())
-    if voto not in VOTOS or not razon.strip():
-        raise RuntimeError("Respuesta que el bot no aceptaria: " + repr(voto)[:80])
-    return {"moneda": moneda, "voto": voto, "razon": razon}
+    razon, voto, uso = con_claves(moneda, A.config(), preguntar)
+    return {"moneda": moneda, "voto": voto, "razon": razon, "clave": uso}
 
 
 def opinar(preguntar=preguntar, ahora=None):
@@ -43,15 +61,15 @@ def opinar(preguntar=preguntar, ahora=None):
     cfg, e = A.config(), A.leer("estado.json")
     ahora = int(ahora or time.time())
     cupo = cfg["agentes"]["max_analisis_por_dia"] - sum(ahora - o["t"] < 86400 for o in e["opiniones"])
-    votos = []
+    votos, uso = [], None
     for p in e["pendientes"][:max(cupo, 0)]:
         try:
-            voto, razon = preguntar(p["moneda"], cfg)
+            razon, voto, uso = con_claves(p["moneda"], cfg, preguntar)
         except Exception as x:   # cupo, red o servicio caido: queda pendiente hasta que caduque
             print("Sin respuesta de la IA para", p["moneda"], type(x).__name__, str(x)[:300], file=sys.stderr)
-            return {"votos": votos, "falla": True}
+            return {"votos": votos, "falla": True, "clave": uso}
         votos.append({"moneda": p["moneda"], "voto": voto, "razon": razon})
-    return {"votos": votos, "falla": False}
+    return {"votos": votos, "falla": False, "clave": uso}
 
 
 def revisar(r):
@@ -59,7 +77,9 @@ def revisar(r):
     bien = isinstance(r, dict) and isinstance(r.get("votos"), list)
     votos = [{k: v[k] for k in ("moneda", "voto", "razon")} for v in (r["votos"][:20] if bien else [])
              if isinstance(v, dict) and all(isinstance(v.get(k), str) for k in ("moneda", "voto", "razon")) and v["voto"] in VOTOS]
-    return {"votos": votos, "falla": not bien or r.get("falla") is not False or len(votos) < len(r["votos"])}
+    uso = r.get("clave") if bien and isinstance(r.get("clave"), dict) else {}
+    uso = {"uso": uso["uso"], "motivo": uso.get("motivo") if uso.get("motivo") in ("cancelada", "fallo") else None} if uso.get("uso") in clave.VARIABLE else None
+    return {"clave": uso, "votos": votos, "falla": not bien or r.get("falla") is not False or len(votos) < len(r["votos"])}
 
 
 def aplicar(r, precio=datos.precio, ahora=None):
@@ -90,6 +110,8 @@ def aplicar(r, precio=datos.precio, ahora=None):
                                "modelo": cfg["agentes"]["modelo"], "porque_no": porque,      # voto, freno o chica
                                "t_senal": p["t"], "sombra": otra})
         e["pendientes"].remove(p)
+    if r["clave"]:               # para avisar en el panel si hizo falta el repuesto
+        e["clave_usada"] = dict(r["clave"], t=ahora)
     if falla:
         e["fallas_ia"], e["falla_ia_t"] = e.get("fallas_ia", 0) + 1, ahora
     A.guardar("estado.json", e)
@@ -113,12 +135,16 @@ def recibir(carpeta):
 
 
 if __name__ == "__main__":
+    clave.tapar_salidas()
     if sys.argv[1] == "opinar":
         ENTREGA.mkdir(exist_ok=True)
         antes = A.RAIZ / "estado" / "memoria_agentes.md"
         if antes.exists():
             shutil.copy(antes, ENTREGA)
         (ENTREGA / "opiniones.json").write_text(json.dumps(opinar(), ensure_ascii=False), "utf-8")
+        if (ENTREGA / "memoria_agentes.md").exists():      # la entrega se puede descargar: nunca con una clave adentro
+            m = ENTREGA / "memoria_agentes.md"
+            m.write_text(clave.tapar(m.read_text("utf-8", "replace")), "utf-8")
     elif sys.argv[1] == "probar":
         from . import medida
         m = medida.conectar()

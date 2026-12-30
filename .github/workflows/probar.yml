@@ -25,9 +25,10 @@ jobs:
       - name: Ver si llega la clave (solo si existe, nunca su valor)
         env:
           SECRETO: ${{ secrets.GEMINI_API_KEY != '' }}
-          VARIABLE: ${{ vars.GEMINI_API_KEY != '' }}
+          REPUESTO: ${{ secrets.GEMINI_API_KEY_REPUESTO != '' }}
+          VARIABLE: ${{ vars.GEMINI_API_KEY != '' || vars.GEMINI_API_KEY_REPUESTO != '' }}
         run: |
-          echo "Guardada como secreto: $SECRETO. Guardada como variable: $VARIABLE."
+          echo "Guardada como secreto: $SECRETO. Repuesto guardado como secreto: $REPUESTO. Alguna como variable: $VARIABLE."
           if [ "$VARIABLE" = true ]; then echo "::error::La clave esta en la pestana Variables, donde no queda oculta. Borrala ahi, crea una nueva en Google y guardala en la pestana Secrets."; exit 1; fi
           if [ "$SECRETO" != true ]; then echo "::error::No hay un secreto GEMINI_API_KEY en Settings > Secrets and variables > Actions > Repository secrets de este repositorio."; exit 1; fi
       - uses: actions/checkout@v7
@@ -42,6 +43,7 @@ jobs:
         timeout-minutes: 25
         env:
           GOOGLE_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_REPUESTO: ${{ secrets.GEMINI_API_KEY_REPUESTO }}
           MONEDA: ${{ inputs.moneda }}
         run: /tmp/v/bin/python -m bot.agentes probar "$MONEDA"
       - name: Confirmar que estado/ sigue igual

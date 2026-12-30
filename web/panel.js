@@ -5,8 +5,9 @@ import { enVivo } from './precios.js';
 import { SERIE, principal, velas, caidas, chispa, riel } from './graficas.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-const { esc, num, pc, precio, cls, nombre, corto, dia, hora, rato } = K, ahora = () => Date.now() / 1000;
-let cfg = null, e = null, s = null, mer = null, ex = null, falla = '';      // config, estado, salud, mercado y examen
+const { esc, num, pc, precio, cls, nombre, corto, dia, hora, rato, plata } = K, ahora = () => Date.now() / 1000;
+let cfg = null, e = null, s = null, mer = null, ex = null, gra = null, falla = '';      // config, estado, salud, mercado, examen y cuentas grandes
+let con = 100; try { con = K.monto(localStorage.getItem('monto')) || 100; } catch { /* sin permiso para recordar */ }      // con cuanto hacer la cuenta en dinero
 let k = 'reglas', elegida = 'BTC-USD', todas = false, S = null;  // lo que elegiste ver
 const vivos = {}; let tVivo = 0;
 
@@ -19,9 +20,9 @@ async function leer(n) {                       // null = el archivo todavia no e
 }
 async function traer() {
   try {
-    const x = await Promise.all(['config.json', 'estado/estado.json', 'estado/salud.json', 'estado/mercado.json', 'estado/examen.json'].map(leer));
-    const nuevo = JSON.stringify([x[1]?.revisado, x[2]?.t, x[1]?.opiniones?.length, x[4]?.t]) !== JSON.stringify([e?.revisado, s?.t, e?.opiniones?.length, ex?.t]) || !cfg || falla;
-    [cfg, e, s, mer, ex] = x; falla = '';
+    const x = await Promise.all(['config.json', 'estado/estado.json', 'estado/salud.json', 'estado/mercado.json', 'estado/examen.json', 'estado/grandes.json'].map(leer));
+    const nuevo = JSON.stringify([x[1]?.revisado, x[2]?.t, x[1]?.opiniones?.length, x[4]?.t, x[5]?.t]) !== JSON.stringify([e?.revisado, s?.t, e?.opiniones?.length, ex?.t, gra?.t]) || !cfg || falla;
+    [cfg, e, s, mer, ex, gra] = x; falla = '';
     if (e && e.revisado > tVivo) { for (const m in vivos) delete vivos[m]; tVivo = 0; }    // lo guardado es mas nuevo
     return nuevo;
   } catch (err) { console.warn('No pude leer los datos:', err.message); const antes = falla; falla = 'No pude leer los datos del bot. Revisa tu conexión; reintento solo.'; return !antes; }
@@ -31,40 +32,73 @@ async function traer() {
 const c = () => e.carteras[k], abiertas = () => K.abiertas(c(), vivos), fin = () => S.at(-1);
 const V = m => { const v = mer?.monedas?.[m]?.velas; return v ? K.velasCon(v, vivos[m], tVivo) : null; };
 const px = m => vivos[m] ?? V(m)?.at(-1)[4] ?? null;
+const R = () => K.reglasDe(e, cfg, k), nivel = m => { const z = mer?.monedas?.[m]; return k === 'rapida' && z?.rapida || z; };      // maximo y promedio con los dias de esta alcancia
 const boton = x => `<button class="explicame" data-x="${esc(x)}" aria-haspopup="dialog">Explícame</button>`;
 const luces = (p, n = 50) => `<div class="luces" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i${i < p * n ? ' class="on"' : ''}></i>`).join('')}</div>`;
 const pon = (q, h) => { const x = $(q); if (x.dataset.h !== h) { x.innerHTML = h; x.dataset.h = h; } };   // no toca lo que no cambio
 const di = (q, t) => { const x = $(q); if (x.textContent !== t) x.textContent = t; };
 
+/* ---- la portada: cuatro preguntas, cuatro respuestas ---- */
+const tarjeta = (id, grande, chico, clase = '') => { const d = $('#i-' + id); d.querySelector('.gr').className = 'gr ' + clase; di(`#i-${id} .gr`, grande); di(`#i-${id} .gr + p`, chico); };
+const redonda = x => plata(x).replace(/,00$/, '');
+const gana = x => Math.abs(x) < 5e-4 ? 'Igual que al empezar' : `${x > 0 ? 'Ganas' : 'Pierdes'} ${plata(Math.abs(x) * con)}, un ${num(Math.abs(x) * 100)}%`;
+function resultado(q) { return { r: K.valor(e.carteras[q], vivos) - 1, h: K.hold(e, cfg, vivos, q) }; }
+const deAhora = q => { const antes = k; k = q; const a = X.ahora(e, cfg, q, { filas: Object.keys(mer?.monedas || {}).filter(m => cfg.monedas.includes(m)).map(m => ({ m, u: px(m), maximo: nivel(m).maximo, tendencia: nivel(m).tendencia })), precioDe: (m, p) => vivos[m] ?? p.ultimo, t: ahora(), g: gra }); k = antes; return a; };
+function portada() {
+  if (!e) { for (const q of ['llevo', 'btc', 'hace']) tarjeta(q, 'Sin datos', falla ? '' : 'Aparece cuando termine el primer turno.'); return; }
+  const { r, h } = resultado('reglas'), n = Object.keys(e.carteras.reglas.posiciones).length, d = r - h, igual = Math.abs(d) < 5e-4;
+  tarjeta('llevo', plata(con * (1 + r)), gana(r) + '. Dinero de mentira.', cls(r));
+  tarjeta('btc', igual ? 'Igual' : d > 0 ? 'Sí' : 'No', `Tú ${pc(r)}. Bitcoin sin tocar ${pc(h)}.`, igual ? '' : d > 0 ? 'sube' : 'baja');
+  tarjeta('hace', n ? `Cuida ${n} ${n === 1 ? 'compra' : 'compras'}` : 'Espera', n ? `Tiene ${Object.keys(e.carteras.reglas.posiciones).map(nombre).join(', ')}. Vende si se acaba la subida.` : 'No tiene nada comprado. Espera una buena oportunidad.');
+}
+function tabla() {
+  pon('#tabla', `<table><thead><tr><th scope="col">Alcancía</th><th scope="col">Lleva</th><th scope="col">Con ${redonda(con)}<br>tendrías</th><th scope="col">Bitcoin en<br>ese tiempo</th></tr></thead><tbody>${K.ALC.filter(([q]) => e.carteras[q]).map(([q, n, t]) => { const { r, h } = resultado(q), c = Object.keys(e.carteras[q].posiciones).length; return `<tr><th scope="row"><button data-k="${q}" aria-pressed="${q === k}">${n}</button><small><span class="de">${t} </span>${q === 'grandes' ? 'Sin examen con el pasado. ' : ''}Desde el ${dia(K.inicio(e, q).t + K.SEG)}, ${c ? `${c} ${c === 1 ? 'compra abierta' : 'compras abiertas'}` : 'sin compras abiertas'}.</small></th><td class="${cls(r)}">${pc(r)}</td><td>${plata(con * (1 + r))}</td><td class="ten">${pc(h)}</td></tr>`; }).join('')}</tbody></table>`);
+}
+function pintaGente() {
+  const G = cfg.grandes, L = gra?.lista, nota = `Esta alcancía no tiene examen con el pasado: no hay forma honesta de saber qué cuentas habría elegido antes. Es un experimento desde cero.`;
+  if (!L) { pon('#gente', `<h2>Qué hacen los grandes</h2><p class="nota">${nota}</p><p class="vacio">${X.grandes(gra, cfg, ahora()).espera}</p>`); return; }
+  const f = Object.entries(gra.conteo || {}).sort((a, b) => b[1].alza - a[1].alza || b[1].baja - a[1].baja);
+  pon('#gente', `<h2>Qué hacen los grandes</h2><p class="nota">${nota}</p><p class="nota">Lee Hyperliquid, que es público, sin cuenta y sin enviar órdenes. Compra con ${G.comprar_con} de ${G.cuentas} a la subida y ${G.comprar_nuevas} que entraron hace poco. Última lectura: ${dia(gra.t)}, ${hora(gra.t)}.${gra.falla_t ? ' <b class="baja">La lectura más reciente falló: no compra hasta que vuelva.</b>' : ''}</p>
+    <table><thead><tr><th scope="col">Moneda</th><th scope="col">A la<br>subida</th><th scope="col">A la<br>bajada</th><th scope="col">Entraron<br>en 24 h</th></tr></thead><tbody>${f.map(([m, z]) => `<tr><th scope="row">${esc(nombre(m))}</th><td class="${z.alza >= G.comprar_con ? 'sube' : ''}">${z.alza} de ${G.cuentas}</td><td>${z.baja}</td><td>${z.nuevas}</td></tr>`).join('')}</tbody></table>
+    <details><summary>Ver las ${L.cuentas.length} cuentas elegidas el ${dia(L.t)}</summary><p class="nota">De ${L.candidatas} que pasaron el primer filtro. Hay cinco de cada nivel de ganancia del mes, para no quedarse solo con las primeras. Cambia una vez por semana.</p><table><thead><tr><th scope="col">Cuenta</th><th scope="col">Tiene</th><th scope="col">Ganó en<br>el mes</th><th scope="col">Deuda</th></tr></thead><tbody>${L.cuentas.map(z => `<tr><th scope="row">${esc(String(z.cuenta).slice(0, 8))}…</th><td>$${num(z.valor / 1e6)} M</td><td>${pc(z.rinde_mes)}</td><td>${num(z.deuda)} veces</td></tr>`).join('')}</tbody></table></details>`);
+}
+function pintaMeta() {
+  const { r } = resultado('reglas'), v = Math.max(...(ex?.filas || []).map(x => 1 + x.bot), 0);
+  pon('#meta', `<h2>La meta</h2><div class="d">$50 → $10.000</div><p>Multiplicar por 200 lo depositado, algún día y con dinero real.</p><p class="nota">Hoy la alcancía principal va en ${num(1 + r, 2)} veces.${v ? ` En su mejor examen con el pasado llegó a ${num(v, 1)} veces, en varios años.` : ''} Está muy lejos y nadie puede prometerlo. No se sube el riesgo para llegar antes: así se pierde todo.</p>`);
+}
+
 /* ---- estado del bot: siempre a la vista ---- */
 function pintaSalud() {
   const h = falla && !cfg ? { k: 'error', b: 'Sin conexión', x: '' } : K.salud(e, s, ahora()), x = $('#est');
   x.dataset.k = h.k; pon('#est', `<b>${h.b}</b>${h.x ? ', ' + esc(h.x) : ''}`);
-  const aviso = falla || h.detalle || ''; $('#aviso').hidden = !aviso; di('#aviso', aviso);
+  const ll = e && K.claves(e, ahora()), aviso = [falla || h.detalle, ll?.t].filter(Boolean).map(t => t.replace(/([^.])$/, '$1.')).join(' ');
+  for (const q of ['#aviso', '#i-aviso']) { $(q).hidden = !aviso; di(q, aviso); $(q).classList.toggle('leve', !falla && !h.detalle && !ll?.grave); }
+  tarjeta('vivo', { bien: 'Sí', atraso: 'Atrasado', error: 'Con error', vacio: 'Aún no' }[h.k], h.x ? h.x[0].toUpperCase() + h.x.slice(1) + '.' : '', h.k === 'error' || h.k === 'atraso' ? 'baja' : h.k === 'bien' ? 'sube' : '');
 }
 
 /** Si no hay nada comprado: las monedas que estan mas cerca de una señal. */
 function cercanas() {
-  const f = Object.entries(mer?.monedas || {}).map(([m, z]) => ({ m, d: Math.max(0, 1 - px(m) / z.maximo), bien: px(m) > z.tendencia })).sort((a, b) => a.d - b.d).slice(0, 4);
+  if (k === 'grandes') return '';
+  const f = Object.keys(mer?.monedas || {}).map(m => [m, nivel(m)]).map(([m, z]) => ({ m, d: Math.max(0, 1 - px(m) / z.maximo), bien: px(m) > z.tendencia })).sort((a, b) => a.d - b.d).slice(0, 4);
   return f.length ? `<ul class="cerca">${f.map(z => `<li><span>${esc(nombre(z.m))}</span><span>${z.d ? `a ${num(z.d * 100)}% de su máximo` : 'rompe su máximo'}${z.bien ? '' : ', aún bajo su promedio'}</span></li>`).join('')}</ul>` : '';
 }
 
 /* ---- lo que cambia con cada precio ---- */
 function vivo() {
   if (!e) return;
-  S = K.serie(e, cfg, vivos, tVivo);
+  S = K.serie(e, cfg, vivos, tVivo, k);
   const f = fin(), r = f[k], h = f.hold;
-  di('#tot', pc(r)); di('#frase', K.frase(r, h)); $('#tot').classList.toggle('baja', r < -5e-4);
+  di('#tot', pc(r)); di('#frase', K.frase(r, h)); di('#cual', SERIE[k]); di('#din', `${plata(r * con, true)} con ${redonda(con)}`); portada(); tabla(); pintaMeta(); $('#tot').classList.toggle('baja', r < -5e-4);
   const v = $('#vivo'), alDia = ahora() - tVivo < 60; v.hidden = false; v.classList.toggle('si', alDia);
   di('#vivo', alDia ? 'Precios en vivo' : `Precios de las ${hora(tVivo || e.revisado)}${ahora() - (tVivo || e.revisado) > 86400 ? ' del ' + dia(tVivo || e.revisado) : ''}`);
-  $('#principal').setAttribute('aria-label', `Resultado en el tiempo. ${['reglas', 'ia', 'hold'].map(q => SERIE[q] + ' ' + pc(f[q])).join(', ')}.`);
+  $('#principal').setAttribute('aria-label', `Resultado en el tiempo. ${[k, 'hold'].map(q => SERIE[q] + ' ' + pc(f[q])).join(', ')}.`);
   const pu = K.puerta(c(), r, h, cfg), n = pu.filter(p => p.ok).length;
   pon('#puerta', pu.map(z => `<li class="p"><div><b>${z.n}</b><span>${z.v}</span></div>${luces(z.ok ? 1 : z.p)}<span class="${z.ok ? 'ok' : ''}">${z.ok ? 'Cumple' : 'Falta'}</span></li>`).join(''));
   di('#puerta-n', `${SERIE[k]}: cumple ${n} de ${pu.length}. ${n === pu.length ? 'Todas cumplidas; la decisión es tuya.' : 'Sigue con dinero de mentira.'}`);
   const ab = abiertas();
   // la lista se arma una vez y despues solo cambian los numeros: asi un toque nunca se pierde
   pon('#ab', ab.length ? ab.map(p => `<div class="pos" data-m="${esc(p.m)}"><b>${esc(nombre(p.m))}<small>desde el ${dia(p.t)}</small></b><span class="tr"></span><div class="med"></div><span class="res"></span>${boton('c:' + p.m)}</div>`).join('')
-    : `<p class="vacio">Nada comprado ahora. ${k === 'ia' && !e.hay_clave ? 'Esta alcancía no compra hasta que guardes la clave de Gemini.' : 'Espera a que una moneda rompa su máximo a favor de la tendencia.'}</p>${cercanas()}`);
+    : `<p class="vacio">Nada comprado ahora. ${k === 'ia' && !e.hay_clave ? 'Esta alcancía no compra hasta que guardes la clave de Gemini.' : k === 'grandes' ? 'Espera a que varios grandes entren a la vez en una moneda.' : 'Espera a que una moneda rompa su máximo a favor de la tendencia.'}</p>${cercanas()}`);
   for (const p of ab) {
     const d = [...$('#ab').children].find(x => x.dataset.m === p.m), v = V(p.m), tr = v?.filter(x => x[0] >= p.t - K.SEG).map(x => x[4]) || [], r = d.querySelector('.res');
     d.querySelector('.tr').innerHTML = chispa(tr.length > 3 ? tr : (v || []).slice(-20).map(x => x[4]), 150, 44);
@@ -74,7 +108,7 @@ function vivo() {
   pintaAhora();
   const lista = [...new Set([...ab.map(p => p.m), ...cfg.monedas])].filter(m => px(m)).slice(0, 5);
   pon('#viv', lista.map(m => { const v = V(m), d = v && K.cambio(v, 1); return `<div><dt>${esc(nombre(m))}</dt><dd>${precio(px(m))}</dd><dd class="${d == null ? '' : cls(d)}">${d == null ? '' : pc(d)}</dd></div>`; }).join(''));
-  calcula(); G.dib();
+  G.dib();
   const vista = document.body.dataset.v;
   if (vista === 'metricas') pintaMetricas();
   if (vista === 'mercados') pintaMercados();
@@ -83,7 +117,7 @@ function vivo() {
 /* ---- lo que cambia con cada turno ---- */
 function fijo() {
   document.body.classList.toggle('sin', !e);
-  pintaSalud(); pintaAprender(); di('#marca', cfg?.nombre || 'Mathias Jr.'); document.title = cfg?.nombre || 'Mathias Jr.';
+  pintaSalud(); pintaAprender(); portada(); di('#marca', cfg?.nombre || 'Mathias Jr.'); document.title = cfg?.nombre || 'Mathias Jr.';
   if (!e) {
     di('#tot', falla ? 'Sin conexión' : 'Aún sin datos'); di('#frase', falla ? '' : 'El primer resultado aparece cuando termine el primer turno.');
     for (const q of ['#v-metricas', '#v-mercados']) pon(q, '<p class="vacio ancha">Aún no hay datos. Aparecen cuando termine el primer turno.</p>');
@@ -93,7 +127,7 @@ function fijo() {
   di('#ul-n', cer.length ? 'La más nueva primero' : '');
   pon('#ul', cer.slice(0, n).map(o => `<article class="p"><span>${esc(nombre(o.m))}</span><b class="${cls(o.r)}">${pc(o.r)}</b><small>${esc(K.porque(o.motivo))}<br>${dia(o.a)} a ${dia(o.z)}</small>${boton('v:' + o.i)}</article>`).join('') || '<p class="vacio ancha">Todavía no ha cerrado ninguna operación.</p>');
   const mas = $('#ul-mas'); mas.hidden = cer.length <= 6; di('#ul-mas', todas ? 'Ver menos' : `Ver más (${cer.length} en total)`);
-  pintaExamen();
+  pintaExamen(); pintaGente();
   // los agentes: su texto entra siempre como texto, nunca como codigo
   const op = e.opiniones.slice(-3).reverse(), pen = e.pendientes.map(p => nombre(p.moneda)), notas = [];
   if (!e.hay_clave) notas.push('Falta la clave de Gemini: los agentes no opinan y siguen solo las reglas.');
@@ -130,37 +164,44 @@ const comprada = o => {                       // la compra que salio de esta opi
   const i = a.cerradas.findIndex(x => x.moneda === o.moneda && x.abre >= t); return i < 0 ? null : 'ia:v:' + i;
 };
 function pintaAhora() {
-  const filas = Object.entries(mer?.monedas || {}).filter(([m]) => cfg.monedas.includes(m)).map(([m, z]) => ({ m, u: px(m), maximo: z.maximo, tendencia: z.tendencia }));
-  const a = X.ahora(e, cfg, k, { filas, precioDe: (m, p) => vivos[m] ?? p.ultimo, t: ahora() });
+  const a = deAhora(k);
   if (!$('#hechos')) $('#ahora').innerHTML = '<h2>Qué está haciendo ahora</h2><ul class="hechos" id="hechos"></ul><ul class="pasos" id="ahora-p"></ul><div id="ahora-c"></div>';
   $('#hechos').hidden = !a.hechos.length;
   pon('#hechos', a.hechos.map(h => `<li><span>${esc(h.txt)}<small>${dia(h.t)}, ${hora(h.t)}</small></span>${boton(h.x)}</li>`).join(''));
   pon('#ahora-p', pasosHtml(a.pasos)); pon('#ahora-c', cienHtml(a.cien));
 }
 function explicar(llave) {
-  const ia = /^(ia|o):/.test(llave) || k === 'ia', [q, ...r] = llave.replace('ia:', '').split(':'), id = r.join(':'), a = e.carteras[ia ? 'ia' : 'reglas'], de = { cfg, reglas: e.reglas, ia };
+  const cual = /^(ia|o):/.test(llave) ? 'ia' : k, ia = cual === 'ia', [q, ...r] = llave.replace('ia:', '').split(':'), id = r.join(':'), a = e.carteras[cual], de = { cfg, reglas: K.reglasDe(e, cfg, cual), ia };
   const x = q === 'c' ? a.posiciones[id] && X.compra(id, a.posiciones[id], { ...de, u: vivos[id] ?? a.posiciones[id].ultimo }) : q === 'v' ? a.cerradas[id] && X.venta(a.cerradas[id], de)
     : e.opiniones[id] && X.frenada(e.opiniones[id], { ...de, u: px(e.opiniones[id].moneda) ?? e.opiniones[id].sombra?.posiciones[e.opiniones[id].moneda]?.ultimo });
   if (!x) return;
-  $('#x-hoja').innerHTML = `<div class="x-cab"><div><h2 id="x-tit" tabindex="-1">${esc(x.titulo)}</h2><p class="nota">${dia(x.fecha)}, ${ia ? 'reglas + agentes' : 'solo reglas'}. Dinero de mentira.</p></div><button class="cerrar" aria-label="Cerrar">Cerrar</button></div><ol class="pasos">${pasosHtml(x.pasos)}</ol>${cienHtml(x.cien)}<a class="mas" href="#aprender">Ver el mini diccionario</a>`;
+  $('#x-hoja').innerHTML = `<div class="x-cab"><div><h2 id="x-tit" tabindex="-1">${esc(x.titulo)}</h2><p class="nota">${dia(x.fecha)}, alcancía ${SERIE[cual]}. Dinero de mentira.</p></div><button class="cerrar" aria-label="Cerrar">Cerrar</button></div><ol class="pasos">${pasosHtml(x.pasos)}</ol>${cienHtml(x.cien)}<a class="mas" href="#aprender">Ver el mini diccionario</a>`;
+  $('#explica').showModal(); $('#x-tit').focus(); $('#explica').scrollTop = 0;
+}
+function pregunta(q) {
+  const r = e ? resultado('reglas') : { r: 0, h: 0 }, [t, p] = X.portada(q, { con: redonda(con), hoy: plata(con * (1 + r.r)), bot: pc(r.r), btc: pc(r.h), pasos: e ? deAhora('reglas').pasos : [['Todavía nada', 'Falta el primer turno.']] });
+  $('#x-hoja').innerHTML = `<div class="x-cab"><h2 id="x-tit" tabindex="-1">${esc(t)}</h2><button class="cerrar" aria-label="Cerrar">Cerrar</button></div><ol class="pasos">${pasosHtml(p)}</ol>`;
   $('#explica').showModal(); $('#x-tit').focus(); $('#explica').scrollTop = 0;
 }
 document.addEventListener('click', ev => {
+  const z = ev.target.closest('[data-q]'); if (z) return pregunta(z.dataset.q);
+  const y = ev.target.closest('[data-k]'); if (y) { k = y.dataset.k; todas = false; if (e) fijo(); if (y.closest('#tabla')) scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
   const b = ev.target.closest('[data-x]'); if (b) return explicar(b.dataset.x);
   if (ev.target.closest('.cerrar') || ev.target.id === 'explica' || ev.target.closest('#explica a')) $('#explica').close();
 });
 function pintaAprender() {
   if (!cfg) return;
-  pon('#v-aprender', `<div class="tit ancha"><h2>Mini diccionario</h2><p class="nota">Las seis palabras que más vas a ver aquí.</p></div>${X.diccionario(cfg, e, e && c()).map(([a, b, d, f]) => `<section class="p voz"><h2>${esc(a)}</h2><p>${esc(b)}</p><p class="como">${esc(d)}</p><p class="tuyo"><span>En tu bot</span>${esc(f)}</p></section>`).join('')}`);
+  pon('#v-aprender', `<div class="tit ancha"><h2>Mini diccionario</h2><p class="nota">Las seis palabras que más vas a ver aquí.</p></div>${X.diccionario(cfg, e, e && e.carteras.reglas).map(([a, b, d, f]) => `<section class="p voz"><h2>${esc(a)}</h2><p>${esc(b)}</p><p class="como">${esc(d)}</p><p class="tuyo"><span>En tu bot</span>${esc(f)}</p></section>`).join('')}`);
 }
 
 /* ---- el examen con el pasado, salga como salga ---- */
 function pintaExamen() {
-  const tope = cfg.puerta.caida_maxima, f = ex?.filas || [];
+  const tope = cfg.puerta.caida_maxima, f = (k === 'rapida' ? ex?.rapida : ex?.filas) || [];
+  if (k === 'grandes') { pon('#examen', '<h2>Examen con el pasado</h2><p>No hay. No existe una forma honesta de saber qué cuentas grandes habría elegido antes, así que esta alcancía se prueba solo hacia adelante.</p>'); return; }
   if (!f.length) { pon('#examen', '<h2>Examen con el pasado</h2><p class="vacio">Todavía no se ha hecho. Aparece después del primer turno.</p>'); return; }
   const peor = Math.max(...f.map(x => x.caida)), mal = peor > tope, pierde = f.filter(x => x.bot < 0).map(x => x.anios);
   pon('#examen', `<div class="nota-ex"><h2>Examen con el pasado</h2><div class="d ${mal ? 'baja' : ''}">${num(peor * 100)}%</div><p>Peor caída. ${mal ? `<b class="baja">No pasa el tope de ${num(tope * 100, 0)}%.</b>` : `Pasa el tope de ${num(tope * 100, 0)}%.`}</p>
-    <p class="nota">${pierde.length ? `Habría perdido dinero empezando hace ${pierde.join(' y ').replace(/^1$/, '1 año').replace(/(\d)$/, '$1 años')}. ` : ''}Son las reglas de hoy sobre precios reales, con comisiones y sin agentes. Hecho el ${dia(ex.t)}. No promete nada del futuro.</p></div>
+    <p class="nota">${pierde.length ? `Habría perdido dinero empezando hace ${pierde.join(' y ').replace(/^1$/, '1 año').replace(/(\d)$/, '$1 años')}. ` : ''}Son las reglas de ${k === 'rapida' ? 'la rápida' : 'hoy'} sobre precios reales, con comisiones y sin agentes. Hecho el ${dia(ex.t)}. No promete nada del futuro.</p></div>
     <table><thead><tr><th scope="col">Empezando<br>hace</th><th scope="col">Bot</th><th scope="col">Peor<br>caída</th><th scope="col">Compras<br>cerradas</th><th scope="col">Bitcoin<br>sin tocar</th></tr></thead><tbody>${f.map(x => `<tr><th scope="row">${x.anios} ${x.anios === 1 ? 'año' : 'años'}</th><td class="${cls(x.bot)}">${pc(x.bot)}</td><td class="${x.caida > tope ? 'baja' : ''}">${num(x.caida * 100)}%</td><td>${x.operaciones}</td><td class="ten">${pc(x.btc)}</td></tr>`).join('')}</tbody></table>`);
 }
 
@@ -181,7 +222,7 @@ function pintaMetricas() {
     delete $('#v-metricas').dataset.h;
     graficaCaidas = caidas($('#caidas'), () => { if (!e || !S) return null; const t = S.map(f => f.t), a = K.caidas(S, k), b = K.caidas(S, 'hold'); return { bot: t.map((z, i) => [z, a[i]]), btc: t.map((z, i) => [z, b[i]]), tope: cfg.puerta.caida_maxima, t0: t[0], t1: t.at(-1) }; });
   }
-  di('#met-n', `De la alcancía ${k === 'ia' ? 'con reglas y agentes' : 'solo con reglas'}. La cambias en Resumen.`);
+  di('#met-n', `De la alcancía ${SERIE[k]}. La cambias en Resumen.`);
   pon('#kpis', kp.map(z => `<div class="kpi"><span>${z[0]}</span><b class="${z[1] === no ? 'nada' : z[3] || ''}">${z[1]}</b><small>${z[2]}</small></div>`).join(''));
   const ult = m.cer.slice(-80), mx = Math.max(...ult.map(o => Math.abs(o.r))), me = K.meses(S, k), mm = Math.max(1e-9, ...me.flatMap(z => [Math.abs(z.r), Math.abs(z.h)])), mo = Math.max(1e-9, ...m.por.map(z => Math.abs(z[1])));
   const barra = (v, t, q = '') => `<i class="${q || cls(v)}" style="${v < 0 ? 'right' : 'left'}:50%;width:${(Math.abs(v) / t * 50).toFixed(1)}%"></i>`;
@@ -203,11 +244,11 @@ function pintaMercados() {
   }
   if (!ms.length) { di('#mnom', 'Sin precios'); di('#mdat', 'La última revisión no pudo guardar los precios. Vuelven con la próxima.'); $('#velas').hidden = true; di('#radar-n', 'Sin datos por ahora.'); $('#radar').replaceChildren(); return; }
   $('#velas').hidden = false; if (!ms.includes(elegida)) elegida = ms[0];
-  const ab = abiertas(), q = ab.find(p => p.m === elegida), v = V(elegida), d = K.cambio(v, 1), w = K.cambio(v, 7), R = e.reglas;
+  const ab = abiertas(), q = ab.find(p => p.m === elegida), v = V(elegida), d = K.cambio(v, 1), w = K.cambio(v, 7), T = k === 'grandes' ? e.reglas : R();
   di('#mnom', nombre(elegida)); $('#velas').setAttribute('aria-label', `Precio de ${nombre(elegida)}: ${precio(v.at(-1)[4])}`);
   pon('#mdat', `<b>${precio(v.at(-1)[4])}</b>${d == null ? '' : `<span class="${cls(d)}">${pc(d)} en 24 h</span>`}${w == null ? '' : `<span class="${cls(w)}">${pc(w)} en 7 días</span>`}<span>${q ? `Comprada en ${precio(q.e)}, freno en ${precio(q.f)}` : 'Sin compra abierta'}</span>`);
-  di('#radar-n', `Qué tan cerca está cada moneda de romper su máximo de ${num(R.entrada_dias, 0)} días. El bot compra si lo rompe y además está sobre su promedio de ${num(R.tendencia_dias, 0)} días.`);
-  const filas = ms.map(m => { const v = V(m), z = mer.monedas[m], u = v.at(-1)[4]; return { m, v, u, falta: Math.max(0, 1 - u / z.maximo), rompe: u > z.maximo, bien: u > z.tendencia, w: K.cambio(v, 7), q: ab.some(p => p.m === m) }; });
+  di('#radar-n', `Qué tan cerca está cada moneda de romper su máximo de ${num(T.entrada_dias, 0)} días. ${k === 'grandes' ? 'La copia a los grandes no usa esto; las otras alcancías sí.' : `${k === 'rapida' ? 'La rápida' : 'El bot'} compra si lo rompe y además está sobre su promedio de ${num(T.tendencia_dias, 0)} días.`}`);
+  const filas = ms.map(m => { const v = V(m), z = nivel(m), u = v.at(-1)[4]; return { m, v, u, falta: Math.max(0, 1 - u / z.maximo), rompe: u > z.maximo, bien: u > z.tendencia, w: K.cambio(v, 7), q: ab.some(p => p.m === m) }; });
   const caja = $('#radar'), hay = Object.fromEntries([...caja.children].map(b => [b.dataset.m, b]));
   for (const f of filas) {                    // cada fila se actualiza en su sitio: no se pierde el toque ni el foco
     let b = hay[f.m];
@@ -216,25 +257,17 @@ function pintaMercados() {
     const h = `<b>${esc(corto(f.m))}<small>${esc(nombre(f.m))}</small></b>${chispa(f.v.slice(-60).map(z => z[4]))}<span class="pr">${precio(f.u)}</span><span class="sem ${f.w == null ? '' : cls(f.w)}">${f.w == null ? '' : pc(f.w)}<small>7 días</small></span><span class="dist"><u><i style="width:${Math.max(3, 100 - f.falta / .2 * 100).toFixed(0)}%"></i></u><small>${txt}</small></span>`;
     if (b.dataset.h !== h) { b.innerHTML = h; b.dataset.h = h; } b.setAttribute('aria-pressed', f.m === elegida); f.b = b;
   }
-  if (!caja.children.length || !caja.matches(':hover,:focus-within')) { const o = filas.sort((a, b) => a.falta - b.falta || b.u / mer.monedas[b.m].maximo - a.u / mer.monedas[a.m].maximo).map(f => f.b); if (o.some((b, i) => caja.children[i] !== b) || caja.children.length !== o.length) caja.replaceChildren(...o); }
+  if (!caja.children.length || !caja.matches(':hover,:focus-within')) { const o = filas.sort((a, b) => a.falta - b.falta || b.u / nivel(b.m).maximo - a.u / nivel(a.m).maximo).map(f => f.b); if (o.some((b, i) => caja.children[i] !== b) || caja.children.length !== o.length) caja.replaceChildren(...o); }
   graficaVelas();
-}
-
-/* ---- calculadora: se queda en esta pantalla ---- */
-function calcula() {
-  if (!e || !S) return;
-  const t = $('#monto').value.replace(/[\s$]/g, ''), v = Number(/,\d{1,2}$/.test(t) || !t.includes('.') ? t.replace(/\./g, '').replace(',', '.') : /^\d{1,3}(\.\d{3})+$/.test(t) ? t.replace(/\./g, '') : t.replace(/,/g, '')), ok = t !== '' && isFinite(v) && v >= 0;
-  di('#c1', ok ? '$' + num(v * (1 + fin()[k]), 2) : 'Escribe un monto'); di('#c2', ok ? '$' + num(v * (1 + fin().hold), 2) : '');
 }
 
 /* ---- arranque ---- */
 const G = principal($('#principal'), () => e && S ? { S, cer: K.cerradas(c()), k } : null);
-$('#monto').oninput = calcula;
+$('#monto').value = num(con, con % 1 ? 2 : 0); $('#monto').oninput = () => { const v = K.monto($('#monto').value); if (!v) return; con = v; try { localStorage.setItem('monto', v); } catch { /* sin permiso para recordar */ } if (e) vivo(); };
 $$('[data-r]').forEach(b => b.onclick = () => { G.rango(+b.dataset.r); $$('[data-r]').forEach(z => z.setAttribute('aria-pressed', z === b)); });
-$$('[data-k]').forEach(b => b.onclick = () => { k = b.dataset.k; todas = false; if (e) fijo(); });
 $('#ul-mas').onclick = () => { todas = !todas; fijo(); };
 function ver() {
-  const h = ['metricas', 'mercados', 'aprender'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'resumen';
+  const h = ['resumen', 'metricas', 'mercados', 'aprender'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'inicio';
   $$('.vista').forEach(v => v.hidden = v.id !== 'v-' + h); document.body.dataset.v = h;
   $$('nav a').forEach(a => a.getAttribute('href') === '#' + h ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   scrollTo(0, 0); if (e) vivo();

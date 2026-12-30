@@ -15,7 +15,30 @@ concurrency:
   group: mathias-jr
   cancel-in-progress: false
 jobs:
+  claves:                     # solo codigo propio: pregunta a Google si cada clave sirve. No gasta cupo ni la muestra
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      contents: read
+    outputs:
+      principal: ${{ steps.mirar.outputs.principal }}
+      repuesto: ${{ steps.mirar.outputs.repuesto }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
+          persist-credentials: false
+      - name: Ver si las claves sirven
+        id: mirar
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_REPUESTO: ${{ secrets.GEMINI_API_KEY_REPUESTO }}
+        run: python3 -m bot.clave
+
   turno:                      # solo codigo propio
+    needs: claves
+    if: ${{ !cancelled() }}   # si no se pudo mirar las claves, el turno corre igual
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -31,7 +54,9 @@ jobs:
       - name: Turno
         id: turno
         env:
-          HAY_CLAVE: ${{ secrets.GEMINI_API_KEY != '' }}   # solo dice si existe
+          HAY_CLAVE: ${{ secrets.GEMINI_API_KEY != '' || secrets.GEMINI_API_KEY_REPUESTO != '' }}   # solo dice si existe
+          CLAVE_PRINCIPAL: ${{ needs.claves.outputs.principal }}      # bien, mala, duda o falta
+          CLAVE_REPUESTO: ${{ needs.claves.outputs.repuesto }}
         run: python3 -m bot.turno
       - name: Examen con el pasado    # una vez al mes, si cambian las reglas o si lo pides
         continue-on-error: true
@@ -45,7 +70,7 @@ jobs:
 
   agentes:                    # codigo de terceros: puede leer, NO puede escribir en el repositorio
     needs: turno
-    if: ${{ needs.turno.outputs.hay_oportunidad == 'si' }}
+    if: ${{ !cancelled() && needs.turno.result == 'success' && needs.turno.outputs.hay_oportunidad == 'si' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     continue-on-error: true   # si la IA falla no se compra, y el resto del turno sigue
@@ -65,6 +90,7 @@ jobs:
         timeout-minutes: 25
         env:
           GOOGLE_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_REPUESTO: ${{ secrets.GEMINI_API_KEY_REPUESTO }}
         run: /tmp/v/bin/python -m bot.agentes opinar
       - uses: actions/upload-artifact@v7
         with:

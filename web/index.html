@@ -17,6 +17,7 @@
 <header>
   <div class="marca" id="marca">Mathias Jr.</div>
   <nav aria-label="Secciones">
+    <a href="#inicio"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3 10l8-7 8 7v9h-6v-6H9v6H3z"/></svg>Inicio</a>
     <a href="#resumen"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M2 16l5-6 4 3 9-9"/></svg>Resumen</a>
     <a href="#metricas"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 19V11M11 19V3M18 19v-6"/></svg>Métricas</a>
     <a href="#mercados"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M6 3v16M16 3v16M3.500 7h5v8h-5zM13.500 6h5v7h-5z"/></svg>Mercados</a>
@@ -26,11 +27,21 @@
   <b class="mentira">Dinero de mentira</b>
 </header>
 <main>
+  <div class="w vista" id="v-inicio">
+    <div class="cuatro">
+      <section class="p" id="i-vivo"><h2>¿Está vivo?</h2><div class="gr"></div><p></p><p class="aviso" id="i-aviso" hidden></p><button class="explicame" data-q="vivo" aria-haspopup="dialog">¿Qué significa esto?</button></section>
+      <section class="p" id="i-llevo"><h2><label for="monto">¿Cuánto llevo con</label> <span class="monto">$<input id="monto" inputmode="decimal" autocomplete="off" maxlength="9" value="100" size="3"></span>?</h2><div class="gr"></div><p></p><button class="explicame" data-q="llevo" aria-haspopup="dialog">¿Qué significa esto?</button></section>
+      <section class="p" id="i-btc"><h2>¿Voy mejor que Bitcoin?</h2><div class="gr"></div><p></p><button class="explicame" data-q="btc" aria-haspopup="dialog">¿Qué significa esto?</button></section>
+      <section class="p" id="i-hace"><h2>¿Qué hace ahora?</h2><div class="gr"></div><p></p><button class="explicame" data-q="hace" aria-haspopup="dialog">¿Qué significa esto?</button></section>
+    </div>
+    <a class="entrar" href="#resumen">Ver detalles</a>
+  </div>
   <div class="vista" id="v-resumen">
     <section class="heroe" aria-label="Resultado total">
       <div class="dicho">
-        <p class="hola">Hola, Matías</p>
+        <p class="hola" id="cual"></p>
         <h1 id="tot"></h1>
+        <p class="din" id="din"></p>
         <p class="frase" id="frase"></p>
         <p class="aviso" id="aviso" hidden></p>
         <p class="vivo" id="vivo" hidden></p>
@@ -39,7 +50,8 @@
         <div class="quien" role="group" aria-label="Alcancía que quieres ver">
           <button data-k="reglas" aria-pressed="true">Solo reglas</button>
           <button data-k="ia" aria-pressed="false">Reglas + agentes</button>
-          <span>Bitcoin</span>
+          <button data-k="rapida" aria-pressed="false">Rápida</button>
+          <button data-k="grandes" aria-pressed="false">Copia a los grandes</button>
         </div>
         <div class="rangos" role="group" aria-label="Tiempo de la gráfica">
           <button data-r="7" aria-pressed="false">7 d</button>
@@ -49,13 +61,15 @@
         </div>
       </div>
       <dl class="viv" id="viv"></dl>
-      <div id="principal" role="img" aria-label="Resultado de las tres alcancías en el tiempo"></div>
+      <div id="principal" role="img" aria-label="Resultado de la alcancía en el tiempo"></div>
     </section>
     <div class="w" id="resto">
+      <section class="p compara" aria-label="Todas las alcancías"><h2>Todas las alcancías</h2><div id="tabla"></div><p class="nota">Todas usan dinero de mentira y arriesgan 0,4% por compra. Cada una se compara con Bitcoin desde el día en que empezó. Toca un nombre para verla.</p></section>
       <section class="p ahora" id="ahora" aria-label="Qué está haciendo ahora"></section>
       <div class="tit"><h2>Camino a dinero real</h2><p class="nota" id="puerta-n"></p></div>
       <ul class="puerta" id="puerta"></ul>
       <section class="p examen" id="examen" aria-label="Examen con el pasado"></section>
+      <section class="p gente" id="gente" aria-label="Qué hacen los grandes"></section>
       <div class="dos sep">
         <section class="p"><h2>Operaciones abiertas</h2><div id="ab"></div></section>
         <section class="p"><h2>Qué opinaron los agentes</h2><p class="nota" id="op-n"></p><ul class="li" id="op"></ul></section>
@@ -65,14 +79,7 @@
       <button class="mas" id="ul-mas" hidden></button>
       <div class="dos sep">
         <section class="p"><h2>Qué está aprendiendo</h2><div id="ap"></div></section>
-        <section class="p"><h2>Calculadora</h2>
-          <div class="calc">
-            <label for="monto">Si hubieras puesto</label>
-            <div class="monto"><span aria-hidden="true">$</span><input id="monto" inputmode="decimal" autocomplete="off" maxlength="14" value="100"></div>
-            <div class="sal"><div><span>Con el bot</span><b id="c1"></b></div><div><span>Con Bitcoin sin tocar</span><b id="c2"></b></div></div>
-          </div>
-          <p class="nota">Solo hace la cuenta. No afecta al bot.</p>
-        </section>
+        <section class="p" id="meta"></section>
       </div>
     </div>
   </div>

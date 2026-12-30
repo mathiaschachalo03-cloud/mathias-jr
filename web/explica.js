@@ -1,6 +1,6 @@
 // "Explicame": frases fijas que se llenan con los numeros que el bot guardo. Sin IA y sin inventar motivos:
 // si falta un dato, la frase lo dice o no sale.
-import { SEG, num, precio, nombre, dia, hora } from './cuentas.js';
+import { SEG, num, precio, nombre, dia, hora, reglasDe } from './cuentas.js';
 
 const plata = x => '$' + num(x, Math.abs(x - Math.round(x)) < .005 ? 0 : 2), por = (x, d = 1) => num(x * 100, d) + '%', DIA = 86400;
 const gano = x => Math.abs(x) < 5e-5 ? 'quedó igual' : x > 0 ? 'ganó' : 'perdió';
@@ -10,33 +10,35 @@ const lista = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' y '
 const plan = (p, costo) => (p.gasto - p.cantidad * p.freno * (1 - costo)) / p.total;
 const rompio = v => v ? `El precio cerró en ${precio(v.cierre)}: más alto que en los ${num(v.dias, 0)} días anteriores (hasta ${precio(v.maximo)}) y sobre su promedio de ${num(v.dias_promedio, 0)} días (${precio(v.promedio)}).` : 'Rompió su precio más alto de los últimos días a favor de la tendencia.';
 
+const vieron = v => `${v.alza} de ${v.de} cuentas grandes apostaban a la subida, y ${v.nuevas} de ellas entraron o aumentaron en las últimas ${v.horas} horas.`;
+
 export function compra(m, p, { u, cfg, reglas, ia }) {
   const n = nombre(m), r = plan(p, cfg.costo_por_lado), cien = p.gasto / p.total * 100, hoy = p.cantidad * u / p.total * 100;
   return {
     titulo: `Compra de ${n}`, fecha: p.t + SEG,
     pasos: [
       ['Qué hizo', `Compró ${n} a ${precio(p.entrada)}, con ${por(p.gasto / p.total)} de la alcancía.`],
-      ['Por qué', rompio(p.vio) + (ia ? ' Y los agentes votaron a favor.' : '')],
+      ['Por qué', p.vio?.alza ? vieron(p.vio) : rompio(p.vio) + (ia ? ' Y los agentes votaron a favor.' : '')],
       ['Cuánto arriesgó', `Cerca de ${por(r, 2)} de la alcancía. Eso perdería si salta el freno, que está en ${precio(p.freno)}.`],
-      ['Qué puede pasar ahora', u <= p.freno ? 'El precio ya está bajo el freno: si la vela de 6 horas cierra así, vende.' : `Si sigue subiendo, la guarda. Vende si cierra bajo el freno o bajo su precio más bajo de ${num(reglas.salida_dias, 0)} días.`],
+      ['Qué puede pasar ahora', u <= p.freno ? 'El precio ya está bajo el freno: si la vela de 6 horas cierra así, vende.' : p.vio?.alza ? `Si los grandes siguen ahí, la guarda. Vende si cierra bajo el freno o si quedan menos de ${cfg.grandes.vender_si_menos_de} apostando a la subida.` : `Si sigue subiendo, la guarda. Vende si cierra bajo el freno o bajo su precio más bajo de ${num(reglas.salida_dias, 0)} días.`],
     ],
     cien: `De ${plata(100)} en la alcancía, puso ${plata(cien)} en ${n}. Hoy esa parte vale ${plata(hoy)}: ${van(hoy - cien)}. Si salta el freno, perdería cerca de ${plata(r * 100)}; un poco más si el precio cae de golpe.`,
   };
 }
 
 export function venta(o, { cfg }) {
-  const n = nombre(o.moneda), r = plan(o, cfg.costo_por_lado), real = o.aporte / o.total, d = Math.max(1, Math.round((o.cierra - o.abre) / DIA)), v = o.vio_salida, freno = /freno/.test(o.motivo_salida);
+  const n = nombre(o.moneda), r = plan(o, cfg.costo_por_lado), real = o.aporte / o.total, d = Math.max(1, Math.round((o.cierra - o.abre) / DIA)), v = o.vio_salida, freno = /freno/.test(o.motivo_salida), gente = /grandes/.test(o.motivo_salida);
   const aprende = o.aporte > 0 ? 'Una ganancia grande puede pagar varias pérdidas chicas. Por eso no vende apenas sube un poco.'
     : -real > r * 1.1 ? 'Perdió más de lo planeado, porque cuando pudo vender el precio ya estaba más abajo del freno. El freno ayuda, pero no es una garantía.'
       : freno ? 'Perder poco también es parte del plan. El freno cortó la pérdida cerca de lo que ya se había aceptado.'
-        : 'Que un precio rompa su máximo no asegura que siga subiendo. Por eso arriesga poco en cada compra.';
+        : gente ? 'Que cuentas grandes apuesten a la subida no asegura que acierten. Por eso arriesga poco en cada compra.' : 'Que un precio rompa su máximo no asegura que siga subiendo. Por eso arriesga poco en cada compra.';
   return {
     titulo: `Venta de ${n}`, fecha: o.cierra + SEG,
     pasos: [
       ['Qué hizo', `Vendió ${n} a ${precio(o.salida)}, ${d === 1 ? '1 día' : d + ' días'} después de comprarlo a ${precio(o.entrada)}. En esta operación ${gano(o.resultado)}${Math.abs(o.resultado) < 5e-5 ? '' : ' ' + por(o.resultado)}.`],
-      ['Por qué', freno ? `El precio cerró en ${precio(v?.cierre ?? o.salida)}, por debajo del freno (${precio(o.freno)}).` : `${v ? `El precio cerró en ${precio(v.cierre)}, más bajo que en los ${num(v.dias, 0)} días anteriores (hasta ${precio(v.minimo)}).` : 'Cayó bajo su precio más bajo de los últimos días.'} Para el bot, ahí se acabó la subida.`],
+      ['Por qué', freno ? `El precio cerró en ${precio(v?.cierre ?? o.salida)}, por debajo del freno (${precio(o.freno)}).` : gente ? `Solo quedaban ${v.alza} de ${v.de} cuentas grandes apostando a la subida. Con menos de ${v.minimo}, vende.` : `${v ? `El precio cerró en ${precio(v.cierre)}, más bajo que en los ${num(v.dias, 0)} días anteriores (hasta ${precio(v.minimo)}).` : 'Cayó bajo su precio más bajo de los últimos días.'} Para el bot, ahí se acabó la subida.`],
       ['Cuánto arriesgó', `Había aceptado perder cerca de ${por(r, 2)} de la alcancía. Al final ${gano(real)} ${por(real, 2)}.`],
-      ['Qué puede pasar ahora', `El dinero volvió al efectivo. Puede comprar ${n} otra vez si vuelve a romper su máximo.`],
+      ['Qué puede pasar ahora', `El dinero volvió al efectivo. Puede comprar ${n} otra vez si ${gente || o.vio_entrada?.alza ? 'los grandes vuelven a entrar' : 'vuelve a romper su máximo'}.`],
       ['Qué se aprende', aprende],
     ],
     cien: `De ${plata(100)} en la alcancía, había puesto ${plata(o.gasto / o.total * 100)}. Al vender recibió ${plata((o.gasto + o.aporte) / o.total * 100)}: ${gano(real)} ${plata(real * 100)}, con las comisiones incluidas.`,
@@ -65,9 +67,19 @@ export function frenada(o, { u, cfg }) {
   };
 }
 
+/** g = lo que el bot guardo de las cuentas grandes. */
+export function grandes(g, cfg, t) {
+  const G = cfg.grandes, f = Object.entries(g?.conteo || {}).sort((a, b) => b[1].alza - a[1].alza)[0];
+  const espera = !g?.lista ? (g?.falla_t ? 'No pudo leer Hyperliquid, así que todavía no tiene lista. No compra hasta lograrlo.' : 'Falta la primera lectura.')
+    : g.falla_t ? 'La última lectura de Hyperliquid falló. No compra hasta que vuelva a leer bien; el freno sigue funcionando.'
+      : g.lecturas.length < 2 ? 'Ya hizo la primera lectura. Esa no compra: solo sirve para comparar con las siguientes.'
+        : `Que al menos ${G.comprar_con} de ${G.cuentas} cuentas apuesten a la subida en una moneda y que ${G.comprar_nuevas} o más hayan entrado o aumentado en ${G.horas} horas.`;
+  return { espera, cerca: f && f[1].alza ? `La moneda con más apuestas a la subida es ${nombre(f[0])}: ${f[1].alza} de ${G.cuentas}, y ${f[1].nuevas} ${f[1].nuevas === 1 ? 'entró o aumentó' : 'entraron o aumentaron'} hace poco.` : '' };
+}
+
 /** Lo que hizo en las ultimas 24 horas y, si no hizo nada, que esta esperando. filas = [{m, u, maximo, tendencia}] de cada moneda. */
-export function ahora(e, cfg, k, { filas, precioDe, t }) {
-  const c = e.carteras[k], desde = e.revisado - DIA, ia = k === 'ia', R = e.reglas, pos = Object.entries(c.posiciones), costo = cfg.costo_por_lado;
+export function ahora(e, cfg, k, { filas, precioDe, t, g }) {
+  const c = e.carteras[k], desde = e.revisado - DIA, ia = k === 'ia', R = reglasDe(e, cfg, k), pos = Object.entries(c.posiciones), costo = cfg.costo_por_lado;
   const hechos = [
     ...pos.filter(([, p]) => p.t + SEG > desde).map(([m, p]) => ({ t: p.t + SEG, x: 'c:' + m, txt: `Compró ${nombre(m)}` })),
     ...c.cerradas.map((o, i) => ({ o, i })).filter(({ o }) => o.cierra + SEG > desde).map(({ o, i }) => ({ t: o.cierra + SEG, x: 'v:' + i, txt: `Vendió ${nombre(o.moneda)}: ${gano(o.resultado)} ${por(o.resultado)}` })),
@@ -85,14 +97,15 @@ export function ahora(e, cfg, k, { filas, precioDe, t }) {
           : ia && listas.length && listas.every(f => opino(f.m)) ? `${lista(listas.map(f => nombre(f.m)))} ${listas.length > 1 ? 'cumplen' : 'cumple'} las condiciones, pero los agentes ya opinaron hace menos de 3 días.`
             : listas.length ? `${lista(listas.map(f => nombre(f.m)))} ${listas.length > 1 ? 'cumplen' : 'cumple'} las condiciones en este momento, pero falta que la vela de 6 horas cierre así.`
               : `Ninguna de las ${libres.length} monedas libres cumple las dos condiciones: ${dos}.`;
-  const sigue = pos.length ? `Vigila ${pos.length === 1 ? 'su compra' : `sus ${pos.length} compras`} y vende si ${pos.length === 1 ? 'cierra bajo su freno' : 'alguna cierra bajo su freno'} o se acaba la subida.` : '';
+  const G = k === 'grandes' && grandes(g, cfg, t);
+  const sigue = pos.length ? `Vigila ${pos.length === 1 ? 'su compra' : `sus ${pos.length} compras`} y vende si ${pos.length === 1 ? 'cierra bajo su freno' : 'alguna cierra bajo su freno'} o ${G ? 'los grandes se van' : 'se acaba la subida'}.` : '';
   return {
     hechos,
     pasos: [
       ['Qué hizo', hechos.length ? 'Se movió en las últimas 24 horas. Toca "Explícame" para ver cada caso.' : `Nada en las últimas 24 horas: no compró ni vendió.${pos.length ? '' : ' Todo está en efectivo.'}`],
-      ['Qué está esperando', espera],
+      ['Qué está esperando', G ? G.espera : espera],
       ['Cuánto arriesga ahora', pos.length ? `Si saltaran todos los frenos, perdería cerca de ${por(riesgo)} de lo que tiene hoy.` : 'Nada. Mientras espera no hay dinero en riesgo.'],
-      ['Qué puede pasar ahora', [sigue, cerca && !(ia && !e.hay_clave) ? `La compra más cercana es ${nombre(cerca.m)}: tendría que subir ${por(cerca.meta / cerca.u - 1)} y cerrar por encima de ${precio(cerca.meta)}.` : ''].filter(Boolean).join(' ') || 'Vuelve a revisar cada 3 horas.'],
+      ['Qué puede pasar ahora', [sigue, G ? G.cerca : cerca && !(ia && !e.hay_clave) ? `La compra más cercana es ${nombre(cerca.m)}: tendría que subir ${por(cerca.meta / cerca.u - 1)} y cerrar por encima de ${precio(cerca.meta)}.` : ''].filter(Boolean).join(' ') || 'Vuelve a revisar cada 3 horas.'],
     ],
     cien: `De cada ${plata(100)} que hay hoy en la alcancía, ${plata(efe * 100)} están en efectivo y ${plata(100 - efe * 100)} en monedas. Esperar no cuesta comisión.`,
   };
@@ -109,4 +122,15 @@ export function diccionario(cfg, e, c) {
     ['Tendencia', 'Hacia dónde va el precio en general, sin fijarse en cada subida y bajada.', 'Como la marea: una ola sola no dice nada, pero si cada ola llega más arriba, está subiendo.', `Solo compra si el precio está sobre su promedio de ${num(R.tendencia_dias, 0)} días.`],
     ['Comisión', 'Lo que se cobra por cada compra y por cada venta, ganes o pierdas.', 'Como el peaje de una carretera: pagas al ir y pagas al volver.', `Descuenta ${por(costo, 2)} al comprar y ${por(costo, 2)} al vender: unos ${plata(costo * 200)} por cada ${plata(100)} que compra y vende.`],
   ];
+}
+
+/** Las cuatro respuestas de la portada, en simple. x = lo que ya se ve en pantalla. */
+export function portada(cual, x) {
+  const cuenta = `Es como una libreta: anota que empezó con ${x.con} y va sumando y restando lo que habría pasado.`;
+  return {
+    vivo: ['¿Está vivo?', [['Qué mira', 'Si el bot hizo su última revisión a tiempo. No está prendido todo el día: despierta cada 3 horas, revisa los precios, decide y se vuelve a dormir.'], ['Qué puede salir', '"Sí": revisó hace poco. "Atrasado": pasaron más de 7 horas. "Con error": intentó, pero algo falló.'], ['Si se atrasa', 'Cuando vuelve, revisa todo lo que faltó. Pero mientras duerme no puede vender, así que un freno puede llegar tarde.']]],
+    llevo: ['¿Cuánto llevo?', [['Qué muestra', `Cuánto tendrías hoy si hubieras empezado con ${x.con} en la alcancía principal, que se llama Solo reglas. Hoy serían ${x.hoy}.`], ['Es de mentira', cuenta], ['Cambiar el monto', 'Puedes escribir otro monto. Solo cambia esta cuenta: el bot decide siempre en porcentajes, así que se porta igual con $50 que con $5.000.'], ['Las comisiones', 'Ya están descontadas.']]],
+    btc: ['¿Voy mejor que Bitcoin?', [['Qué compara', `El bot contra algo muy fácil: comprar Bitcoin el primer día y no tocarlo. El bot va ${x.bot} y Bitcoin va ${x.btc}.`], ['Por qué importa', 'Si no le gana a eso, tanto trabajo no sirve: era mejor comprar Bitcoin y olvidarse.'], ['Cuidado', 'Unos días o semanas no prueban nada. Cuando el mercado cae, el bot puede ganarle a Bitcoin solo por quedarse quieto.']]],
+    hace: ['¿Qué hace ahora?', x.pasos],
+  }[cual];
 }

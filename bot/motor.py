@@ -5,12 +5,12 @@ from . import cartera as K
 from .estrategia import senales
 
 
-def avanzar(c, velas, reglas, cfg, por_dia, desde, solo_proponer=False, tope=None, traza=None, comprables=None):
+def avanzar(c, velas, reglas, cfg, por_dia, desde, solo_proponer=False, tope=None, traza=None, comprables=None, solo_freno=False):
     """Procesa las velas con tiempo > desde. La ultima vela de cada moneda es la que
     esta en curso: solo se usa su apertura. Con solo_proponer no compra: devuelve las
     oportunidades para que opinen los agentes. En traza queda el valor de cada vela (al
     cierre y tras operar), asi un turno atrasado mide las mismas caidas que uno puntual.
-    Solo compra monedas de comprables (todas si es None). Devuelve (ultimo_tiempo, candidatas)."""
+    Solo compra monedas de comprables (todas si es None). Con solo_freno no usa la regla de salida. Devuelve (ultimo_tiempo, candidatas)."""
     sen = {m: senales(v[:-1], reglas, por_dia) for m, v in velas.items()}
     sigue = {m: {v[i][0]: v[i + 1][1] for i in range(len(v) - 1)} for m, v in velas.items()}
     tiempos = sorted({t for s in sen.values() for t in s if t > desde and (tope is None or t <= tope)})
@@ -24,7 +24,7 @@ def avanzar(c, velas, reglas, cfg, por_dia, desde, solo_proponer=False, tope=Non
             vio = {"cierre": cierre, "minimo": minimo, "dias": reglas["salida_dias"]}      # para explicarlo despues
             if cierre <= c["posiciones"][m]["freno"]:
                 K.vender(c, m, sigue[m][t], t, cfg, "salto el freno", vio)
-            elif salir:
+            elif salir and not solo_freno:
                 K.vender(c, m, sigue[m][t], t, cfg, "se acabo la tendencia", vio)
         for m, s in sen.items():
             if t in s and s[t][0] and m not in c["posiciones"] and (comprables is None or m in comprables):

@@ -28,7 +28,9 @@ jobs:
           from bot import archivos as A
           e = A.leer("estado.json"); e["pendientes"] = [{"moneda": "BTC-USD", "t": e["ultimo"], "freno": 1000, "precio": 1}]; A.guardar("estado.json", e)
           P
-          GOOGLE_API_KEY=clave-falsa timeout 300 /tmp/v/bin/python -m bot.agentes opinar
+          /tmp/v/bin/python pruebas/claves_reales.py todas      # cancelada, cupo, ocupado y las dos canceladas
+          rm -rf entrega
+          GOOGLE_API_KEY=clave-falsa GEMINI_API_KEY_REPUESTO=otra-falsa timeout 300 /tmp/v/bin/python -m bot.agentes opinar
           cat entrega/opiniones.json
           python3 -m bot.agentes aplicar
           python3 -c "from bot import archivos as A; e = A.leer('estado.json'); assert e['fallas_ia'] == 1 and not e['opiniones'] and not e['carteras']['ia']['posiciones']; print('Sin IA no compro')"

@@ -11,7 +11,7 @@ const [, , sitio, fotos] = process.argv, TIPO = { html: 'text/html', js: 'text/j
     url = `http://127.0.0.1:${srv.address().port}/`;
   }
   const b = await chromium.launch(process.env.CHROME_CANAL ? { channel: process.env.CHROME_CANAL } : {});
-  await Promise.all([['pc', 1440, 900], ['cel', 390, 844]].flatMap(([n, w, h]) => ['resumen', 'metricas', 'mercados', 'aprender'].map(async v => {
+  await Promise.all([['pc', 1440, 900], ['cel', 390, 844]].flatMap(([n, w, h]) => ['inicio', 'resumen', 'metricas', 'mercados', 'aprender'].map(async v => {
     const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 2 }), donde = `${n}-${v}`;
     p.on('pageerror', e => fallas.push(`${donde}: ${e.message}`)); p.on('console', m => m.type() === 'error' && fallas.push(`${donde}: ${m.text()}`));
     await p.goto(`${url}#${v}`);
@@ -24,6 +24,15 @@ const [, , sitio, fotos] = process.argv, TIPO = { html: 'text/html', js: 'text/j
     const y = await p.evaluate(() => ({ voces: document.querySelectorAll('.voz').length, ahora: document.querySelector('#ahora').innerText, todo: document.body.innerText }));
     if (y.voces !== 6) fallas.push(`${donde}: el diccionario tiene ${y.voces} palabras`);
     if (v === 'resumen' && !/Qué está esperando[\s\S]+Con \$100/.test(y.ahora)) fallas.push(`${donde}: falta explicar que espera`);
+    if (v === 'inicio') {                     // la portada: cuatro respuestas, cada una con su explicacion, y nada mas
+      const z = await p.evaluate(() => [...document.querySelectorAll('.cuatro .p')].map(d => d.querySelector('.gr').textContent.trim())); console.log(donde, JSON.stringify(z), (await p.textContent('#i-aviso')) || 'sin avisos');
+      if (z.length !== 4 || z.some(t => !t || t === 'Sin datos')) fallas.push(`${donde}: falta una respuesta: ${z}`);
+      for (const q of ['vivo', 'llevo', 'btc', 'hace']) { await p.click(`[data-q=${q}]`); if (!await p.evaluate(() => document.querySelector('#explica').open && document.querySelectorAll('#x-hoja .pasos li').length > 2)) fallas.push(`${donde}: no explica ${q}`); await p.click('.cerrar'); }
+    }
+    if (v === 'resumen') {                    // la tabla con las cuatro alcancias, y cada una se puede abrir
+      const t = await p.evaluate(() => [...document.querySelectorAll('#tabla tbody tr')].map(r => r.innerText.replace(/\s+/g, ' '))); console.log(donde, t.join(' | ')); if (t.length !== 4) fallas.push(`${donde}: la tabla tiene ${t.length} alcancías`);
+      for (const q of ['rapida', 'grandes', 'reglas']) { await p.click(`.quien [data-k=${q}]`); if (/NaN|undefined|Infinity/.test(await p.evaluate(() => document.body.innerText))) fallas.push(`${donde}: dato roto en ${q}`); }
+    }
     if (/NaN|undefined|Infinity/.test(y.todo)) fallas.push(`${donde}: hay un dato roto a la vista`);
     if (v === 'resumen') console.log(donde, JSON.stringify(x), y.ahora.replace(/\s+/g, ' '));
     await p.screenshot({ path: path.join(fotos, donde + '.jpg'), type: 'jpeg', quality: 70 });
