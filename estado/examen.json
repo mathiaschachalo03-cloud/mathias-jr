@@ -1,0 +1,63 @@
+{
+ "t": 1798639472,
+ "con": {
+  "reglas": {
+   "entrada_dias": 20,
+   "salida_dias": 10,
+   "tendencia_dias": 50,
+   "freno_atr": 3.0,
+   "riesgo": 0.004,
+   "tope_moneda": 0.25
+  },
+  "monedas": [
+   "BTC-USD",
+   "ETH-USD",
+   "SOL-USD",
+   "XRP-USD",
+   "ADA-USD",
+   "DOGE-USD",
+   "LINK-USD",
+   "LTC-USD",
+   "AVAX-USD",
+   "DOT-USD"
+  ],
+  "costo": 0.0025
+ },
+ "filas": [
+  {
+   "anios": 5,
+   "bot": 0.5963496950720033,
+   "caida": 0.16251407084952674,
+   "operaciones": 261,
+   "btc": 0.031851074885097974
+  },
+  {
+   "anios": 4,
+   "bot": 0.7111931718717557,
+   "caida": 0.1625140708495264,
+   "operaciones": 220,
+   "btc": 1.9266526255928174
+  },
+  {
+   "anios": 3,
+   "bot": 0.30216225693850673,
+   "caida": 0.16251407084952652,
+   "operaciones": 165,
+   "btc": 0.13879908259034712
+  },
+  {
+   "anios": 2,
+   "bot": -0.030772549799148674,
+   "caida": 0.1523614329177786,
+   "operaciones": 106,
+   "btc": -0.48216134791656895
+  },
+  {
+   "anios": 1,
+   "bot": 0.0006431740281940268,
+   "caida": 0.07447406342174157,
+   "operaciones": 50,
+   "btc": -0.45066915055882617
+  }
+ ]
+}
