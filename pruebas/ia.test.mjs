@@ -30,3 +30,13 @@ test('venta explicada y vista completa sin codigo de fuera', () => {
 test('aciertos: las predicciones seguidas no cuentan como pruebas aparte', () => {
   assert.match(I.aciertos(estado({ notas: { a: { n: 40, bien: 22, aparte: 4, aparte_bien: 2 } } })).x, /Acertó 22 de 40.*aparte son 4: acertó 2.*muy pocas/);
 });
+test('camino: dice donde se detiene', () => {
+  const c = { comisiones: [.0025, .009], veces_comision: 3, versiones: { normal: { desde: 65 }, atrevida: { desde: 55 }, subebaja: { desde: 65, baja: true } } }, s = estado(), de = (o, x = s) => { x.analisis.activos['BTC-USD'] = op(o); const r = I.camino(x, c, 'BTC-USD', .01, '7 min'); sano(r); return r; };
+  assert.deepEqual(de({ seguridad: 53 }).map(z => z.ok), [true, true, true, false, false]); assert.equal(de({ seguridad: 53 })[3].b, 'Falta 2'); assert.equal(de({ seguridad: 60, direccion: 'baja' })[3].b, 'Falta 5'); assert.equal(de({ espera_pct: 1 })[3].b, 'Gana poco');
+  s.versiones.normal.posiciones['BTC-USD'] = pos(); assert.deepEqual(de({}).map(z => z.ok), [true, true, true, true, true]); sano(I.camino(null, c, 'BTC-USD', null, '1 min'));
+});
+test('ideas y cuentas grandes', () => {
+  const [i] = I.ideas({ pendientes: [{ moneda: 'BTC-USD', t: 1, vence: 9, precio: 100, direccion: 'baja', espera_pct: 2 }, { moneda: 'ETH-USD' }] }, 'BTC-USD'); assert.deepEqual(i, { t: 1, vence: 9, de: 100, a: 98, sube: false });
+  const g = { lecturas: [{ t: T - 9e3, cuentas: { a: { 'BTC-USD': [1, true] }, b: {}, c: { 'BTC-USD': [-3, false] }, d: {} } }, { t: T, cuentas: { a: { 'BTC-USD': [1, true] }, b: { 'BTC-USD': [5, true] }, c: { 'BTC-USD': [-3, false] }, d: { 'BTC-USD': [.001, false] } } }] }, c = { monedas: ['BTC-USD'], grandes: { horas: 24, aumento_minimo: .05 } };
+  const b = I.bandos(g, c, 'BTC-USD', 100, T); assert.deepEqual(b.sube, [{ d: 500, n: true }, { d: 100, n: false }]); assert.deepEqual(b.baja, [{ d: 300, n: false }]); assert.equal(b.fuera, 1); assert.equal(I.bandos(g, c, 'PAXG-USD', 1, T), null); assert.equal(I.bandos(null, c, 'BTC-USD', 1, T), null);
+});

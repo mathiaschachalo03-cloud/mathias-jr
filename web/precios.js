@@ -1,6 +1,21 @@
 // Precios en vivo de Coinbase: los mismos que usa el bot, publicos, gratis y sin clave. Solo mueven la pantalla.
 const TUBO = 'wss://ws-feed.exchange.coinbase.com', PREGUNTA = 'https://api.exchange.coinbase.com/products/';
 
+const guardadas = {};
+/** Velas recientes, pedidas al abrir la grafica: [tiempo, abre, alto, bajo, cierra], de la mas vieja a la mas nueva. null si no se pudo. */
+export async function historia(m, seg, cuantas) {
+  const k = m + seg, g = guardadas[k], t = Date.now() / 1000;
+  if (g && t - g.t < 90) return g.v;
+  guardadas[k] = { t, v: g?.v || null };             // no se pide dos veces a la vez
+  try {
+    const fin = Math.floor(t / seg) * seg, r = await fetch(`${PREGUNTA}${encodeURIComponent(m)}/candles?granularity=${seg}&start=${fin - (cuantas - 1) * seg}&end=${fin}`);
+    if (!r.ok) throw new Error(r.status);
+    const v = (await r.json()).filter(x => x.length > 4 && x.every(isFinite) && x[1] > 0).map(([t, bajo, alto, abre, cierra]) => [t, abre, alto, bajo, cierra]).sort((a, b) => a[0] - b[0]);
+    if (v.length > 2) guardadas[k] = { t, v };
+  } catch (e) { console.warn('Sin velas de', m, e.message); guardadas[k].t = t - 60; }
+  return guardadas[k].v;
+}
+
 /** Llama a avisar(moneda, precio) con cada precio. Se apaga solo cuando la pestana no se ve. */
 export function enVivo(monedas, avisar) {
   let ws = null, fallas = 0, espera = 0, turno = 0;

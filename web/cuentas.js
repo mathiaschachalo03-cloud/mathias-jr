@@ -119,9 +119,9 @@ export function frase(r, h) {
 
 /* ---- mercado ---- */
 /** Velas de la ultima revision mas la vela que va corriendo con el precio de ahora. */
-export function velasCon(v, p, ahora) {
+export function velasCon(v, p, ahora, seg = SEG) {
   if (!p) return v;
-  const o = v.map(x => [...x]), t0 = Math.floor(ahora / SEG) * SEG, u = o.at(-1);
+  const o = v.map(x => [...x]), t0 = Math.floor(ahora / seg) * seg, u = o.at(-1);
   if (t0 > u[0]) o.push([t0, p, p, p, p]);
   else { u[2] = Math.max(u[2], p); u[3] = Math.min(u[3], p); u[4] = p; }
   return o;

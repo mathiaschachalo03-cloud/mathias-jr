@@ -35,6 +35,34 @@ export function portada(s, cfg, vivos, con, t) {
   };
 }
 
+/** Las ideas que siguen abiertas en una moneda, de la mas vieja a la mas nueva, para dibujarlas sobre la grafica. */
+export const ideas = (s, m) => (s?.pendientes || []).filter(o => o.moneda === m).slice(-14).map(o => ({ t: o.t, vence: o.vence, de: o.precio, a: o.precio * (1 + (o.direccion === 'sube' ? 1 : -1) * o.espera_pct / 100), sube: o.direccion === 'sube' }));
+/** La primera version que tenga comprada esa moneda. */
+export const tiene = (s, m) => { for (const [k, n] of VERSIONES) { const p = s?.versiones[k]?.posiciones[m]; if (p) return { k, n, e: p.entrada, f: p.freno, lado: p.lado }; } return null; };
+/** Del movimiento del precio a la compra: cinco pasos y en cual se detiene ahora mismo. */
+export function camino(s, cfg, m, d24, falta) {
+  const o = s?.analisis?.activos[m], q = tiene(s, m), min = Math.min(...Object.values(cfg.versiones).filter(v => o?.direccion !== 'baja' || v.baja).map(v => v.desde)), pasa = o && o.seguridad >= min, alcanza = o && o.espera_pct >= cfg.veces_comision * 2 * Math.min(...cfg.comisiones) * 100 - 1e-9;
+  return [
+    { t: 'Precio', b: d24 == null ? 'En vivo' : pc(d24), x: 'en 24 h', ok: true },
+    { t: 'Mira', b: falta, x: 'para volver a mirar', ok: true },
+    { t: 'IA', b: o ? `${o.direccion === 'sube' ? '↑' : '↓'} ${o.seguridad}` : 'Sin dato', x: 'de 100', ok: !!o },
+    { t: 'Límites', b: !o ? '' : !pasa ? `Falta ${min - o.seguridad}` : !alcanza ? 'Gana poco' : 'Pasa', x: !o ? '' : !pasa ? `pide ${min}` : !alcanza ? 'no paga la comisión' : 'todo bien', ok: !!(pasa && alcanza) },
+    { t: 'Dinero', b: q ? (q.lado === 'sube' ? 'Comprado' : 'A la baja') : 'Espera', x: q ? q.n : 'nada puesto', ok: !!q },
+  ];
+}
+/** Las 20 cuentas grandes en una moneda: cuanto apuesta cada una y hacia donde. nueva = entro o aumento en 24 h. */
+export function bandos(g, cfg, m, p, t) {
+  const L = g?.lecturas?.at(-1); if (!L || !p || !cfg.monedas.includes(m)) return null;
+  const viejas = g.lecturas.slice(0, -1).filter(x => t - x.t <= (cfg.grandes.horas + 6) * 3600), sube = [], baja = [];
+  for (const [a, z] of Object.entries(L.cuentas)) {
+    const q = z[m]; if (!q || !(q[1] || q[0] < 0)) continue;
+    const base = viejas.find(x => x.cuentas[a])?.cuentas[a], n = !!base && Math.abs(q[0]) >= Math.max(q[0] < 0 ? -(base[m]?.[0] ?? 0) : base[m]?.[0] ?? 0, 0) * (1 + cfg.grandes.aumento_minimo);
+    (q[0] < 0 ? baja : sube).push({ d: Math.abs(q[0]) * p, n });
+  }
+  for (const l of [sube, baja]) l.sort((a, b) => b.d - a.d);
+  return { sube, baja, fuera: Object.keys(L.cuentas).length - sube.length - baja.length, t: L.t };
+}
+
 const boton = x => `<button class="explicame" data-x="p:${esc(x)}" aria-haspopup="dialog">Explícame</button>`;
 const lado = p => p.lado === 'sube' ? 'Compró' : 'Apostó a que baja', pct = c => num(c * 100, 2) + '%';
 export function aciertos(s) {
@@ -77,10 +105,12 @@ export function explicar(llave, s, cfg, vivos) {
     cien: `De $100 en la alcancía, había puesto ${plata(a.parte * 100)}: ${di(a.aporte)}. Con la comisión más cara, ${pct(c2)}, ${di(b.aporte).replace('ganó', 'habría ganado').replace('perdió', 'habría perdido').replace('quedó', 'habría quedado')}.` };
 }
 
+export const FLUJO = [['1. El precio se mueve', 'Lo ves en vivo. El bot todavía no hace nada: un movimiento solo no dice mucho.'], ['2. Cada hora, mira', 'Junta precio, volumen, noticias, intereses, el dólar y lo que hacen los grandes.'], ['3. La IA opina', 'Dice si cree que sube o baja, cuánto, en qué plazo y qué tan segura está.'], ['4. Los límites deciden', 'La IA no toca el dinero. El código compra solo si está bastante segura y si la ganancia esperada paga 3 veces la comisión.'], ['5. Compra con freno', 'Pone una parte y un precio de salida por si sale mal. Nunca arriesga más de 2%.'], ['6. Cuida y vende', 'Vende si toca el freno, si la IA cambia de idea, si llega a la meta o si se acaba el plazo. El freno se revisa cada hora, no al segundo.']];
 export function pregunta(q, s, cfg, vivos, con, t) {
   const o = s && fuerte(s), n = o && nombre(o[0]), a = s && cuenta(s, 'normal', vivos, t), nota = 'Dinero de mentira.', z = plata(con).replace(/,00$/, '');
   const nada = [['Todavía nada', 'Falta el primer análisis de la IA.']];
   return {
+    flujo: { titulo: 'Del precio a la compra', nota, pasos: FLUJO },
     hoy: { titulo: 'Cuánto ganaste hoy', nota, pasos: a ? [['Qué muestra', `Lo que ganó o perdió hoy la versión Normal, desde la medianoche de Ecuador, si hubieras empezado con ${z}.`], ['Las comisiones', `Ya está descontada una de ${pct(a[0].c)} por compra y por venta. Con ${pct(a[1].c)} hoy serían ${plata(a[1].hoy * con, true)}. Todavía no sabemos cuál te cobrarían en Ecuador.`], ['Cambiar el monto', 'Puedes escribir otro. Solo cambia esta cuenta: el bot decide en porcentajes, así que hace lo mismo con cualquier monto.'], ['Cuidado', 'Un día bueno o malo no prueba nada. Hay que mirar meses y muchas operaciones.']] : nada },
     segura: { titulo: 'Qué tan segura está', nota, pasos: o ? [['Qué significa', `De 100 veces parecidas, la IA cree que acertaría ${o[1].seguridad}. Con 50 no sabe nada: es lanzar una moneda.`], ['Qué cree ahora', `Que ${n} ${verbo(o[1])} cerca de ${num(o[1].espera_pct)}% en ${plazo(o[1].plazo_horas)}. ${punto(o[1].resumen)}`], ['Cuándo compra', `La versión Normal, desde ${cfg.versiones.normal.desde}. Más seguridad, más dinero: desde 65 pone hasta 15% y desde 80 hasta 30%. Nunca arriesga más de 2% por compra.`], ['Lo malo', `Que esté segura no significa que acierte. ${aciertos(s).x}`]] : nada },
     vio: { titulo: `Qué vio${n ? ' en ' + n : ''}`, nota, pasos: o ? [...factores(o[1]).map(f => [`${f.nombre}: empuja a que ${f.empuja === 'sube' ? 'suba' : 'baje'}`, f.porque]), ['Qué podría salir mal', punto(o[1].riesgo)], ['Cómo está todo en general', punto(s.analisis.clima)]] : nada },

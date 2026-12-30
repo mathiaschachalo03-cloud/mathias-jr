@@ -30,6 +30,10 @@ const [, , sitio, fotos] = process.argv, TIPO = { html: 'text/html', js: 'text/j
       if (z.length !== 4 || z.some(t => !t || t === 'Sin datos' || t === 'Nada claro')) fallas.push(`${donde}: falta una respuesta: ${z}`);
       for (const q of ['hoy', 'segura', 'vio', 'hace']) { await p.click(`[data-q=${q}]`); if (!await p.evaluate(() => document.querySelector('#explica').open && document.querySelectorAll('#x-hoja .pasos li').length > 2)) fallas.push(`${donde}: no explica ${q}`); await p.click('.cerrar'); }
     }
+    if (v === 'mercados') {                   // graficas con velas de Coinbase, el camino y las cuentas grandes
+      for (const m of ['ETH-USD', 'PAXG-USD', 'BTC-USD']) for (const t of [7, 30, 1]) { await p.click(`[data-m3="${m}"]`); await p.click(`[data-t="${t}"]`); await p.waitForFunction(() => +document.querySelector('#velas').dataset.n > 90, null, { timeout: 9000 }).catch(() => fallas.push(`${donde}: sin velas de ${m} en ${t} días`)); await p.waitForTimeout(250); }
+      const z = await p.evaluate(() => [document.querySelectorAll('#camino li').length, document.querySelectorAll('.bolas i').length, document.querySelector('#camino').innerText.replace(/\s+/g, ' ')]); console.log(donde, JSON.stringify(z)); if (z[0] !== 5 || !z[1]) fallas.push(`${donde}: falta el camino o los grandes`);
+    }
     if (v === 'ia') { const n = await p.evaluate(() => [document.querySelectorAll('#v-ia .compara tbody tr').length, document.querySelectorAll('#v-ia .cree').length]); if (n[0] !== 4 || n[1] < 1) fallas.push(`${donde}: faltan versiones o predicciones: ${n}`); }
     if (!await p.evaluate(() => { scrollTo(0, 1e6); const r = document.querySelector('.mentira').getBoundingClientRect(); return r.width > 0 && r.top >= 0 && r.bottom < innerHeight; })) fallas.push(`${donde}: no se ve "Dinero de mentira"`);
     if (v === 'resumen') {                    // la tabla con las cuatro alcancias, y cada una se puede abrir

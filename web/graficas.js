@@ -98,27 +98,53 @@ export function principal(el, leer) {
   return { dib, rango: d => { dias = d; foco = null; dib(); } };
 }
 
-/** Velas de una moneda, con la entrada y el freno si esta comprada. leer() da {V, q}. */
-export const velas = (el, leer) => lienzo(el, (x, W, H) => {
-  const { V: todas, q } = leer() || {}; if (!todas) return;
-  const mov = W < 620, V = todas.slice(mov ? -70 : -150), p = { l: 2, r: mov ? 66 : 84, t: 14, b: 26 };
-  let lo = Math.min(...V.map(v => v[3])), hi = Math.max(...V.map(v => v[2])); if (q) { lo = Math.min(lo, q.f); hi = Math.max(hi, q.e); }
-  const a = (hi - lo) * .06 || hi * .01; lo -= a; hi += a;
-  const s = (W - p.l - p.r) / V.length, Y = v => p.t + (H - p.t - p.b) * (hi - v) / (hi - lo), X = i => p.l + s * (i + .5), u = V.at(-1)[4], lej = (v, o, d = 15) => Math.abs(Y(v) - Y(o)) > d;
-  x.font = `${mov ? 12 : 13}px ${LETRA}`; x.fillStyle = C.tenue;
-  for (const v of pasos(lo, hi, 5)) if (lej(v, u, 17) && (!q || lej(v, q.f) && lej(v, q.e))) x.fillText(precio(v), W - p.r + 8, Y(v));
-  V.forEach((v, i) => {
-    const sube = v[4] >= v[1], y = Y(Math.max(v[1], v[4])), h = Math.max(1.5, Math.abs(Y(v[1]) - Y(v[4]))), w = Math.max(2, s * .62);
-    x.fillStyle = sube ? C.bot : C.baja; x.globalAlpha = sube ? .95 : .75;
-    x.fillRect(X(i) - .5, Y(v[2]), 1, Math.max(1, Y(v[3]) - Y(v[2]))); x.fillRect(X(i) - w / 2, y, w, h);
-    if (sube && w > 4) { x.globalAlpha = 1; x.fillStyle = C.base; x.fillRect(X(i) - w / 2 + 1, y + 1, w - 2, Math.max(0, h - 2)); }
+/** Velas de una moneda, lo que la IA cree que viene, y la compra si la hay. leer() da {V, seg, q, ideas}.
+    ideas = [{t, vence, de, a, sube}], la ultima es la mas nueva: cada una es una linea desde el precio de ese momento hasta donde esperaba llegar. */
+export function velas(el, leer) {
+  let foco = null, g = null;
+  const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; el.append(tip);
+  const dib = lienzo(el, (x, W, H) => {
+    const { V: todas, seg = 21600, q, ideas = [] } = leer() || {}; tip.hidden = true; g = null; if (!todas?.length) return;
+    const mov = W < 620, V = todas.slice(mov ? -90 : -170), p = { l: 2, r: mov ? 66 : 84, t: 14, b: 26 }, fin = V.at(-1)[0] + seg, t0 = V[0][0], ult = ideas.at(-1);
+    const luego = ult ? Math.min(Math.max(0, ult.vence - fin) + seg, (fin - t0) * .4) : 0, t1 = fin + luego, X = t => p.l + (W - p.l - p.r) * (t - t0) / (t1 - t0), s = X(t0 + seg) - X(t0);
+    const vis = ideas.filter(o => o.vence > t0).map(o => { const z = Math.min(o.vence, t1), k = (z - o.t) / (o.vence - o.t); return { ...o, z, y: o.de + (o.a - o.de) * k }; });
+    let lo = Math.min(...V.map(v => v[3]), ...vis.map(o => o.y)), hi = Math.max(...V.map(v => v[2]), ...vis.map(o => o.y)); if (q) { lo = Math.min(lo, q.f, q.e); hi = Math.max(hi, q.f, q.e); }
+    const a = (hi - lo) * .06 || hi * .01; lo -= a; hi += a;
+    const Y = v => p.t + (H - p.t - p.b) * (hi - v) / (hi - lo), u = V.at(-1)[4], lej = (v, o, d = 15) => Math.abs(Y(v) - Y(o)) > d;
+    g = { V, X, seg, W, t0, t1, p };
+    if (luego) { x.fillStyle = '#a5d8d30a'; x.fillRect(X(fin), p.t, X(t1) - X(fin), H - p.t - p.b); }
+    x.font = `${mov ? 12 : 13}px ${LETRA}`; x.fillStyle = C.tenue;
+    for (const v of pasos(lo, hi, 5)) if (lej(v, u, 17) && (!q || lej(v, q.f) && lej(v, q.e))) x.fillText(precio(v), W - p.r + 8, Y(v));
+    for (const v of V) {
+      const c = X(v[0] + seg / 2), sube = v[4] >= v[1], y = Y(Math.max(v[1], v[4])), h = Math.max(1.5, Math.abs(Y(v[1]) - Y(v[4]))), w = Math.max(1.5, s * .62);
+      x.fillStyle = sube ? C.bot : C.baja; x.globalAlpha = sube ? .95 : .75;
+      x.fillRect(c - .5, Y(v[2]), 1, Math.max(1, Y(v[3]) - Y(v[2]))); x.fillRect(c - w / 2, y, w, h);
+      if (sube && w > 4) { x.globalAlpha = 1; x.fillStyle = C.base; x.fillRect(c - w / 2 + 1, y + 1, w - 2, Math.max(0, h - 2)); }
+    }
+    for (const o of vis) {                    // las ideas viejas, tenues; la de ahora, fuerte
+      const f = o === vis.at(-1) && ult && o.t === ult.t, xa = X(Math.max(o.t, t0)), ya = Y(o.t >= t0 ? o.de : o.de + (o.a - o.de) * (t0 - o.t) / (o.vence - o.t));
+      x.strokeStyle = x.fillStyle = o.sube ? C.sube : C.baja; x.globalAlpha = f ? 1 : .22; x.lineWidth = f ? 2 : 1.2; x.setLineDash(f ? [6, 5] : []); linea(x, [[xa, ya], [X(o.z), Y(o.y)]]); x.stroke(); x.setLineDash([]);
+      if (f) { x.beginPath(); x.arc(X(o.z), Y(o.y), 4.5, 0, 7); x.fill(); x.globalAlpha = .1; linea(x, [[xa, ya], [X(o.z), Y(o.y)], [X(o.z), ya]]); x.fill(); }
+    }
+    x.globalAlpha = 1; x.lineWidth = 1;
+    if (q) for (const [v, c, t] of [[q.f, C.baja, 'Freno'], [q.e, C.txt, 'Entrada']]) { x.strokeStyle = c; x.setLineDash([4, 4]); raya(x, p.l, W - p.r, Y(v)); x.setLineDash([]); if (lej(v, u, 18)) { x.fillStyle = c; x.fillText(t, W - p.r + 8, Y(v)); } }
+    x.fillStyle = C.txt; x.fillRect(W - p.r + 2, Y(u) - 11, p.r - 2, 22); x.fillStyle = C.base; x.font = `600 ${mov ? 12 : 13}px ${LETRA}`; x.fillText(precio(u), W - p.r + 8, Y(u) + .5);
+    x.font = `${mov ? 12 : 13}px ${LETRA}`; x.fillStyle = C.tenue; const k = mov ? 2 : 5, corta = fin - t0 < 2.5 * 86400;
+    const paso = [3600, 7200, 10800, 21600, 43200, 86400, 172800, 432000, 864000].find(z => (fin - t0) / z <= k + 1) || 1728000, xa = X(fin);
+    for (let t = Math.ceil((t0 - 18000) / paso) * paso + 18000; t < fin; t += paso) { const xx = X(t); if (xx > 20 && xa - xx > 60) { x.textAlign = 'center'; x.fillText(corta ? hora(t) : dia(t), xx, H - 8); } }      // horas y dias redondos de Ecuador
+    x.textAlign = X(t1) - xa < 40 ? 'right' : 'center'; x.fillText('Ahora', xa, H - 8);
+    x.textAlign = 'left';
+    if (foco == null) return;
+    const v = V[Math.min(foco, V.length - 1)], xx = X(v[0] + seg / 2), d = v[4] / v[1] - 1;
+    x.strokeStyle = C.tenue; x.beginPath(); x.moveTo(xx + .5, p.t); x.lineTo(xx + .5, H - p.b); x.stroke();
+    tip.innerHTML = `<b>${dia(v[0])}, ${hora(v[0])}</b><span>Precio<em>${precio(v[4])}</em></span><span>Cambio<em class="${d < 0 ? 'baja' : 'sube'}">${pc(d, 2)}</em></span>`; tip.hidden = false;
+    const w = tip.offsetWidth; tip.style.left = Math.max(4, Math.min(W - w - 4, xx + (xx > W / 2 ? -w - 14 : 14))) + 'px'; tip.style.top = p.t + 'px';
   });
-  x.globalAlpha = 1; x.lineWidth = 1;
-  if (q) for (const [v, c, t] of [[q.f, C.baja, 'Freno'], [q.e, C.txt, 'Entrada']]) { x.strokeStyle = c; x.setLineDash([4, 4]); raya(x, p.l, W - p.r, Y(v)); x.setLineDash([]); if (lej(v, u, 18)) { x.fillStyle = c; x.fillText(t, W - p.r + 8, Y(v)); } }
-  x.fillStyle = C.txt; x.fillRect(W - p.r + 2, Y(u) - 11, p.r - 2, 22); x.fillStyle = C.base; x.font = `600 ${mov ? 12 : 13}px ${LETRA}`; x.fillText(precio(u), W - p.r + 8, Y(u) + .5);
-  x.font = `${mov ? 12 : 13}px ${LETRA}`; x.fillStyle = C.tenue; const k = mov ? 3 : 6;
-  for (let j = 0; j <= k; j++) { const i = Math.round((V.length - 1) * j / k); x.textAlign = j ? j === k ? 'right' : 'center' : 'left'; x.fillText(dia(V[i][0]), X(i), H - 8); }
-});
+  const mira = ev => { if (!g) return; const t = g.t0 + (ev.clientX - el.getBoundingClientRect().left - g.p.l) / (g.W - g.p.l - g.p.r) * (g.t1 - g.t0); foco = Math.max(0, Math.min(g.V.length - 1, Math.round((t - g.V[0][0]) / g.seg - .5))); dib(); };
+  el.addEventListener('pointermove', mira); el.addEventListener('pointerdown', mira);
+  for (const n of ['pointerleave', 'pointercancel']) el.addEventListener(n, () => { foco = null; dib(); });
+  return dib;
+}
 
 /** Caidas desde el punto mas alto. leer() da {bot, btc, tope, t0, t1}: bot y btc son [tiempo, caida]. */
 export const caidas = (el, leer) => lienzo(el, (x, W, H) => {
@@ -137,7 +163,7 @@ export const caidas = (el, leer) => lienzo(el, (x, W, H) => {
 export const chispa = (a, w = 110, h = 30) => {
   if (a.length < 2) return '<svg class="chispa" aria-hidden="true"></svg>';
   const lo = Math.min(...a), hi = Math.max(...a);
-  return `<svg class="chispa" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${a.map((v, i) => (w * i / (a.length - 1)).toFixed(1) + ',' + (h - 2 - (h - 4) * (v - lo) / (hi - lo || 1)).toFixed(1)).join(' ')}"/></svg>`;
+  return `<svg class="chispa" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${a.map((v, i) => (w * i / (a.length - 1)).toFixed(1) + ',' + (h - 2 - (h - 4) * (v - lo) / (hi - lo || 1)).toFixed(1)).join(' ')}"/></svg>`;
 };
 /** Del freno (izquierda) al precio de ahora, con la marca de la entrada. */
 export const riel = p => {
