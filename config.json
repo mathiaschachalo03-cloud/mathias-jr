@@ -12,6 +12,17 @@
   },
   "despertador": {"clave_vence": null},
   "agentes": {"modelo": "gemini-3.5-flash-lite", "max_analisis_por_dia": 2, "horas_para_opinar": 24},
+  "principal": {
+    "modelo": "gemini-3.5-flash-lite", "modelos_noche": ["gemini-3.8-flash", "gemini-3.5-flash-lite"],
+    "comisiones": [0.0025, 0.009], "niveles": [[55, 0.05], [65, 0.15], [80, 0.30]], "veces_comision": 3, "riesgo_maximo": 0.02,
+    "freno_dia": 0.05, "freno_pct": [1, 8], "margen_maximo": 0.005,
+    "versiones": {
+      "cuidadosa": {"desde": 75, "maximo": 0.15},
+      "normal": {"desde": 65, "maximo": 0.30},
+      "atrevida": {"desde": 55, "maximo": 0.30},
+      "subebaja": {"desde": 65, "maximo": 0.30, "baja": true}
+    }
+  },
   "puerta": {"operaciones": 100, "caida_maxima": 0.20},
   "copia": {"dias_minimos": 60, "operaciones_minimas": 30}
 }

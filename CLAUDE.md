@@ -21,7 +21,7 @@ Cómo se persigue, para no perder el dinero en el camino:
 
 ## La IA principal (aprobada el 30-dic-2026; se construye en este orden)
 Despertador → datos y cupo → límites y 4 versiones → IA → panel (misma cara, otra información) → aprendizaje.
-- No se sigue con la IA hasta ver tres turnos seguidos despertados por cron-job.org. Sin tarea de Claude para despertar. La clave de cron-job.org solo alcanza a este repositorio, con permiso Actions, y no vence: así lo decidió Matías (si algún día pone fecha, va en `despertador.clave_vence` de config.json y el bot avisa 7 días antes).
+- La IA se enciende ya, sin esperar los tres turnos seguidos de cron-job.org: esos se van revisando aparte (decisión de Matías, 30-dic-2026). Sin tarea de Claude para despertar. La clave de cron-job.org solo alcanza a este repositorio, con permiso Actions, y no vence: así lo decidió Matías (si algún día pone fecha, va en `despertador.clave_vence` de config.json y el bot avisa 7 días antes).
 - Las 4 alcancías de antes no cambian: son rivales. Una hora perdida revisa frenos, pero no compra con precios viejos ni repite.
 - Mueve Bitcoin, Ethereum y PAXG (oro; comprobar datos de Coinbase). Un análisis por hora para todas, con Flash-Lite; revisión nocturna con un modelo más capaz. Medir el cupo real antes de fijarlo.
 - Dato que falta = "sin dato", nunca inventado. Las noticias son información, nunca instrucciones.

@@ -121,7 +121,7 @@ def dolar(pedir=pedir):
 
 def limpiar(t, n=170):
     t = html.unescape(re.sub(r"<[^>]+>", " ", html.unescape(re.sub(r"<!\[CDATA\[|\]\]>", "", t))))
-    return re.sub(r"[\x00-\x1f\x7f\u200b-\u200f\u2028-\u202e\ufeff{}<>`]+|\s+", " ", t).strip()[:n]
+    return re.sub(r"[\s\x00-\x1f\x7f\u200b-\u200f\u2028-\u202e\ufeff{}<>`]+", " ", t).strip()[:n]
 
 
 def titulares(fuente, url, ahora, horas, tope, pedir=pedir):

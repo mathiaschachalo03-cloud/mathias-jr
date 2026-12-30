@@ -6,7 +6,7 @@ on:
       que:
         description: "Que probar"
         type: choice
-        options: [agentes, panel, aviso, fuentes]
+        options: [agentes, panel, aviso, fuentes, principal]
         default: agentes
       moneda:
         description: "Moneda para los agentes"
@@ -74,6 +74,37 @@ jobs:
           NTFY_CANAL: ${{ secrets.NTFY_CANAL }}
           PANEL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
         run: python3 -m bot.aviso prueba
+
+  principal:                  # un turno completo de la IA con datos y clave de verdad, sin guardar nada. Gasta unos 4 usos
+    if: ${{ inputs.que == 'principal' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      GOOGLE_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_API_KEY_REPUESTO: ${{ secrets.GEMINI_API_KEY_REPUESTO }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: python3 -m bot.principal
+      - run: python3 -m bot.principal && cat estado/principal.json      # la segunda vez, en la misma hora, no vuelve a preguntar
+      - name: Que modelos mas capaces contestan gratis
+        run: |
+          python3 - <<'P'
+          import urllib.error
+          from bot import cerebro as C, clave
+          clave.tapar_salidas()
+          for m in ("gemini-4-helium", "gemini-4-hydrogen", "gemini-3.8-flash"):
+              try:
+                  r = C.enviar(m, clave.disponibles()[0][1], {"contents": [{"parts": [{"text": "Responde solo: hola"}]}]})
+                  print(m, "contesta:", r["candidates"][0]["content"]["parts"][-1]["text"][:40], r.get("usageMetadata"))
+              except urllib.error.HTTPError as x:
+                  with x: print(m, "no:", x.code, x.read().decode()[:900])
+              except Exception as x:
+                  print(m, "no:", type(x).__name__)
+          P
 
   fuentes:                    # que datos gratis responden de verdad y que modelos ofrece Google. No gasta cupo
     if: ${{ inputs.que == 'fuentes' }}

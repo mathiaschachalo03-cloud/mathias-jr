@@ -79,6 +79,25 @@ jobs:
         if: ${{ !cancelled() }}
         run: bash .github/guardar.sh
 
+  principal:                  # la IA principal: solo codigo propio, sin librerias. Va aparte: si falla, las otras alcancias ya estan guardadas
+    needs: turno
+    if: ${{ !cancelled() && needs.turno.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Mirar, pensar y decidir
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_REPUESTO: ${{ secrets.GEMINI_API_KEY_REPUESTO }}
+        run: python3 -m bot.principal
+      - name: Guardar
+        run: bash .github/guardar.sh
+
   agentes:                    # codigo de terceros: puede leer, NO puede escribir en el repositorio
     needs: turno
     if: ${{ !cancelled() && needs.turno.result == 'success' && needs.turno.outputs.hay_oportunidad == 'si' }}
@@ -110,7 +129,7 @@ jobs:
           retention-days: 3
 
   cierre:                     # solo codigo propio: revisa la entrega, la aplica y arma el panel
-    needs: [turno, agentes]
+    needs: [turno, principal, agentes]
     if: ${{ !cancelled() }}   # tambien si algo fallo: el panel tiene que avisarlo
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -161,7 +180,7 @@ jobs:
         uses: actions/deploy-pages@v5
 
   avisar:                     # solo codigo propio y sin permiso para escribir. Si ntfy falla, el turno ya quedo bien
-    needs: [turno, cierre, publicar]
+    needs: [turno, principal, cierre, publicar]
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -178,6 +197,7 @@ jobs:
           NTFY_CANAL: ${{ secrets.NTFY_CANAL }}
           ANTES: ${{ needs.turno.outputs.antes }}
           TURNO: ${{ needs.turno.result }}
+          PRINCIPAL: ${{ needs.principal.result }}
           CIERRE: ${{ needs.cierre.result }}
           PUBLICAR: ${{ needs.publicar.result }}
           PANEL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/

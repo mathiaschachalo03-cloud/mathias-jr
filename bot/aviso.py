@@ -6,7 +6,7 @@ from . import archivos as A
 
 NTFY = "https://ntfy.sh/"
 ALCANCIA = {"reglas": "Solo reglas", "ia": "Reglas + agentes", "rapida": "Rápida", "grandes": "Copia a los grandes"}
-MONEDA = {"BTC": "Bitcoin", "ETH": "Ethereum", "SOL": "Solana", "ADA": "Cardano", "DOGE": "Dogecoin", "LINK": "Chainlink", "LTC": "Litecoin", "AVAX": "Avalanche", "DOT": "Polkadot"}
+MONEDA = {"BTC": "Bitcoin", "ETH": "Ethereum", "PAXG": "Oro digital", "SOL": "Solana", "ADA": "Cardano", "DOGE": "Dogecoin", "LINK": "Chainlink", "LTC": "Litecoin", "AVAX": "Avalanche", "DOT": "Polkadot"}
 
 
 def num(x, d=2):
@@ -33,6 +33,35 @@ def movimientos(antes, hoy, costo):
                 pierde = (p["gasto"] - p["cantidad"] * p["freno"] * (1 - costo)) / p["total"]
                 sal.append(f"{ALCANCIA.get(k, k)} compró {nombre(m)} a {precio(p['entrada'])}.\n"
                            f"Con $100 en la alcancía: puso ${num(p['gasto'] / p['total'] * 100)}. Si sale mal, pierde cerca de ${num(pierde * 100)}.")
+    return sal
+
+
+VERSION = {"cuidadosa": "Cuidadosa", "normal": "Normal", "atrevida": "Atrevida", "subebaja": "Sube y baja"}
+MOTIVO = {"freno": "Saltó el freno.", "cambio": "La IA cambió de idea.", "meta": "Llegó a su meta.", "plazo": "Se cumplió el plazo."}
+juntos = lambda ks: " y ".join(", ".join(VERSION.get(k, k) for k in ks).rsplit(", ", 1))
+
+
+def de_principal(antes, hoy):
+    """Las cuatro versiones suelen hacer lo mismo a la vez: un solo aviso por moneda. El dinero es el de la primera nombrada."""
+    ventas, compras, vs = {}, {}, (antes or {}).get("versiones", {})
+    for k, v in (hoy or {}).get("versiones", {}).items():
+        a = vs.get(k) or {"posiciones": {}, "cerradas": []}
+        for o in v["cerradas"][len(a["cerradas"]):]:
+            ventas.setdefault((o["moneda"], o["lado"], o["motivo"], o["abre"]), []).append((k, o))
+        for m, p in v["posiciones"].items():
+            if m not in a["posiciones"] or a["posiciones"][m]["t"] != p["t"]:
+                compras.setdefault((m, p["lado"]), []).append((k, p))
+    sal, b = [], lambda c: c[min(c, key=float)]
+    for (m, lado, motivo, _), g in ventas.items():
+        o, r = g[0][1], b(g[0][1]["c"])
+        sal.append(f"IA principal {'vendió' if lado == 'sube' else 'cerró su apuesta a la baja en'} {nombre(m)} a {precio(o['salida'])} ({juntos([k for k, _ in g])}): {gano(r['resultado'])} {num(r['resultado'] * 100, 1)}%.\n"
+                   f"Con $100 en {VERSION[g[0][0]]}: {gano(r['aporte'])} ${num(r['aporte'] * 100)}. {MOTIVO[motivo]}")
+    for (m, lado), g in compras.items():
+        p, c = g[0][1], min(g[0][1]["c"], key=float)
+        q = p["c"][c]
+        pierde = q["gasto"] - q["cantidad"] * (p["freno"] if lado == "sube" else 2 * p["entrada"] - p["freno"]) + float(c) * q["cantidad"] * p["freno"]
+        sal.append(f"IA principal {'compró' if lado == 'sube' else 'apostó a que baja'} {nombre(m)} a {precio(p['entrada'])} ({juntos([k for k, _ in g])}).\n"
+                   f"Con $100 en {VERSION[g[0][0]]}: puso ${num(q['gasto'] / q['total'] * 100)}. Si sale mal, pierde cerca de ${num(pierde / q['total'] * 100)}.")
     return sal
 
 
@@ -72,6 +101,8 @@ def de_vencimiento(antes, hoy, fecha):
 def de_fallas(amb):
     if amb.get("TURNO", "success") != "success":
         return ["Falló un turno del bot.\nNo se compró ni vendió en ese turno. Lo intenta otra vez en el siguiente."]
+    if amb.get("PRINCIPAL", "success") != "success":
+        return ["Falló el turno de la IA principal.\nNo compró ni vendió. Las otras alcancías siguen bien. Lo intenta otra vez en el siguiente."]
     if amb.get("CIERRE", "success") != "success":
         return ["Falló el final de un turno del bot.\nPuede faltar una compra de Reglas + agentes o el panel nuevo. Lo intenta en el siguiente."]
     if amb.get("PUBLICAR", "success") != "success":
@@ -117,9 +148,11 @@ def main(amb, modo, mandar=enviar):
     else:
         avisos = de_fallas(amb)
         try:
-            viejo = json.loads(subprocess.run(["git", "show", amb["ANTES"] + ":estado/estado.json"], cwd=A.RAIZ, capture_output=True, check=True).stdout)
+            ver = lambda n, **k: subprocess.run(["git", "show", amb["ANTES"] + ":estado/" + n], cwd=A.RAIZ, capture_output=True, **k).stdout
+            viejo = json.loads(ver("estado.json", check=True))
             hoy, cfg = A.leer("estado.json"), A.config()
             avisos += movimientos(viejo, hoy, cfg["costo_por_lado"]) + de_claves(viejo, hoy) + de_vencimiento(viejo, hoy, cfg.get("despertador", {}).get("clave_vence"))
+            avisos += de_principal(json.loads(ver("principal.json") or "null"), A.leer("principal.json"))
         except (KeyError, ValueError, OSError, TypeError, subprocess.CalledProcessError) as x:
             print("No pude comparar con el turno anterior:", type(x).__name__, file=sys.stderr)
     bien = [mandar(t, c, click) for t in avisos]
