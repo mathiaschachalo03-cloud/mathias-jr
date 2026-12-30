@@ -7,68 +7,109 @@ on:
   workflow_dispatch:
     inputs:
       examen:
-        description: "Hacer el examen con el pasado"
+        description: "Repetir el examen con el pasado"
         type: boolean
         default: false
-permissions:
-  contents: write
+permissions: {}               # nadie puede nada; cada trabajo pide solo lo suyo
 concurrency:
   group: mathias-jr
   cancel-in-progress: false
 jobs:
-  turno:
+  turno:                      # solo codigo propio
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    outputs:
+      hay_oportunidad: ${{ steps.turno.outputs.hay_oportunidad }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
       - name: Pruebas del codigo
         run: python3 -m unittest discover -s pruebas
-      - name: Examen con el pasado
-        if: ${{ inputs.examen }}
-        run: python3 -m bot.pasado
       - name: Turno
         id: turno
         env:
           HAY_CLAVE: ${{ secrets.GEMINI_API_KEY != '' }}   # solo dice si existe
         run: python3 -m bot.turno
-      - name: Instalar agentes (sin darles la clave todavia)
-        id: instalar
-        if: ${{ steps.turno.outputs.hay_oportunidad == 'si' }}
+      - name: Examen con el pasado    # una vez al mes, si cambian las reglas o si lo pides
         continue-on-error: true
-        timeout-minutes: 10
-        run: |
-          python3 -m venv /tmp/v
-          /tmp/v/bin/pip install -q "tradingagents @ git+https://github.com/TauricResearch/TradingAgents@c4544913a14ed3df5f1ed7b9e8483270ce20682a"
-      - name: Agentes (solo si hay una oportunidad)
-        if: ${{ steps.instalar.outcome == 'success' }}
-        continue-on-error: true
-        timeout-minutes: 25
-        env:
-          GOOGLE_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: |
-          if [ -z "$GOOGLE_API_KEY" ]; then echo "Falta la clave de Gemini: siguen solo las reglas"; exit 0; fi
-          /tmp/v/bin/python -m bot.agentes
+        run: python3 -m bot.pasado ${{ !inputs.examen && '--si-toca' || '' }}
       - name: Anotar si algo fallo
         if: ${{ failure() }}
         run: python3 -m bot.salud "El turno no termino. Mira la pestana Actions."
       - name: Guardar
         if: ${{ !cancelled() }}
+        run: bash .github/guardar.sh
+
+  agentes:                    # codigo de terceros: puede leer, NO puede escribir en el repositorio
+    needs: turno
+    if: ${{ needs.turno.outputs.hay_oportunidad == 'si' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    continue-on-error: true   # si la IA falla no se compra, y el resto del turno sigue
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
+          persist-credentials: false      # tampoco deja a mano el permiso de lectura
+      - name: Instalar agentes (sin darles la clave todavia)
+        timeout-minutes: 10
         run: |
-          git config user.name "Mathias Jr"
-          git config user.email "actions@users.noreply.github.com"
-          git add -A estado '*.md'
-          git diff --cached --quiet || (git commit -qm "Turno" && git pull -q --rebase && git push -q)
-      - name: Armar el panel          # tambien si el turno fallo: el panel tiene que avisarlo
+          python3 -m venv /tmp/v
+          /tmp/v/bin/pip install -q "tradingagents @ git+https://github.com/TauricResearch/TradingAgents@c4544913a14ed3df5f1ed7b9e8483270ce20682a"
+      - name: Opinar
+        timeout-minutes: 25
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: /tmp/v/bin/python -m bot.agentes opinar
+      - uses: actions/upload-artifact@v7
+        with:
+          name: entrega-agentes
+          path: entrega
+          retention-days: 3
+
+  cierre:                     # solo codigo propio: revisa la entrega, la aplica y arma el panel
+    needs: [turno, agentes]
+    if: ${{ !cancelled() }}   # tambien si algo fallo: el panel tiene que avisarlo
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    outputs:
+      panel: ${{ steps.subir.outcome }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/download-artifact@v8
+        if: ${{ needs.agentes.result == 'success' }}
+        continue-on-error: true
+        with:
+          name: entrega-agentes
+          path: entrega
+      - name: Aplicar opiniones
+        if: ${{ needs.turno.outputs.hay_oportunidad == 'si' }}
+        run: python3 -m bot.agentes aplicar
+      - name: Guardar
+        if: ${{ !cancelled() }}
+        run: bash .github/guardar.sh
+      - name: Armar el panel
         if: ${{ !cancelled() }}
         run: python3 -m bot.sitio
       - name: Subir el panel
+        id: subir
         if: ${{ !cancelled() }}
         uses: actions/upload-pages-artifact@v5
         with:
           path: _sitio
+
   publicar:
-    needs: turno
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    needs: cierre
+    if: ${{ !cancelled() && needs.cierre.outputs.panel == 'success' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

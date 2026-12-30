@@ -1,51 +1,103 @@
 """El comite: TradingAgents v0.7.1. Analistas -> debate -> riesgo -> jefe.
 Solo puede aprobar o frenar una compra que las reglas ya encontraron.
 Si la IA no responde o se acaba el cupo gratis, NO se compra: nunca improvisa."""
-import datetime, sys, time
+import datetime, json, shutil, sys, time
 from . import archivos as A, cartera as K, datos
 
 COMPRA = ("Buy", "Overweight")
+VOTOS = COMPRA + ("Hold", "Underweight", "Sell")
+ENTREGA = A.RAIZ / "entrega"      # lo unico que sale del trabajo de los agentes
 
 
 def preguntar(moneda, cfg):
     from tradingagents.default_config import DEFAULT_CONFIG
     from tradingagents.graph.trading_graph import TradingAgentsGraph
     c = dict(DEFAULT_CONFIG)
-    carpeta = A.RAIZ / "estado"
     c.update(llm_provider="google", deep_think_llm=cfg["agentes"]["modelo"], quick_think_llm=cfg["agentes"]["modelo"],
              temperature=0, output_language="Spanish", llm_max_retries=6, max_tool_rounds=4, benchmark_ticker="BTC-USD",
-             memory_log_path=str(carpeta / "memoria_agentes.md"), results_dir="/tmp/mjr/informes", data_cache_dir="/tmp/mjr/cache")
+             memory_log_path=str(ENTREGA / "memoria_agentes.md"), results_dir="/tmp/mjr/informes", data_cache_dir="/tmp/mjr/cache")
     g = TradingAgentsGraph(selected_analysts=("market", "social", "news"), config=c)
     final, voto = g.propagate(moneda, datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d"), asset_type="crypto")
     return voto, str(final.get("final_trade_decision", ""))[:1500]
 
 
-def correr(preguntar=preguntar, precio=datos.precio, ahora=None):
+def opinar(preguntar=preguntar, ahora=None):
+    """Corre junto a TradingAgents, en un trabajo SIN permiso para escribir en el repositorio.
+    Solo mira la memoria y devuelve opiniones; no compra ni guarda."""
     cfg, e = A.config(), A.leer("estado.json")
     ahora = int(ahora or time.time())
-    hoy = [o for o in e["opiniones"] if ahora - o["t"] < 86400]
-    cupo = cfg["agentes"]["max_analisis_por_dia"] - len(hoy)
-    for p in list(e["pendientes"])[:max(cupo, 0)]:
+    cupo = cfg["agentes"]["max_analisis_por_dia"] - sum(ahora - o["t"] < 86400 for o in e["opiniones"])
+    votos = []
+    for p in e["pendientes"][:max(cupo, 0)]:
         try:
             voto, razon = preguntar(p["moneda"], cfg)
-            valor = precio(p["moneda"]) if voto in COMPRA else None
-        except Exception as x:   # cupo, red, servicio o precio caido: queda pendiente hasta que caduque
-            print("Sin respuesta de la IA o sin precio para", p["moneda"], type(x).__name__, file=sys.stderr)
-            e["fallas_ia"] = e.get("fallas_ia", 0) + 1
-            e["falla_ia_t"] = ahora
-            break
-        ok = voto in COMPRA
+        except Exception as x:   # cupo, red o servicio caido: queda pendiente hasta que caduque
+            print("Sin respuesta de la IA para", p["moneda"], type(x).__name__, file=sys.stderr)
+            return {"votos": votos, "falla": True}
+        votos.append({"moneda": p["moneda"], "voto": voto, "razon": razon})
+    return {"votos": votos, "falla": False}
+
+
+def revisar(r):
+    """Lo que llega del otro trabajo es texto de fuera: solo pasa lo que tiene la forma esperada."""
+    bien = isinstance(r, dict) and isinstance(r.get("votos"), list)
+    votos = [{k: v[k] for k in ("moneda", "voto", "razon")} for v in (r["votos"][:20] if bien else [])
+             if isinstance(v, dict) and all(isinstance(v.get(k), str) for k in ("moneda", "voto", "razon")) and v["voto"] in VOTOS]
+    return {"votos": votos, "falla": not bien or r.get("falla") is not False or len(votos) < len(r["votos"])}
+
+
+def aplicar(r, precio=datos.precio, ahora=None):
+    """Aqui no hay codigo de terceros. Vuelve a exigir cupo, oportunidad pendiente y precio propio."""
+    cfg, e, r = A.config(), A.leer("estado.json"), revisar(r)
+    ahora, falla = int(ahora or time.time()), r["falla"]
+    cupo = cfg["agentes"]["max_analisis_por_dia"] - sum(ahora - o["t"] < 86400 for o in e["opiniones"])
+    for v in r["votos"][:max(cupo, 0)]:
+        p = next((x for x in e["pendientes"] if x["moneda"] == v["moneda"]), None)
+        if p is None:            # solo puede opinar de lo que las reglas ya encontraron
+            continue
+        ok = v["voto"] in COMPRA
         if ok:
+            try:
+                valor = precio(p["moneda"])
+            except Exception as x:
+                print("Sin precio para", p["moneda"], type(x).__name__, file=sys.stderr)
+                falla = True
+                break
             ok = K.comprar(e["carteras"]["ia"], p["moneda"], valor, p["freno"], e["ultimo"], cfg, e["reglas"],
-                           "reglas + agentes: " + voto)
-        e["opiniones"].append({"t": ahora, "moneda": p["moneda"], "voto": voto, "compro": ok, "razon": razon,
+                           "reglas + agentes: " + v["voto"])
+        e["opiniones"].append({"t": ahora, "moneda": p["moneda"], "voto": v["voto"], "compro": ok, "razon": v["razon"][:1500],
                                "modelo": cfg["agentes"]["modelo"]})
         e["pendientes"].remove(p)
-        A.guardar("estado.json", e)
+    if falla:
+        e["fallas_ia"], e["falla_ia_t"] = e.get("fallas_ia", 0) + 1, ahora
     A.guardar("estado.json", e)
 
 
+def correr(preguntar=preguntar, precio=datos.precio, ahora=None):
+    aplicar(opinar(preguntar, ahora), precio, ahora)
+
+
+def recibir(carpeta):
+    """Lee la entrega del trabajo de los agentes. Si falta o viene rota, cuenta como falla: no se compra."""
+    f, m = carpeta / "opiniones.json", carpeta / "memoria_agentes.md"
+    normal = lambda x: x.is_file() and not x.is_symlink() and x.stat().st_size < 2_000_000
+    try:
+        r = json.loads(f.read_text("utf-8")) if normal(f) else None
+    except ValueError:
+        r = None
+    if normal(m):                # la memoria de los agentes es solo texto que ellos mismos releen
+        (A.RAIZ / "estado" / "memoria_agentes.md").write_text(m.read_text("utf-8", "replace"), "utf-8")
+    return r
+
+
 if __name__ == "__main__":
-    correr()
-    from . import panel
-    panel.escribir()
+    if sys.argv[1] == "opinar":
+        ENTREGA.mkdir(exist_ok=True)
+        antes = A.RAIZ / "estado" / "memoria_agentes.md"
+        if antes.exists():
+            shutil.copy(antes, ENTREGA)
+        (ENTREGA / "opiniones.json").write_text(json.dumps(opinar(), ensure_ascii=False), "utf-8")
+    else:
+        from . import panel
+        aplicar(recibir(ENTREGA))
+        panel.escribir()

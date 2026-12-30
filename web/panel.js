@@ -5,7 +5,7 @@ import { SERIE, principal, velas, caidas, chispa, riel } from './graficas.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const { esc, num, pc, precio, cls, nombre, corto, dia, hora, rato } = K, ahora = () => Date.now() / 1000;
-let cfg = null, e = null, s = null, mer = null, falla = '';      // config, estado, salud y mercado
+let cfg = null, e = null, s = null, mer = null, ex = null, falla = '';      // config, estado, salud, mercado y examen
 let k = 'reglas', elegida = 'BTC-USD', todas = false, S = null;  // lo que elegiste ver
 const vivos = {}; let tVivo = 0;
 
@@ -18,9 +18,9 @@ async function leer(n) {                       // null = el archivo todavia no e
 }
 async function traer() {
   try {
-    const x = await Promise.all(['config.json', 'estado/estado.json', 'estado/salud.json', 'estado/mercado.json'].map(leer));
-    const nuevo = JSON.stringify([x[1]?.revisado, x[2]?.t, x[1]?.opiniones?.length]) !== JSON.stringify([e?.revisado, s?.t, e?.opiniones?.length]) || !cfg || falla;
-    [cfg, e, s, mer] = x; falla = '';
+    const x = await Promise.all(['config.json', 'estado/estado.json', 'estado/salud.json', 'estado/mercado.json', 'estado/examen.json'].map(leer));
+    const nuevo = JSON.stringify([x[1]?.revisado, x[2]?.t, x[1]?.opiniones?.length, x[4]?.t]) !== JSON.stringify([e?.revisado, s?.t, e?.opiniones?.length, ex?.t]) || !cfg || falla;
+    [cfg, e, s, mer, ex] = x; falla = '';
     if (e && e.revisado > tVivo) { for (const m in vivos) delete vivos[m]; tVivo = 0; }    // lo guardado es mas nuevo
     return nuevo;
   } catch (err) { console.warn('No pude leer los datos:', err.message); const antes = falla; falla = 'No pude leer los datos del bot. Revisa tu conexión; reintento solo.'; return !antes; }
@@ -85,6 +85,7 @@ function fijo() {
   di('#ul-n', cer.length ? 'La más nueva primero' : '');
   pon('#ul', cer.slice(0, n).map(o => `<article class="p"><span>${esc(nombre(o.m))}</span><b class="${cls(o.r)}">${pc(o.r)}</b><small>${esc(K.porque(o.motivo))}<br>${dia(o.a)} a ${dia(o.z)}</small></article>`).join('') || '<p class="vacio ancha">Todavía no ha cerrado ninguna operación.</p>');
   const mas = $('#ul-mas'); mas.hidden = cer.length <= 6; di('#ul-mas', todas ? 'Ver menos' : `Ver más (${cer.length} en total)`);
+  pintaExamen();
   // los agentes: su texto entra siempre como texto, nunca como codigo
   const op = e.opiniones.slice(-3).reverse(), pen = e.pendientes.map(p => nombre(p.moneda)), notas = [];
   if (!e.hay_clave) notas.push('Falta la clave de Gemini: los agentes no opinan y siguen solo las reglas.');
@@ -110,6 +111,16 @@ function fijo() {
   di('#pie', `Última revisión: ${dia(e.revisado)}, ${hora(e.revisado)} (hora de Ecuador). Precios públicos de Coinbase. Es una práctica con dinero de mentira, no un consejo de inversión.`);
   $$('[data-k]').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k));
   vivo();
+}
+
+/* ---- el examen con el pasado, salga como salga ---- */
+function pintaExamen() {
+  const tope = cfg.puerta.caida_maxima, f = ex?.filas || [];
+  if (!f.length) { pon('#examen', '<h2>Examen con el pasado</h2><p class="vacio">Todavía no se ha hecho. Aparece después del primer turno.</p>'); return; }
+  const peor = Math.max(...f.map(x => x.caida)), mal = peor > tope, pierde = f.filter(x => x.bot < 0).map(x => x.anios);
+  pon('#examen', `<div class="nota-ex"><h2>Examen con el pasado</h2><div class="d ${mal ? 'baja' : ''}">${num(peor * 100)}%</div><p>Peor caída. ${mal ? `<b class="baja">No pasa el tope de ${num(tope * 100, 0)}%.</b>` : `Pasa el tope de ${num(tope * 100, 0)}%.`}</p>
+    <p class="nota">${pierde.length ? `Habría perdido dinero empezando hace ${pierde.join(' y ').replace(/^1$/, '1 año').replace(/(\d)$/, '$1 años')}. ` : ''}Son las reglas de hoy sobre precios reales, con comisiones y sin agentes. Hecho el ${dia(ex.t)}. No promete nada del futuro.</p></div>
+    <table><thead><tr><th scope="col">Empezando<br>hace</th><th scope="col">Bot</th><th scope="col">Peor<br>caída</th><th scope="col">Compras<br>cerradas</th><th scope="col">Bitcoin<br>sin tocar</th></tr></thead><tbody>${f.map(x => `<tr><th scope="row">${x.anios} ${x.anios === 1 ? 'año' : 'años'}</th><td class="${cls(x.bot)}">${pc(x.bot)}</td><td class="${x.caida > tope ? 'baja' : ''}">${num(x.caida * 100)}%</td><td>${x.operaciones}</td><td class="ten">${pc(x.btc)}</td></tr>`).join('')}</tbody></table>`);
 }
 
 /* ---- metricas ---- */

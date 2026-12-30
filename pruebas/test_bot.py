@@ -1,6 +1,6 @@
-import json, math, os, pathlib, random, shutil, sys, tempfile, unittest
+import json, math, os, pathlib, re, random, shutil, sys, tempfile, unittest
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
-from bot import agentes, aprendizaje, archivos as A, cartera as K, datos, mercado, motor, panel, salud, sitio, turno
+from bot import agentes, aprendizaje, archivos as A, cartera as K, datos, mercado, motor, panel, pasado, salud, sitio, turno
 from bot.estrategia import senales, velas_necesarias
 
 SEG, CFG = datos.SEG, json.loads((pathlib.Path(__file__).resolve().parent.parent / "config.json").read_text())
@@ -180,8 +180,36 @@ class Revision(Base):
         K.comprar(e["carteras"]["reglas"], "DOT-USD", 1e6, 1, e["ultimo"], CFG, e["reglas"], "m"); A.guardar("estado.json", e)
         e = turno.turno(faltan, FIN - 399 * SEG + 60); self.assertNotIn("DOT-USD", e["carteras"]["reglas"]["posiciones"])
 
+    def test_la_entrega_de_los_agentes_no_es_de_fiar(self):
+        e = self.correr([]); e["pendientes"] = [{"moneda": "BTC-USD", "t": e["ultimo"], "freno": 5, "precio": 100}]; A.guardar("estado.json", e)
+        v = lambda **k: dict({"moneda": "BTC-USD", "voto": "Buy", "razon": "x"}, **k)
+        for malo in (None, [], {"votos": 3}, {"votos": [3], "falla": False}, {"votos": [v(voto="Comprar todo")], "falla": False}, {"votos": [v(razon=5)], "falla": False}, {"votos": [v(moneda="INVENTADA-USD")], "falla": False}):
+            agentes.aplicar(malo, lambda m: 100., FIN); e = A.leer("estado.json")
+            self.assertEqual((len(e["pendientes"]), e["opiniones"], e["carteras"]["ia"]["posiciones"]), (1, [], {}), malo)
+        agentes.aplicar({"votos": [v(razon="r" * 9999, precio=1), v(), v()], "falla": False}, lambda m: 100., FIN); e = A.leer("estado.json")
+        self.assertEqual((len(e["opiniones"]), len(e["opiniones"][0]["razon"]), e["carteras"]["ia"]["posiciones"]["BTC-USD"]["entrada"]), (1, 1500, 100.))
+
+    def test_opinar_no_escribe_la_memoria(self):
+        e = self.correr([]); e["pendientes"] = [{"moneda": "BTC-USD", "t": e["ultimo"], "freno": 5, "precio": 100}]; A.guardar("estado.json", e)
+        f = self.d / "estado" / "estado.json"; antes = f.read_bytes()
+        self.assertEqual(agentes.opinar(lambda *a: ("Buy", "x"), FIN)["votos"][0]["voto"], "Buy"); self.assertEqual(f.read_bytes(), antes)
+
+    def test_codigo_de_terceros_no_puede_escribir_en_el_repositorio(self):
+        y = (pathlib.Path(__file__).resolve().parent.parent / ".github" / "workflows" / "mathias-jr.yml").read_text("utf-8")
+        self.assertRegex(y, r"(?m)^permissions: \{\}")
+        p = re.split(r"(?m)^  (\w+):", y[y.index("\njobs:"):])[1:]; trabajos = dict(zip(p[::2], p[1::2]))
+        ajeno = [n for n, t in trabajos.items() if "pip install" in t or "agentes opinar" in t or "secrets.GEMINI_API_KEY }}" in t]
+        self.assertEqual(ajeno, ["agentes"]); t = trabajos["agentes"]
+        self.assertIn("contents: read", t); self.assertNotIn(": write", t); self.assertIn("persist-credentials: false", t); self.assertNotIn("guardar.sh", t)
+
+    def test_examen_se_guarda_aunque_salga_mal_y_se_repite_si_cambian_las_reglas(self):
+        self.assertTrue(pasado.toca(CFG, FIN)); x = pasado.examen(CFG, TODO, FIN); x["filas"][0]["caida"] = .333; pasado.escribir(x, CFG)
+        self.assertIn("NO pasa", (self.d / "PASADO.md").read_text("utf-8")); self.assertEqual(len(A.leer("examen.json")["filas"]), 5)
+        self.assertFalse(pasado.toca(CFG, FIN + 86400)); self.assertTrue(pasado.toca(CFG, FIN + 31 * 86400))
+        self.assertTrue(pasado.toca(dict(CFG, reglas=dict(CFG["reglas"], riesgo=.005)), FIN))
+
     def test_el_turno_deja_precios_para_el_panel(self):
-        self.correr([1])
+        e = self.correr([1]); mercado.traer(CFG, e, traer, e["revisado"])
         z = A.leer("mercado.json"); self.assertEqual(set(z["monedas"]), set(CFG["monedas"]))
         for m, x in z["monedas"].items():
             v = [y for y in TODO[m] if y[0] < z["t"] // SEG * SEG]
@@ -191,7 +219,7 @@ class Revision(Base):
     def test_sitio_lleva_solo_lo_necesario(self):
         web = pathlib.Path(__file__).resolve().parent.parent / "web"
         d = sitio.armar(web); self.assertFalse((d / "estado" / "estado.json").exists())      # sin datos no se cae
-        self.correr([1]); (self.d / "estado" / "memoria_agentes.md").write_text("x"); d = sitio.armar(web)
+        e = self.correr([1]); mercado.traer(CFG, e, traer, e["revisado"]); (self.d / "estado" / "memoria_agentes.md").write_text("x"); d = sitio.armar(web)
         self.assertEqual(sorted(x.name for x in (d / "estado").iterdir()), ["estado.json", "mercado.json"])
         self.assertTrue((d / "index.html").exists() and (d / "config.json").exists())
 

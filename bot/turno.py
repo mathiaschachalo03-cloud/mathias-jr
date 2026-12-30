@@ -1,6 +1,6 @@
 """Un turno: trae precios, procesa lo pendiente, aprende una vez por semana, guarda."""
 import os, sys, time
-from . import aprendizaje, archivos as A, cartera as K, datos, mercado, motor, panel, salud
+from . import aprendizaje, archivos as A, cartera as K, datos, motor, panel, salud
 from .estrategia import velas_necesarias
 
 D = datos.POR_DIA
@@ -71,7 +71,6 @@ def turno(traer=datos.traer, ahora=None):
     abiertas = e["carteras"]["ia"]["posiciones"]
     e["pendientes"] = [p for p in e["pendientes"] if ahora - p["t"] - datos.SEG < limite and p["moneda"] not in abiertas]
     e["revisado"] = ahora
-    mercado.escribir({m: v[m] for m in v if m in cfg["monedas"] or m in abiertas or m in e["carteras"]["reglas"]["posiciones"]}, e["reglas"], D, ahora)
     aprender(e, cfg, traer, ahora)
     A.guardar("estado.json", e)
     return e
@@ -119,6 +118,6 @@ if __name__ == "__main__":
     salud.anotar(True)
     if os.environ.get("GITHUB_OUTPUT"):
         hoy = sum(time.time() - o["t"] < 86400 for o in e["opiniones"])
-        hay = bool(e["pendientes"]) and hoy < A.config()["agentes"]["max_analisis_por_dia"]
+        hay = e["hay_clave"] and bool(e["pendientes"]) and hoy < A.config()["agentes"]["max_analisis_por_dia"]
         with open(os.environ["GITHUB_OUTPUT"], "a") as f:
             f.write(f"hay_oportunidad={'si' if hay else 'no'}\n")

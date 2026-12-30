@@ -12,12 +12,25 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: python3 -m unittest discover -s pruebas
-  examen:
+  agentes:   # los instala de verdad y opina con una clave falsa: tiene que fallar sin comprar
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - run: python3 -m bot.pasado
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m venv /tmp/v
+          /tmp/v/bin/pip install -q "tradingagents @ git+https://github.com/TauricResearch/TradingAgents@c4544913a14ed3df5f1ed7b9e8483270ce20682a"
+          python3 -m bot.turno
+          python3 - <<'P'
+          from bot import archivos as A
+          e = A.leer("estado.json"); e["pendientes"] = [{"moneda": "BTC-USD", "t": e["ultimo"], "freno": 1000, "precio": 1}]; A.guardar("estado.json", e)
+          P
+          GOOGLE_API_KEY=clave-falsa timeout 300 /tmp/v/bin/python -m bot.agentes opinar
+          cat entrega/opiniones.json
+          python3 -m bot.agentes aplicar
+          python3 -c "from bot import archivos as A; e = A.leer('estado.json'); assert e['fallas_ia'] == 1 and not e['opiniones'] and not e['carteras']['ia']['posiciones']; print('Sin IA no compro')"
   turno-y-panel:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -26,6 +39,7 @@ jobs:
       - run: python3 -m bot.turno
       - run: python3 -m bot.turno
       - run: cat PANEL.md && head -c 3000 estado/estado.json && cat estado/salud.json
+      - run: python3 -m bot.pasado --si-toca
       - run: python3 -m bot.sitio && ls -laR _sitio
       - name: Abrir el panel en Chrome con precios en vivo
         env:
@@ -39,16 +53,3 @@ jobs:
           name: fotos-del-panel
           path: /tmp/fotos
           retention-days: 7
-  precios-de-muestra:   # TEMPORAL: precios publicos de 6 anos para estudiar la caida; se imprimen, no se guardan
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - run: |
-          python3 - <<'P'
-          import base64, json, lzma
-          from bot import archivos as A, datos
-          v = datos.traer(A.config()["monedas"], 6 * 365 * 4)
-          b = base64.b64encode(lzma.compress(json.dumps(v, separators=(",", ":")).encode())).decode()
-          for i in range(0, len(b), 8000): print("DATO:" + b[i:i + 8000])
-          P

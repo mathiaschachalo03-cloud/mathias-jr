@@ -1,6 +1,7 @@
 """Precios recientes para el panel. Solo mira: no compra, no vende y no cambia la memoria.
-estado/mercado.json se publica con el panel pero no se guarda en el repositorio (cambia entero en cada turno)."""
-from . import archivos as A
+estado/mercado.json se publica con el panel pero no se guarda en el repositorio (cambia entero cada vez)."""
+import time
+from . import archivos as A, datos
 
 
 def resumir(velas, reglas, por_dia, cuantas=180):
@@ -13,5 +14,8 @@ def resumir(velas, reglas, por_dia, cuantas=180):
     return sal
 
 
-def escribir(velas, reglas, por_dia, ahora):
-    A.guardar("mercado.json", {"t": ahora, "monedas": resumir(velas, reglas, por_dia)})
+def traer(cfg, e, traer=datos.traer, ahora=None):
+    ahora, r = int(ahora or time.time()), e["reglas"]
+    ms = dict.fromkeys(cfg["monedas"] + ["BTC-USD"] + [m for c in e["carteras"].values() for m in c["posiciones"]])
+    n = int(max(r["entrada_dias"], r["tendencia_dias"]) * datos.POR_DIA) + 60
+    A.guardar("mercado.json", {"t": ahora, "monedas": resumir(traer(list(ms), n, ahora=ahora), r, datos.POR_DIA)})

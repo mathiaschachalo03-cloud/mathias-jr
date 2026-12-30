@@ -7,7 +7,8 @@ Bot que practica con **dinero de mentira**. No tiene codigo para mover dinero re
 - **Que hace:** cada 3 horas revisa 10 monedas. Las reglas buscan la oportunidad y los agentes la aprueban o la frenan.
 - **Que ajustar:** `config.json`.
 - **Clave de Gemini:** va en Settings > Secrets and variables > Actions, con el nombre `GEMINI_API_KEY`. Nunca en un archivo.
-- **Examen con el pasado:** Actions > Mathias Jr > Run workflow > marcar la casilla. Queda en `PASADO.md`.
+- **Examen con el pasado:** se repite solo una vez al mes y cuando cambian las reglas. Sale en el panel y en `PASADO.md`, aunque salga mal. Para pedirlo: Actions > Mathias Jr > Run workflow > marcar la casilla.
+- **Seguridad:** TradingAgents es codigo de terceros. Corre en un trabajo aparte que puede leer pero no escribir en el repositorio; el bot revisa sus votos antes de usarlos.
 - **Apagarlo:** Actions > Mathias Jr > Disable workflow.
 
 Los agentes son de [TradingAgents](https://github.com/TauricResearch/TradingAgents) v0.7.1 (licencia Apache-2.0).

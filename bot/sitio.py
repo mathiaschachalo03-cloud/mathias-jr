@@ -1,8 +1,8 @@
 """Arma la carpeta _sitio que se publica en GitHub Pages: la pagina de web/ mas los datos de estado/."""
 import shutil, sys
-from . import archivos as A
+from . import archivos as A, datos, mercado
 
-DATOS = ("estado.json", "mercado.json", "salud.json")
+DATOS = ("estado.json", "mercado.json", "salud.json", "examen.json")
 
 
 def armar(web=None, destino=None):
@@ -18,4 +18,9 @@ def armar(web=None, destino=None):
 
 
 if __name__ == "__main__":
+    if A.leer("estado.json"):
+        try:
+            mercado.traer(A.config(), A.leer("estado.json"))
+        except datos.FALLAS as x:      # el panel sale igual, sin la parte de mercados
+            print("Sin precios para el panel:", type(x).__name__, x, file=sys.stderr)
     print(armar(), file=sys.stderr)
