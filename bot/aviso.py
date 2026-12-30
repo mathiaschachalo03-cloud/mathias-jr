@@ -79,6 +79,7 @@ def enviar(texto, destino, click=None, abrir=urllib.request.urlopen, dormir=time
                 return True
         except urllib.error.HTTPError as x:
             que = f"respondio {x.code}"
+            x.close()                     # sin cerrarla, Python 3.14 imprime el texto de la respuesta
             if x.code not in (429, 500, 502, 503, 504):
                 espera = None
         except (OSError, ValueError, http.client.HTTPException) as x:

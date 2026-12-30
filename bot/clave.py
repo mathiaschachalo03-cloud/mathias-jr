@@ -72,7 +72,8 @@ def mirar(clave, abrir=urllib.request.urlopen):
         with abrir(urllib.request.Request(URL, headers={"x-goog-api-key": clave}), timeout=20):
             return "bien"
     except urllib.error.HTTPError as e:
-        return "mala" if cancelada(e.code, e.read().decode("utf-8", "replace")) else "duda"
+        with e:
+            return "mala" if cancelada(e.code, e.read().decode("utf-8", "replace")) else "duda"
     except (OSError, ValueError, http.client.HTTPException):
         return "duda"                     # sin internet no se sabe: no se acusa a la clave
 
