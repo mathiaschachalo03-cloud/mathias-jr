@@ -2,7 +2,7 @@
  "version": 1,
  "inicio": 1798610400,
  "ultimo": 1798610400,
- "revisado": 1798639626,
+ "revisado": 1798643334,
  "reglas": {
   "entrada_dias": 20,
   "salida_dias": 10,
@@ -55,5 +55,5 @@
  "probadas": [],
  "historia": [],
  "semana": 2973,
- "hay_clave": false
+ "hay_clave": true
 }
