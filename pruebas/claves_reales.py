@@ -1,6 +1,6 @@
 """Prueba la clave de repuesto con TradingAgents de verdad y un Google simulado, con claves falsas.
 Uso: python pruebas/claves_reales.py cancelada|cupo|ocupado|dos_canceladas|todas"""
-import collections, json, os, pathlib, subprocess, sys
+import collections, difflib, json, os, pathlib, subprocess, sys
 RAIZ = pathlib.Path(__file__).resolve().parent.parent; sys.path.insert(0, str(RAIZ))
 CASOS = ("cancelada", "cupo", "ocupado", "dos_canceladas")
 P, R = "falsa-principal-0123456789", "falsa-repuesto-0123456789"
@@ -56,7 +56,12 @@ def caso(n):
     print(n, "| pedidos con la principal:", pedidos[P], "| con el repuesto:", pedidos[R], "|", r if isinstance(r, str) else (r[1], r[2]))
     if n == "cancelada":
         assert r[1] in agentes.VOTOS and r[2] == {"uso": "repuesto", "motivo": "cancelada"} and pedidos[P] and pedidos[R] > 5, (r, pedidos)
-        assert A.config()["agentes"]["modelo"] in primero[R][0] and primero[P] == primero[R]      # mismo modelo, instrucciones y ajustes
+        (u1, a), (u2, b) = primero[P], primero[R]; assert u1 == u2 and A.config()["agentes"]["modelo"] in u2      # mismo modelo
+        for x in ("generationConfig", "tools", "toolConfig", "safetySettings"): assert a.get(x) == b.get(x), x      # mismos ajustes
+        # mismas instrucciones: solo pueden cambiar los precios y noticias en vivo, que se vuelven a leer
+        t1, t2 = (json.dumps([q.get("systemInstruction"), q["contents"]], ensure_ascii=False).split() for q in (a, b)); m = difflib.SequenceMatcher(None, t1, t2, False)
+        print("instrucciones iguales en", f"{m.ratio():.1%};", "cambia:", [(" ".join(t1[i:j])[:90], " ".join(t2[k:l])[:90]) for o, i, j, k, l in m.get_opcodes() if o != "equal"][:4])
+        assert m.ratio() > .9
     else: assert isinstance(r, str)
     if n in ("cupo", "ocupado"): assert pedidos[P] and not pedidos[R], pedidos      # no cambio de clave
     if n == "dos_canceladas": assert pedidos[P] and pedidos[R]
@@ -68,5 +73,5 @@ if __name__ == "__main__":
     mal = 0
     for c, p in ps:
         t = p.communicate(timeout=600)[0]; fuga = P in t or R in t; mal += bool(p.returncode or fuga)
-        print("\n".join(t.strip().splitlines()[-4:]) if not p.returncode else t[-3000:], "\n  ->", "BIEN" if not p.returncode and not fuga else "MAL", "(se vio una clave)" if fuga else "")
+        print("\n".join(t.strip().splitlines()[-5:]) if not p.returncode else t[-3000:], "\n  ->", "BIEN" if not p.returncode and not fuga else "MAL", "(se vio una clave)" if fuga else "")
     sys.exit(bool(mal))
