@@ -1,12 +1,18 @@
 name: Mathias Jr
+run-name: Mathias Jr${{ inputs.origen && format(' ({0})', inputs.origen) || '' }}
 on:
   schedule:
     - cron: "23 */3 * * *"   # cada 3 horas
     - cron: "53 */3 * * *"   # respaldo: GitHub a veces se salta un horario. No repite compras: solo procesa lo que falte
   push:
     branches: [main]          # al unir cambios corre de una vez y publica el panel nuevo
-  workflow_dispatch:
+  workflow_dispatch:           # cron-job.org lo llama cada hora
     inputs:
+      origen:
+        description: "Quien lo desperto"
+        type: choice
+        options: [a mano, cron-job.org]
+        default: a mano
       examen:
         description: "Repetir el examen con el pasado"
         type: boolean

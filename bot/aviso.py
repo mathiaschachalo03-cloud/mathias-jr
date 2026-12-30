@@ -1,7 +1,7 @@
-"""Avisos al celular por ntfy: compras, ventas, turnos que fallan y claves que hay que cambiar. Si no paso nada, no avisa.
+"""Avisos al celular por ntfy: compras, ventas, turnos que fallan y claves por cambiar o por vencer. Si no paso nada, no avisa.
 Corre al final y aparte, sin permiso para escribir: si ntfy falla, el turno ya esta hecho y guardado.
 El nombre del canal es secreto: viaja dentro del mensaje cifrado, nunca en una direccion, y aqui no se imprime."""
-import http.client, json, os, re, subprocess, sys, time, urllib.error, urllib.request
+import datetime, http.client, json, os, re, subprocess, sys, time, urllib.error, urllib.request
 from . import archivos as A
 
 NTFY = "https://ntfy.sh/"
@@ -49,6 +49,23 @@ def de_claves(antes, hoy):
     u, v = hoy.get("clave_usada") or {}, antes.get("clave_usada") or {}
     if u.get("uso") == "repuesto" and u.get("motivo") in ("cancelada", "fallo") and u.get("t") != v.get("t") and c.get("principal") not in no:
         return ["Revisa la clave principal de Gemini: falló en un análisis.\nUsé la de repuesto. Si se repite, cambia la principal."]
+    return []
+
+
+def hora_ecuador(fecha):
+    """El comienzo de ese dia en Ecuador (UTC-5, sin cambio de hora)."""
+    return datetime.datetime.fromisoformat(fecha + "T00:00:00-05:00").timestamp()
+
+
+def de_vencimiento(antes, hoy, fecha):
+    """La clave con que cron-job.org despierta al bot vence en una fecha. Avisa al cruzar 7, 3 y 1 dias, una vez cada uno."""
+    if not fecha:
+        return []
+    vence = hora_ecuador(fecha)
+    for dias in (1, 3, 7):
+        if antes["revisado"] < vence - dias * 86400 <= hoy["revisado"]:
+            return [f"La clave que despierta al bot vence {'mañana' if dias == 1 else f'en {dias} días'} ({'-'.join(fecha.split('-')[::-1])}).\n"
+                    "Crea otra en GitHub y cámbiala en cron-job.org, o el bot se queda dormido."]
     return []
 
 
@@ -101,8 +118,8 @@ def main(amb, modo, mandar=enviar):
         avisos = de_fallas(amb)
         try:
             viejo = json.loads(subprocess.run(["git", "show", amb["ANTES"] + ":estado/estado.json"], cwd=A.RAIZ, capture_output=True, check=True).stdout)
-            hoy = A.leer("estado.json")
-            avisos += movimientos(viejo, hoy, A.config()["costo_por_lado"]) + de_claves(viejo, hoy)
+            hoy, cfg = A.leer("estado.json"), A.config()
+            avisos += movimientos(viejo, hoy, cfg["costo_por_lado"]) + de_claves(viejo, hoy) + de_vencimiento(viejo, hoy, cfg.get("despertador", {}).get("clave_vence"))
         except (KeyError, ValueError, OSError, TypeError, subprocess.CalledProcessError) as x:
             print("No pude comparar con el turno anterior:", type(x).__name__, file=sys.stderr)
     bien = [mandar(t, c, click) for t in avisos]

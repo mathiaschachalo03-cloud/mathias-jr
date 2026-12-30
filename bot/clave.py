@@ -1,13 +1,12 @@
 """Las dos claves de Gemini: cual sirve y cuando toca la de repuesto. Nunca se imprime ni se guarda ninguna.
-El repuesto entra si la principal se cancela, falla o se queda sin cupo. Las dos son del mismo proyecto de Google y el
-cupo es del proyecto: si se acabo el del dia, se acabo para las dos. Mismo modelo, mismas instrucciones y misma memoria."""
+El repuesto entra solo si la principal se cancela o falla. Las dos son del mismo proyecto de Google, asi que comparten
+cupo: si se acabo, no se cambia de clave. Mismo modelo, mismas instrucciones y misma memoria."""
 import http.client, json, os, re, sys, urllib.error, urllib.request
 
 URL = "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1"      # preguntar por la lista no gasta cupo
 VARIABLE = {"principal": "GOOGLE_API_KEY", "repuesto": "GEMINI_API_KEY_REPUESTO"}
 ESTADOS = ("bien", "mala", "duda", "falta")
-CUPO, OCUPADO = 429, 503      # con el servicio ocupado no se cambia de clave; con el cupo agotado si
-DICE = {CUPO: "cupo agotado", OCUPADO: "servicio ocupado"}
+SIGUE = {429: "cupo agotado", 503: "servicio ocupado"}      # con estos no se cambia de clave
 NOMBRE = {"RESOURCE_EXHAUSTED": 429, "UNAVAILABLE": 503}
 
 

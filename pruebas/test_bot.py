@@ -309,7 +309,7 @@ class Claves(Base):
         for fallas, claves_usadas, compra, uso in (
                 ({}, [P], True, {"uso": "principal", "motivo": None}), ({P: mala}, [P, R], True, {"uso": "repuesto", "motivo": "cancelada"}),
                 ({P: self.error(403)}, [P, R], True, {"uso": "repuesto", "motivo": "cancelada"}), ({P: OSError("raro")}, [P, R], True, {"uso": "repuesto", "motivo": "fallo"}),
-                ({P: self.error(429)}, [P, R], True, {"uso": "repuesto", "motivo": "cupo"}), ({P: self.error(429), R: self.error(429)}, [P, R], False, None), ({P: self.error(503)}, [P], False, None), ({P: mala, R: mala}, [P, R], False, None)):
+                ({P: self.error(429)}, [P], False, None), ({P: self.error(503)}, [P], False, None), ({P: mala, R: mala}, [P, R], False, None)):
             (self.d / "estado" / "estado.json").unlink(missing_ok=True)
             usadas, e = self.opinar(fallas)
             self.assertEqual((usadas, "BTC-USD" in e["carteras"]["ia"]["posiciones"], len(e["pendientes"])), (claves_usadas, compra, 0 if compra else 1), fallas)
@@ -414,6 +414,15 @@ class Nuevas(Base):
         self.assertEqual([o["motivo_salida"] for o in e["carteras"]["grandes"]["cerradas"]], ["salto el freno"])
 
 
+class Ritmo(Base):
+    def test_los_grandes_siguen_cada_3_horas_aunque_el_bot_corra_cada_hora(self):
+        miradas = []
+        def paso(e, cfg, v, ahora): miradas.append(ahora); A.guardar("grandes.json", {"t": ahora})
+        with mock.patch.object(grandes, "paso", paso):
+            for h in range(10): grandes.si_toca({}, CFG, {}, 1000000 + h * 3600 + h % 3 * 40)
+        self.assertEqual([round((x - 1000000) / 3600) for x in miradas], [0, 3, 6, 9])
+
+
 class Avisos(Base):
     def estado(self, **k):
         return dict({"carteras": {n: K.nueva(0) for n in ("reglas", "ia", "rapida", "grandes")}, "claves": {"principal": "bien", "repuesto": "bien"}}, **k)
@@ -435,9 +444,15 @@ class Avisos(Base):
         self.assertEqual(d(c("bien", "bien"), c("bien", "bien")), []); self.assertIn("principal", d(c("bien", "bien"), c("mala", "bien"))[0]); self.assertEqual(d(c("mala", "bien"), c("mala", "bien")), [])
         self.assertIn("ninguna", d(c("mala", "bien"), c("mala", "mala"))[0]); self.assertIn("REPUESTO", d(c("bien", "bien"), c("bien", "falta"))[0])
         u = lambda m: c("bien", "bien", clave_usada={"uso": "repuesto", "motivo": m, "t": 9})
-        self.assertIn("Revisa", d(c("bien", "bien"), u("fallo"))[0]); self.assertEqual(d(c("bien", "bien"), u("cupo")), []); self.assertEqual(d(u("fallo"), u("fallo")), [])
+        self.assertIn("Revisa", d(c("bien", "bien"), u("fallo"))[0]); self.assertEqual(d(u("fallo"), u("fallo")), [])
         self.assertEqual(aviso.de_fallas({"TURNO": "success", "CIERRE": "success", "PUBLICAR": "success"}), [])
         for k in ("TURNO", "CIERRE", "PUBLICAR"): self.assertEqual(len(aviso.de_fallas({k: "failure"})), 1)
+
+    def test_avisa_7_dias_antes_de_que_venza_la_clave_del_despertador(self):
+        vence = aviso.hora_ecuador("2027-03-30"); D = 86400; h = lambda x: {"revisado": vence - x}; d = lambda a, b: aviso.de_vencimiento(h(a), h(b), "2027-03-30")
+        self.assertEqual(d(8 * D, 7 * D + 1), []); self.assertIn("en 7 días (30-03-2027)", d(7 * D + 1, 7 * D - 3600)[0]); self.assertEqual(d(7 * D - 3600, 7 * D - 7200), [])
+        self.assertIn("en 3 días", d(9 * D, 3 * D - 9)[0]); self.assertIn("mañana", d(D + 5, D - 5)[0]); self.assertEqual(len(d(9 * D, D - 5)), 1)      # si durmio dias, avisa una sola vez
+        self.assertEqual(aviso.de_vencimiento(h(9 * D), h(0), None), []); self.assertEqual(len(d(7 * D + 1, 7 * D - 1)[0].split("\n")), 2)
 
     def test_si_ntfy_falla_no_se_cae_ni_muestra_el_canal(self):
         def red(*r):

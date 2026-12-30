@@ -138,7 +138,7 @@ def aprender(e, cfg, traer, ahora):
 
 if __name__ == "__main__":
     try:
-        e = turno(copiar=grandes.paso)
+        e = turno(copiar=grandes.si_toca)
         e["hay_clave"] = os.environ.get("HAY_CLAVE") == "true"     # solo si existe; la clave nunca pasa por aqui
         claves(e, os.environ, int(time.time()))
         A.guardar("estado.json", e)

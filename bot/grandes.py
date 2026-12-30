@@ -140,6 +140,13 @@ def paso(e, cfg, velas, ahora, pedir=_pedir, precio=datos.precio):
     A.guardar("grandes.json", h)
 
 
+def si_toca(e, cfg, velas, ahora, **k):
+    """El bot despierta cada hora, pero esta alcancia sigue mirando cada 3, como siempre: si mirara mas seguido, compraria distinto."""
+    t = A.leer("grandes.json", {}).get("t")
+    if not t or ahora - t >= cfg["grandes"]["cada_horas"] * 3600 - 900:
+        paso(e, cfg, velas, ahora, **k)
+
+
 def operar(e, c, cfg, g, conteo, velas, precio):
     t, de = e["ultimo"], g["cuentas"]
     for m in list(c["posiciones"]):
