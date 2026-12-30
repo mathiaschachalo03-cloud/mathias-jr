@@ -10,7 +10,7 @@
     "cuentas": 20, "valor_minimo": 1000000, "deuda_maxima": 2, "rotacion_minima": 0.05, "rotacion_maxima": 20, "ordenes_minimas": 1, "ordenes_semana": 350,
     "comprar_con": 6, "comprar_nuevas": 3, "vender_si_menos_de": 3, "horas": 24, "cada_horas": 3, "apuesta_minima": 0.01, "aumento_minimo": 0.05
   },
-  "despertador": {"clave_vence": "2027-03-30"},
+  "despertador": {"clave_vence": null},
   "agentes": {"modelo": "gemini-3.5-flash-lite", "max_analisis_por_dia": 2, "horas_para_opinar": 24},
   "puerta": {"operaciones": 100, "caida_maxima": 0.20},
   "copia": {"dias_minimos": 60, "operaciones_minimas": 30}
