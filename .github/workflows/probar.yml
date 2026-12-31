@@ -6,7 +6,7 @@ on:
       que:
         description: "Que probar"
         type: choice
-        options: [agentes, panel, aviso, diario, fuentes, principal]
+        options: [agentes, panel, aviso, diario, fuentes, principal, fuentes_nuevas]
         default: agentes
       moneda:
         description: "Moneda para los agentes"
@@ -126,6 +126,18 @@ jobs:
           r = json.load(u.urlopen(u.Request("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000", headers={"x-goog-api-key": os.environ["GOOGLE_API_KEY"]}), timeout=30))
           print([m["name"][7:] for m in r["models"] if "generateContent" in m.get("supportedGenerationMethods", [])])
           P
+
+  fuentes_nuevas:             # las de la seccion J de la biblioteca. Sin clave y sin gastar cupo
+    if: ${{ inputs.que == 'fuentes_nuevas' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: python3 pruebas/ver_fuentes.py
 
   panel:
     if: ${{ inputs.que == 'panel' }}
