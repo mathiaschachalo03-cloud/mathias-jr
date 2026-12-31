@@ -136,7 +136,7 @@ jobs:
         env:
           GOOGLE_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_API_KEY_REPUESTO: ${{ secrets.GEMINI_API_KEY_REPUESTO }}
-        run: python3 pruebas/forzar_compra.py
+        run: PYTHONPATH=. python3 pruebas/forzar_compra.py
       - run: tail -n 1 estado/diario_nuevas/*.jsonl; cat estado/nuevas.json; ls estado/archivo
       - run: python3 -m bot.sitio
       - name: Abrir el panel en Chrome

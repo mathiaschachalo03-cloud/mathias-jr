@@ -43,7 +43,7 @@ Despertador → datos y cupo → límites y 4 versiones → IA → panel (misma 
 - Toda compra pasa por el crítico, en otra consulta. Si la IA o el crítico no responden, no se compra. Frenos y salidas medibles funcionan sin IA. Freno del día: 5% Activa y Paciente, 3% Kimi.
 - La atrevida va primero y su cupo se protege: las nuevas tienen tope diario y paran al primer cupo agotado.
 - Panel: las tres arriba con "en prueba"; abajo las rivales.
-- Se apagan con `nuevas.activas: false` en config.json. Los 20 momentos y Helium van después, solo si sobra cupo.
+- Volver atrás: `nuevas.activas: false` en config.json las apaga. Para volver del todo a lo de antes: `python3 -m bot.archivar ee7fb05` y subirlo (las archivadas regresan con lo suyo). Los 20 momentos y Helium van después, solo si sobra cupo.
 
 ## Cómo hablarle
 Español simple, sin tecnicismos. Lo malo primero. No decir "listo" sin haberlo visto funcionar.

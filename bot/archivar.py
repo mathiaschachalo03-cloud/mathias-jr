@@ -37,3 +37,21 @@ def agentes(e, cfg, t):
         e["carteras"]["ia"] = arch["cartera"]
         e["opiniones"] = arch["opiniones"] + e["opiniones"]
         if v := arch.get("vueltas"): e.setdefault("vueltas", {})["ia"] = v
+
+
+def volver(commit):
+    """Vuelve a como estaba antes de las tres versiones nuevas: las archivadas regresan con lo suyo y el codigo es el de ese commit.
+    Nada se borra: lo de las nuevas queda en estado/. Las que nunca pararon siguen con lo que lleven ese dia."""
+    import json, subprocess, time
+    ver = lambda f: subprocess.run(["git", "show", f"{commit}:{f}"], cwd=A.RAIZ, check=True, capture_output=True, text=True).stdout
+    cfg, t = json.loads(ver("config.json")), int(time.time())
+    e, s = A.leer("estado.json"), A.leer("principal.json")
+    agentes(e, cfg, t); principal(s, cfg["principal"], t)
+    A.guardar("estado.json", e); A.guardar("principal.json", s)
+    subprocess.run(["git", "checkout", commit, "--", ".", ":!estado"], cwd=A.RAIZ, check=True)
+
+
+if __name__ == "__main__":
+    import sys
+    volver(sys.argv[1])
+    print("Vuelto a como estaba. Falta subirlo a main.")

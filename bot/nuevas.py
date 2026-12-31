@@ -220,7 +220,7 @@ def simple(x):
     if y := re.match(r"pocos casos en la tabla \((\d+), mínimo (\d+)\)", x): return f"solo hay {y[1]} casos parecidos en el pasado y pide {y[2]}"
     if y := re.match(r"la tabla da (-?[\d.]+)% de media y pide ([\d.]+)%", x): return f"en casos parecidos {'ganó' if float(y[1]) >= 0 else 'perdió'} {es(float(y[1]))}% de media y pide ganar {es(float(y[2]))}%, para pagar bien la comisión"
     if "no tiene una fila" in x: return "no hay casos parecidos medidos para esa idea"
-    if y := re.match(r"seguridad (\d+), mínimo (\d+)", x): return f"la IA está {y[1]} de 100 segura y pide {y[2]}"
+    if y := re.match(r"seguridad (\d+), mínimo (\d+)", x): return f"la IA ve {y[1]} de 100 de que suba y pide {y[2]}"
     if y := re.match(r"espera ganar ([\d.]+)% y el mínimo es ([\d.]+)%", x): return f"espera ganar {es(float(y[1]))}% y pide {es(float(y[2]))}%, para pagar bien la comisión"
     return re.sub(r"(\d)\.(\d)", r"\1,\2", x)
 

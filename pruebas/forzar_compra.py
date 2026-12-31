@@ -17,7 +17,7 @@ def enviar(modelo, llave, cuerpo, limite=180, sin_critico=False):
     r = guardada.setdefault("r", None) or C.enviar(modelo, llave, cuerpo, limite)
     guardada["r"] = copy.deepcopy(r)
     p = [x for x in r["candidates"][0]["content"]["parts"] if x.get("text") and not x.get("thought")][-1]
-    o = json.loads(p["text"]); sirven = list(d["monedas"]["BTC"].get("salidas_que_sirven") or {})
+    o = json.loads(p["text"]); sirven = d["monedas"]["BTC"].get("salidas_que_sirven"); sirven = list(sirven) if isinstance(sirven, dict) else []
     o["BTC"].update(calidad="completa", prob_sube=66, espera_pct=4, freno_pct=7, salidas_elegidas=sirven[:1] or ["ninguna"], activa={"accion": "comprar", "porque": "ensayo: compra forzada"})
     p["text"] = json.dumps(o)
     return r
