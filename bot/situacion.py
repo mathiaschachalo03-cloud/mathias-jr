@@ -44,7 +44,7 @@ def mirar(t, precio, dias, seis, hace24, costo_anual=None, fondos_=None, evento_
     """dias y seis: velas de 1 dia y de 6 horas. hace24: precio de hace 24 horas."""
     d, s = cerradas(dias, t, DIA), cerradas(seis, t, 21600)
     m200, antes200 = promedio(d, 200), promedio(d, 200, -20)
-    n, sit = len(d), []
+    n, sit, techo = len(d), [], None
     est = calma(d, n)
     v20 = d[-20:]
     alto, bajo = max(x[2] for x in v20), min(x[3] for x in v20)
@@ -59,7 +59,7 @@ def mirar(t, precio, dias, seis, hace24, costo_anual=None, fondos_=None, evento_
     if n > 121:
         rompe = [i for i in range(n - 7, n) if i > 120 and calma(d, i) and d[i][4] > max(x[2] for x in d[i - 20:i])]
         cae_ = [i for i in range(n - 7, n) if i > 120 and calma(d, i) and d[i][4] < min(x[3] for x in d[i - 20:i])]
-        if rompe and rompe[-1] == n - 1: sit.append("rompe_arriba")
+        if rompe and rompe[-1] == n - 1: sit.append("rompe_arriba"); techo = max(x[2] for x in d[n - 21:n - 1])
         if cae_ and cae_[-1] == n - 1: sit.append("rompe_abajo")
     c24 = (precio / hace24 - 1) * 100
     if c24 >= 3: sit.append("subio_3")
@@ -72,4 +72,4 @@ def mirar(t, precio, dias, seis, hace24, costo_anual=None, fondos_=None, evento_
     if utc(t).weekday() >= 5: sit.append("fin_de_semana")
     if evento_horas is not None and evento_horas <= 24: sit.append("evento_cerca")
     return {"tipo": tipo, "situaciones": sit, "contra_promedio_200_dias_pct": round((precio / m200 - 1) * 100, 1) if m200 else None, "promedio_200_dias": round(m200, 2) if m200 else None, "promedio_200_sube": None if antes200 is None else m200 > antes200,
-            "maximo_20_dias": alto, "minimo_20_dias": bajo, "rango_estrecho": est}
+            "cambio_90_dias_pct": round((precio / d[-90][4] - 1) * 100, 1) if n >= 90 else None, "techo_que_rompio": techo, "maximo_20_dias": alto, "minimo_20_dias": bajo, "rango_estrecho": est}

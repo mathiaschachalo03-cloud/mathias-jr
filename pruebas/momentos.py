@@ -1,6 +1,6 @@
 """Reconstruye lo que el bot habria visto en un momento del pasado, usando SOLO lo que ya existia entonces. No guarda nada."""
 import csv, datetime, io, json, re, sys, zipfile, urllib.request
-from bot import fuentes as F, situacion as S
+from bot import fuentes as F, salidas, situacion as S, tabla
 
 H, D = 3600, 86400
 t_de = lambda x: int(datetime.datetime.strptime(x, "%Y-%m-%d %H").replace(tzinfo=datetime.timezone.utc).timestamp())
@@ -53,7 +53,7 @@ def velas(m, seg, a, b):
     """Una sola bajada larga por moneda y tamano; despues se recorta."""
     if seg == H:
         return F.velas(m, seg, a, b)
-    v = una_vez((m, seg), lambda: F.velas(m, seg, t_de("2023-01-01 00") if seg == 21600 else t_de("2021-01-01 00"), INICIO))
+    v = una_vez((m, seg), lambda: F.velas(m, seg, t_de("2021-01-01 00"), INICIO))
     return [x for x in v or [] if a <= x[0] <= b]
 
 
@@ -80,5 +80,7 @@ def foto(t, sin=(), noticias=None):
             sit = S.mirar(t, tec["precio"], dias, velas(m, 21600, 0, t), h24, costo, fo if m == "BTC-USD" else None)
             tec["cambio_pct"]["72h"] = round((tec["precio"] / F._antes(horas, t - 73 * H) - 1) * 100, 2)
         if "volumen" in sin and tec: tec["volumen_24h_contra_semana"] = None
-        sal["activos"][m] = {"mercado_segun_el_codigo": sit, "tecnico": tec, "deuda": {"costo_anual_pct": costo, "dinero_apostado": None} if costo is not None else None, "grandes": None, "cierres_forzados": None}
+        seis = velas(m, 21600, 0, t)
+        sal["activos"][m] = {"tabla_de_hoy": tabla.filas(dias, t, sit["situaciones"], flujos() if m == "BTC-USD" and fo else None) if sit else None,
+                             "salidas_que_sirven": salidas.ofrecer(t, tec, sit, seis), "mercado_segun_el_codigo": sit, "tecnico": tec, "deuda": {"costo_anual_pct": costo, "dinero_apostado": None} if costo is not None else None, "grandes": None, "cierres_forzados": None}
     return sal

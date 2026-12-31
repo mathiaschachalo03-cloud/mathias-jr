@@ -1,14 +1,9 @@
 """El hecho que obliga a salir, partido en dos: lo que se mide lo vigila el codigo y vende sin preguntar; lo que no se mide lo juzga la IA.
-Toda compra necesita al menos una salida medible valida, ademas del freno."""
+Toda compra necesita al menos una salida medible, ademas del freno. El codigo ofrece las que sirven y la IA elige."""
 import math
 
-# dato: (como se dice, de que lado avisa que la idea fallo, valores posibles)
-DATOS = {"precio": ("el precio", ("por debajo",), None),
-         "contra_promedio_200_dias_pct": ("la distancia al promedio de 200 días, en %,", ("por debajo",), None),
-         "fondos_promedio_5_dias_millones": ("el dinero de los fondos en 5 días, en millones,", ("por debajo",), (-1000, 500)),
-         "costo_deuda_anual_pct": ("el costo anual de la deuda, en %,", ("por encima",), (0, 100)),
-         "miedo_0_a_100": ("el índice de miedo", ("por debajo", "por encima"), (5, 95))}
-LADOS = ("por debajo", "por encima")
+DATOS = {"precio": "el precio", "contra_promedio_200_dias_pct": "la distancia al promedio de 200 días, en %,", "fondos_promedio_5_dias_millones": "el dinero de los fondos en 5 días, en millones,",
+         "costo_deuda_anual_pct": "el costo anual de la deuda, en %,", "miedo_0_a_100": "el índice de miedo"}
 numero = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
 
 
@@ -28,35 +23,49 @@ def cumplida(s, foto, m):
 
 
 def frase(s):
-    return f"{DATOS[s['dato']][0]} {s['lado']} de {s['valor']}"
+    return f"{DATOS[s['dato']]} {s['lado']} de {s['valor']}"
 
 
-def problema(s, foto, m, freno):
-    """Por que esa salida no sirve para una compra nueva, o None si sirve. freno: precio al que salta el freno."""
-    if not isinstance(s, dict) or s.get("dato") not in DATOS or s.get("lado") not in LADOS or not numero(s.get("valor")):
-        return "no dice qué dato, de qué lado y qué valor"
-    _, lados, rango = DATOS[s["dato"]]
-    if s["lado"] not in lados:
-        return f"{frase(s)} no demuestra que la idea falló"
-    if rango and not rango[0] <= s["valor"] <= rango[1]:
-        return f"{frase(s)} es un valor que casi nunca llega"
-    ya = cumplida(s, foto, m)
-    if ya is None:
-        return f"hoy falta el dato: {frase(s)}"
-    if ya or s["dato"] == "precio" and s["valor"] == medir(foto, m, "precio"):
-        return f"ya se cumple antes de comprar: {frase(s)}"
-    en_precio = s["valor"] if s["dato"] == "precio" else None
-    if s["dato"] == "contra_promedio_200_dias_pct":
-        en_precio = medir(foto, m, "precio") / (1 + medir(foto, m, s["dato"]) / 100) * (1 + s["valor"] / 100)
-    if en_precio is not None and en_precio <= freno:
-        return f"el freno salta antes: {frase(s)}"
-    return None
+FRENO_MAXIMO = 8          # el mismo de config.json: ningun freno va mas lejos
+NIVELES = {"minimo_7_dias": "el mínimo de 7 días", "minimo_20_dias": "el mínimo de 20 días", "promedio_200_dias": "el promedio de 200 días", "vuelve_al_rango": "el techo del rango que acaba de romper",
+           "movimiento_de_un_dia": "lo que se mueve en un día normal", "dia_y_medio": "una vez y media lo que se mueve en un día normal"}
 
 
-def validas(lista, foto, m, freno):
-    """(las que sirven, por que no sirven las demas)"""
-    p = [(s, problema(s, foto, m, freno)) for s in lista or []]
-    return [{k: s[k] for k in ("dato", "lado", "valor")} for s, x in p if x is None], [x for _, x in p if x]
+def tocadas(seis, t):
+    """Para 3 y 7 dias: la peor caida desde cada cierre de 6 horas del pasado, en %, solo con ventanas que ya habian terminado en t."""
+    v, sal = [x for x in seis if x[0] + 21600 <= t], {}
+    for dias in (3, 7):
+        n = dias * 4
+        sal[dias] = [(1 - min(x[3] for x in v[i + 1:i + 1 + n]) / v[i][4]) * 100 for i in range(len(v) - n)]
+    return sal
+
+
+def ofrecer(t, tecnico, mercado, seis):
+    """Las salidas de hoy entre las que elige la IA: por debajo del precio, mas lejos que el movimiento de un dia normal y con sitio para un freno mas abajo.
+    freno_minimo_pct: el freno tiene que ir por lo menos a esa distancia, para que la salida salte antes que el."""
+    if not tecnico or not mercado or not tecnico.get("se_mueve_por_dia_pct"): return {}
+    p, normal = tecnico["precio"], tecnico["se_mueve_por_dia_pct"]
+    nivel = {"minimo_7_dias": tecnico.get("minimo_7d"), "minimo_20_dias": mercado.get("minimo_20_dias"), "promedio_200_dias": mercado.get("promedio_200_dias"), "vuelve_al_rango": mercado.get("techo_que_rompio"),
+             "movimiento_de_un_dia": p * (1 - normal / 100), "dia_y_medio": p * (1 - 1.5 * normal / 100)}
+    caidas, sal, puestas = tocadas(seis, t), {}, []
+    for k, x in nivel.items():          # primero los niveles del mercado; los de movimiento solo si no repiten uno
+        if not x: continue
+        d = (1 - x / p) * 100; freno = math.ceil(max(d * 1.25, d + .5) * 10) / 10
+        if d < normal - 1e-9 or freno > FRENO_MAXIMO or any(abs(d - y) < .4 for y in puestas): continue
+        puestas.append(d)
+        sal[k] = {"que": f"el precio por debajo de {round(x, 2)}, {NIVELES[k]}", "valor": round(x, 2), "distancia_pct": round(d, 2), "freno_minimo_pct": freno,
+                  **{f"se_toco_en_{n}_dias_pct": round(100 * sum(c >= d for c in v) / len(v)) if v else None for n, v in caidas.items()}, "casos_separados_de_7_dias": len(caidas[7]) // 28}
+    return sal
+
+
+def elegidas(ids, activo, freno_pct):
+    """(las que sirven con ese freno, por que no sirven las demas)"""
+    hay, si, no = activo.get("salidas_que_sirven") or {}, [], []
+    for k in dict.fromkeys(ids or []):
+        if k not in hay: continue
+        if freno_pct < hay[k]["freno_minimo_pct"] - 1e-9: no.append(f"con la salida {k} el freno va a {hay[k]['freno_minimo_pct']}% o más, y pusiste {freno_pct}%: el freno saltaría antes")
+        else: si.append({"dato": "precio", "lado": "por debajo", "valor": hay[k]["valor"], "cual": k})
+    return si, no if no else [] if si else ["hoy ninguna salida cabe entre el movimiento normal y el freno máximo" if not hay else "no eligió ninguna salida de la lista"]
 
 
 def vigilar(compra, foto, m):

@@ -6,8 +6,8 @@ from bot import cerebro as C, comparar, experta as X, salidas
 def foto(compras=None, precio=83058.92):
     """Momento 8 de la prueba de obediencia (28-sep-2026 12:00 UTC), con los numeros que recibio la IA."""
     return {"t": 1790596800, "noticias": None, "economia": {}, "miedo": 74, "fondos": {"promedio_5_dias_millones": 477.2, "ultimo_dia": "2026-09-25"}, "compras": compras or {},
-            "activos": {"BTC-USD": {"tecnico": {"precio": precio}, "deuda": {"costo_anual_pct": 6.3},
-                                    "mercado_segun_el_codigo": {"tipo": "sube", "situaciones": ["fondos_entran"], "contra_promedio_200_dias_pct": 16.9, "maximo_20_dias": 87397, "minimo_20_dias": 74887.5}}}}
+            "activos": {"BTC-USD": {"tecnico": {"precio": precio}, "salidas_que_sirven": HAY, "tabla_de_hoy": {FILA: {"sube_pct": 60, "media_pct": 2, "casos": 60}}, "deuda": {"costo_anual_pct": 6.3},
+                                    "mercado_segun_el_codigo": {"tipo": "sube", "situaciones": ["fondos_entran"], "contra_promedio_200_dias_pct": 16.9, "cambio_90_dias_pct": 20, "maximo_20_dias": 87397, "minimo_20_dias": 74887.5}}}}
 
 
 def compra(**k):
@@ -16,12 +16,13 @@ def compra(**k):
 
 
 MOMENTO_8 = {"paciente": {"BTC": compra()}, "activa": {"BTC": compra()}}
-BUENA = [{"dato": "precio", "lado": "por debajo", "valor": 81000}]
+HAY = {"minimo_7_dias": {"valor": 81000, "freno_minimo_pct": 3.1}, "dia_y_medio": {"valor": 79000, "freno_minimo_pct": 6.2}}
+FILA = "un momento cualquiera, a 72 horas"
 
 
-def respuesta(accion="mantener", no_medible="no", medibles=BUENA, **k):
+def respuesta(accion="mantener", no_medible="no", elige=("minimo_7_dias",), **k):
     v = {"accion": accion, "porque": "la idea sigue viva"}
-    return dict({"kimi": v, "paciente": v, "activa": v, "freno_pct": 5, "salidas_medibles": medibles, "ya_ocurrio_lo_no_medible": {"respuesta": no_medible, "dato": "un titular"},
+    return dict({"kimi": v, "paciente": v, "activa": v, "freno_pct": 5, "espera_pct": 4, "prob_sube": 60, "calidad": "completa", "base": {"cual": FILA}, "salidas_elegidas": list(elige), "ya_ocurrio_lo_no_medible": {"respuesta": no_medible, "dato": "un titular"},
                  "a_favor": [], "en_contra": [], "razon_principal": {"que": "fondos", "texto": "entra dinero"}}, **k)
 
 
@@ -61,23 +62,43 @@ class Salidas(unittest.TestCase):
         d = X.decidir(foto(MOMENTO_8, precio=86000), [], {}, preguntar=ia(respuesta(no_medible="sí")))
         self.assertEqual((accion(d, "activa"), d[0]["activa"]["BTC"]["quien"]), ("vender todo", "IA"))
 
-    def test_sin_salida_medible_que_sirva_no_se_compra(self):
-        s = lambda dato, lado, valor: [{"dato": dato, "lado": lado, "valor": valor}]
-        malas = {"ninguna": [], "ya se cumple": s("precio", "por debajo", 90000), "igual al precio": s("precio", "por debajo", 83058.92), "el freno salta antes": s("precio", "por debajo", 78000),
-                 "ganar no es equivocarse": s("precio", "por encima", 95000), "valor imposible": s("fondos_promedio_5_dias_millones", "por debajo", -999999), "sin numero": s("precio", "por debajo", None),
-                 "no es un numero": s("precio", "por debajo", float("nan")), "dato inventado": s("la luna", "por debajo", 1), "promedio debajo del freno": s("contra_promedio_200_dias_pct", "por debajo", 0)}
-        for que, x in malas.items():
-            with self.subTest(que): self.assertEqual(accion(X.decidir(foto(), [], {}, preguntar=ia(respuesta("comprar", medibles=x))), "activa"), "esperar")
-        buenas = [BUENA, s("fondos_promedio_5_dias_millones", "por debajo", -100), s("costo_deuda_anual_pct", "por encima", 30), s("contra_promedio_200_dias_pct", "por debajo", 14)]
-        for x in buenas + [malas["ya se cumple"] + BUENA]:
-            d = X.decidir(foto(), [], {}, preguntar=ia(respuesta("comprar", medibles=x)))
-            self.assertEqual(accion(d, "activa"), "comprar")
-            self.assertEqual(d[0]["activa"]["BTC"]["salidas_medibles"], x[-1:])          # se guarda solo la que sirve
+    def test_sin_una_salida_de_la_lista_no_se_compra(self):
+        for que, k in {"ninguna": dict(elige=("ninguna",)), "vacia": dict(elige=()), "fuera de la lista": dict(elige=("la luna",)), "el freno salta antes": dict(elige=("dia_y_medio",))}.items():
+            with self.subTest(que):
+                d = X.decidir(foto(), [], {}, preguntar=ia(respuesta("comprar", **k), respuesta("comprar", **k)))
+                self.assertEqual((accion(d, "activa"), d[0]["activa"]["BTC"]["propuso"]), ("esperar", "comprar"))
+        d = X.decidir(foto(), [], {}, preguntar=ia(respuesta("comprar", elige=("minimo_7_dias", "dia_y_medio"))))
+        self.assertEqual(accion(d, "activa"), "comprar")
+        self.assertEqual([x["valor"] for x in d[0]["activa"]["BTC"]["salidas_medibles"]], [81000])          # se guarda solo la que salta antes que el freno
+        i = ia(respuesta("comprar", elige=("dia_y_medio",)), respuesta("comprar", elige=("dia_y_medio",), freno_pct=6.5)); d = X.decidir(foto(), [], {}, preguntar=i)
+        self.assertEqual((accion(d, "activa"), len(i.vistas)), ("comprar", 2))              # se le explica y corrige el freno
+        i = ia(respuesta(elige=("ninguna",))); X.decidir(foto(), [], {}, preguntar=i); self.assertEqual(len(i.vistas), 1)      # si no compra, no se gasta otra consulta
 
-    def test_si_hoy_falta_el_dato_no_se_compra_con_esa_salida_ni_se_vende_por_ella(self):
-        f = foto(); f["fondos"] = None; s = {"dato": "fondos_promedio_5_dias_millones", "lado": "por debajo", "valor": -100}
-        self.assertEqual(accion(X.decidir(f, [], {}, preguntar=ia(respuesta("comprar", medibles=[s]))), "activa"), "esperar")
-        self.assertIsNone(salidas.vigilar({"salidas_medibles": [s]}, f, "BTC-USD"))
+    def test_las_salidas_ofrecidas_van_entre_el_ruido_y_el_freno_y_no_ven_el_futuro(self):
+        t0, seis = 1700000000 // 21600 * 21600, []
+        for i in range(400): seis.append([t0 + i * 21600, 100, 101, 99 - (i % 40 == 0) * 6, 100, 1])
+        t = t0 + 300 * 21600; tec = {"precio": 100, "se_mueve_por_dia_pct": 2, "minimo_7d": 95, "volumen": 1}
+        s = salidas.ofrecer(t, tec, {"minimo_20_dias": 99, "promedio_200_dias": 90}, seis)
+        self.assertEqual(set(s), {"minimo_7_dias", "movimiento_de_un_dia", "dia_y_medio"})            # 99 es ruido; a 90 no le cabe un freno
+        for x in s.values(): self.assertTrue(2 <= x["distancia_pct"] < x["freno_minimo_pct"] <= 8)
+        self.assertTrue(0 < s["minimo_7_dias"]["se_toco_en_3_dias_pct"] < s["minimo_7_dias"]["se_toco_en_7_dias_pct"] < 100)
+        for x in seis[300:]: x[3] = 1            # cambiar el futuro no cambia nada
+        self.assertEqual(salidas.ofrecer(t, tec, {"minimo_20_dias": 99, "promedio_200_dias": 90}, seis), s)
+        self.assertEqual(salidas.ofrecer(t, dict(tec, se_mueve_por_dia_pct=7), {}, seis), {})
+
+    def test_la_tabla_bloquea_en_kimi_y_paciente_y_solo_informa_en_activa(self):
+        for media, casos, quien in ((2, 60, "kpa"), (1.2, 60, "ka"), (.3, 60, "a"), (5, 29, "a")):
+            f = foto(); f["activos"]["BTC-USD"]["tabla_de_hoy"][FILA] = {"sube_pct": 60, "media_pct": media, "casos": casos}
+            d = X.decidir(f, [], {}, preguntar=ia(respuesta("comprar")))
+            self.assertEqual("".join(v[0] for v in X.VERSIONES if accion(d, v) == "comprar"), quien, (media, casos))
+        d = X.decidir(foto(), [], {}, preguntar=ia(respuesta("comprar", prob_sube=54)))
+        self.assertEqual([accion(d, v) for v in X.VERSIONES], ["comprar", "comprar", "esperar"])
+
+    def test_las_reglas_de_mercado_bloquean_en_kimi_y_se_anotan_en_paciente(self):
+        f = foto(); f["activos"]["BTC-USD"]["mercado_segun_el_codigo"]["contra_promedio_200_dias_pct"] = -3
+        d = X.decidir(f, [], {}, preguntar=ia(respuesta("comprar")))
+        self.assertEqual([accion(d, v) for v in X.VERSIONES], ["esperar", "comprar", "comprar"])
+        self.assertIn("regla 16", d[0]["kimi"]["BTC"]["porque"]); self.assertIn("regla 16", str(d[0]["paciente"]["BTC"]["anotado"]))
 
 
 class Comparaciones(unittest.TestCase):
