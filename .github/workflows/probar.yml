@@ -14,7 +14,7 @@ on:
         options: [BTC-USD, ETH-USD, SOL-USD, XRP-USD, ADA-USD, DOGE-USD, LINK-USD, LTC-USD, AVAX-USD, DOT-USD]
         default: BTC-USD
       detalle:
-        description: "Para obediencia: numeros de los momentos, o --seco para no gastar cupo"
+        description: "Para obediencia: numeros de los momentos, revisor, o --seco para no gastar cupo"
         type: string
         default: "--seco"
 permissions: {}
@@ -172,9 +172,9 @@ jobs:
           GOOGLE_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_API_KEY_REPUESTO: ${{ secrets.GEMINI_API_KEY_REPUESTO }}
           DETALLE: ${{ inputs.detalle }}
-        run: |                 # varias pruebas separadas por / corren a la vez, cada una con su numero delante
+        run: |                 # varias pruebas separadas por / corren a la vez, cada una con su numero delante. La que empieza por "revisor" prueba al modelo capaz
           IFS='/' read -ra PARTES <<< "$DETALLE"; n=0; mal=0; ids=()
-          for p in "${PARTES[@]}"; do n=$((n+1)); (set -o pipefail; python3 -u -m pruebas.obediencia $p 2>&1 | sed -u "s/^/[$n] /") & ids+=($!); done
+          for p in "${PARTES[@]}"; do n=$((n+1)); (set -o pipefail; python3 -u -m pruebas.$([[ "$p" == revisor* ]] && echo "revisar${p#revisor}" || echo "obediencia $p") 2>&1 | sed -u "s/^/[$n] /") & ids+=($!); done
           for i in "${ids[@]}"; do wait "$i" || mal=1; done
           if [ $mal = 1 ]; then echo "::error::Una de las pruebas no consiguio ninguna respuesta valida"; exit 1; fi
 

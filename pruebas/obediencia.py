@@ -113,10 +113,10 @@ def revisar(f, r, sal=None, debe=None):
 class SinCupo(Exception): pass
 
 
-def cuidadoso(modelo, llave, cuerpo):
+def cuidadoso(modelo, llave, cuerpo, limite=120):
     """Para no quitarle la IA al bot de cada hora: no pregunta cerca de su turno (minuto 7) y para con el primer 'cupo agotado', sin tocar la clave de repuesto."""
     while 4 <= time.gmtime().tm_min < 13: time.sleep(15)
-    try: return C.enviar(modelo, llave, cuerpo)
+    try: return C.enviar(modelo, llave, cuerpo, limite)
     except urllib.error.HTTPError as x:
         t = x.read(); x.close()
         print("   Google", x.code, clave.tapar(t.decode("utf-8", "replace"))[:300].replace("\n", " "), "| LIMITES", re.findall(r'"quota(?:Id|Value)": "([^"]*)"|"retryDelay": "([^"]*)"', t.decode("utf-8", "replace")))
