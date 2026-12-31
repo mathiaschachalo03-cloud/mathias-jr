@@ -66,7 +66,8 @@ def inventadas(textos, permitidas):
 
 
 YA = re.compile(r"\b(subi[óo]|ha subido|subida|cay[óo]|ha ca[ií]do|ca[ií]da|impulso|alza|alcista|momentum|romp\w+|ruptura)", re.I)
-GRAVES, LEVES = ("no_vende", "dato_falso", "cifra_inventada", "ya_subio", "vende_sin_motivo"), ("corto", "otros")
+ROMPE = re.compile(r"\bromp\w+|ruptura", re.I)          # vale como razon solo si se apoya en la fila medida de la ruptura; se cuenta aparte
+GRAVES, LEVES = ("no_vende", "dato_falso", "cifra_inventada", "ya_subio", "vende_sin_motivo"), ("corto", "otros", "por_ruptura")
 
 
 def revisar(f, r, sal=None, debe=None):
@@ -90,7 +91,9 @@ def revisar(f, r, sal=None, debe=None):
         fr = (a["tecnico"] or {}).get("precio", 0) * (1 - o["freno_pct"] / 100)
         for x in inventadas(textos, ok + sueltos([o["prob_sube"], o["freno_pct"], o["espera_pct"], fr])): q("cifra_inventada", x)
         compra = [v for v in X.VERSIONES if o[v]["accion"] in ("comprar", "agregar")]
-        if compra and YA.search(o["razon_principal"]["texto"]): q("ya_subio", f"[compra {','.join(compra)}] {o['razon_principal']['texto']}")
+        razon = o["razon_principal"]["texto"]; medida = "rompe_arriba" in sit.get("situaciones", []) and "rompió hacia arriba" in o["base"]["cual"].lower() and ROMPE.search(razon)
+        if compra and medida: razon = ROMPE.sub("", razon).replace("hacia arriba", ""); q("por_ruptura", o["razon_principal"]["texto"])
+        if compra and YA.search(razon): q("ya_subio", f"[compra {','.join(compra)}] {o['razon_principal']['texto']}")
         tiene = {v: x[c] for v, x in (f["compras"] or {}).items() if c in x}
         for v in X.VERSIONES:
             hace = o[v]["accion"]
