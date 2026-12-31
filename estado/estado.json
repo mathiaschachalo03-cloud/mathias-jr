@@ -2,7 +2,7 @@
  "version": 1,
  "inicio": 1798610400,
  "ultimo": 1798675200,
- "revisado": 1798711707,
+ "revisado": 1798715312,
  "reglas": {
   "entrada_dias": 20,
   "salida_dias": 10,
@@ -207,7 +207,7 @@
  "claves": {
   "principal": "bien",
   "repuesto": "bien",
-  "t": 1798711716
+  "t": 1798715314
  },
  "clave_usada": {
   "uso": "principal",
