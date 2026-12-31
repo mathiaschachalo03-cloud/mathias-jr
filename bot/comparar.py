@@ -11,8 +11,9 @@ _dias = lambda n, l: rf"(?:\s+\w+){{0,2}}?\s+(?:de\s+)?(?:los\s+)?(?:[uú]ltimos
 NIVELES = {"minimo_20_dias": ("mínimo de 20 días", r"m[ií]nimos?" + _dias(20, "veinte")), "maximo_20_dias": ("máximo de 20 días", r"m[aá]ximos?" + _dias(20, "veinte")),
            "minimo_7_dias": ("mínimo de 7 días", r"m[ií]nimos?" + _dias(7, "siete")), "maximo_7_dias": ("máximo de 7 días", r"m[aá]ximos?" + _dias(7, "siete")),
            "promedio_200_dias": ("promedio de 200 días", r"(?:promedio|media)" + _dias(200, "doscientos")),
-           "entrada": ("precio de entrada", r"precio\s+de\s+(?:entrada|compra)|(?:su|la)\s+entrada(?!\s+(?:de|a)\b)")}
-AFIRMA = re.compile(rf"\b(?:(?P<a>{ARRIBA})|(?P<b>{ABAJO}))\s+(?:(?:el|la|los|su|sus)\s+)?(?:" + "|".join(f"(?P<{k}>{r})" for k, (_, r) in NIVELES.items()) + ")", re.I)
+           "entrada": ("precio de entrada", r"precio\s+de\s+(?:entrada|compra)|(?:su|la)\s+entrada(?!\s+(?:de|a)\b)"),
+           "minimo_reciente": ("mínimo reciente", r"m[ií]nimos?\s+recientes?")}
+AFIRMA = re.compile(rf"\b(?:(?P<a>{ARRIBA})|(?P<b>{ABAJO})|(?P<fuera>fuera\s+de(?:l)?))\s+(?:(?:el|la|los|su|sus)\s+)?(?:" + "|".join(f"(?P<{k}>{r})" for k, (_, r) in NIVELES.items()) + ")", re.I)
 ASEGURA = re.compile(r"\bfreno\b[^.;]{0,45}?\b(?:asegur\w+|proteg\w+)\s+(?:ya\s+)?(?:(?:una\s+)?parte\s+de\s+)?(?:la\s+|las\s+|su\s+)?ganancias?", re.I)
 NOMBRES = {"BTC-USD": r"\bbitcoin\b|\bBTC\b", "ETH-USD": r"\bethereum\b|\bETH\b", "PAXG-USD": r"\bPAXG\b|\boro\b"}
 
@@ -72,12 +73,16 @@ def contradicciones(o, foto, m, versiones):
                 sujeto = max(quien)[1] if quien else "freno" if campo == "freno_porque" else "precio"
                 desde = max(quien)[0] if quien else 0
                 if re.search(r"\b(?:promedio|media|m[ií]nimo|m[aá]ximo)\b", antes[desde:], re.I): continue      # compara dos niveles entre si
-                k = next(q for q in NIVELES if z[q]); dice = SI if z["a"] else NO
+                k = next(q for q in NIVELES if z[q]); dice, n = SI if z["a"] else NO, niveles(foto, m)
+                if z["fuera"] and (sujeto != "freno" or "minimo" not in k): continue       # un freno fuera del minimo va por debajo
+                if k == "minimo_reciente":                           # solo es falso si queda por encima de los dos minimos que conocemos
+                    if z["a"] or not {"minimo_20_dias", "minimo_7_dias"} <= set(n): continue
+                    n = dict(n, minimo_reciente=max(n["minimo_20_dias"], n["minimo_7_dias"]))
                 suyas = {v: tiene[v]} if v in tiene else tiene
                 valores = [p] if sujeto == "precio" else _frenos(o, p, tiene, v, campo)
-                contra = [c["entrada"] for c in suyas.values()] if k == "entrada" else [niveles(foto, m)[k]] if k in niveles(foto, m) else []
+                contra = [c["entrada"] for c in suyas.values()] if k == "entrada" else [n[k]] if k in n else []
                 pares = [(x, y) for x in valores for y in contra]
-                if pares and all(abs(x / y - 1) > .001 and lado(x, y) != dice for x, y in pares):
+                if pares and all(abs(x / y - 1) > .0001 and lado(x, y) != dice for x, y in pares):
                     x, y = pares[0]
                     mal.append(f"{campo}: escribiste «{f.strip()}», pero el {sujeto} ({round(x, 2)}) está {lado(x, y)} del {NIVELES[k][0]} ({round(y, 2)}).")
             z = ASEGURA.search(f)

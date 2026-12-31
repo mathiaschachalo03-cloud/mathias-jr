@@ -94,6 +94,14 @@ class Comparaciones(unittest.TestCase):
                   dict(activa={"accion": "mantener", "porque": "el precio sigue por encima de su precio de entrada"})):
             with self.subTest(k): self.assertEqual(len(comparar.contradicciones(respuesta(**k), foto(MOMENTO_8), "BTC-USD", X.VERSIONES)), 1)
 
+    def test_minimo_reciente_y_diferencias_pequenas(self):
+        f = foto(); f["activos"]["BTC-USD"]["tecnico"]["minimo_7d"] = 82550
+        ve = lambda texto, freno: len(comparar.contradicciones(respuesta(freno_porque=texto, freno_pct=freno), f, "BTC-USD", X.VERSIONES))
+        for texto, freno, n in (("Por debajo del mínimo reciente", .3, 1), ("Fuera de los mínimos recientes", .3, 1), ("Colocado fuera del mínimo reciente de 20 días", 3, 1), ("Por debajo del mínimo reciente", 2, 0), ("Fuera del ruido diario", .3, 0),
+                                ("Por debajo del mínimo de 20 días", 9.8, 1), ("Por debajo del mínimo de 20 días", 9.9, 0)):
+            with self.subTest(texto=texto, freno=freno):
+                self.assertEqual(ve(texto, freno), n)
+
     def test_no_acusa_lo_que_es_cierto_ni_lo_que_no_es_una_afirmacion(self):
         for t in ("El precio está por encima de su promedio de 200 días.", "Está por debajo del máximo de 20 días y por encima del mínimo de 20 días.", "Si el precio cae por debajo del mínimo de 20 días, la idea muere.",
                   "No se compra cuando está bajo el promedio de 200 días.", "Hay que esperar a que esté sobre el máximo de 20 días.", "Ethereum va con Bitcoin y sigue bajo su promedio de 200 días.",
