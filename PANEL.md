@@ -60,7 +60,7 @@ Ninguna todavia.
 
 ## Que opinaron los agentes
 
-Nada todavia.
+- 31/12/2026 01:10 · ETH-USD: Hold, no compro
 
 ## Que ha aprendido
 
