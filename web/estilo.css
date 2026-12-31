@@ -127,3 +127,4 @@ body[data-v=inicio] nav{display:none}
  .din{font-size:24px}#meta .d{font-size:42px}.quien{flex-wrap:wrap;gap:0 18px}.compara,.gente{margin-top:20px}.compara tbody td{font-size:16px;padding-left:10px}.compara thead th{padding-left:6px}.compara th button{font-size:18px}.compara .de{display:none}
  nav a{font-size:12px}.rej .doble{grid-column:auto}.cree .d{font-size:52px}#v-ia .compara tbody td{font-size:15px;padding-left:8px}#v-ia .compara thead th{font-size:12px}.mov li{font-size:17px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.pulso{display:none}}
+@media(max-width:900px){.examen th,.examen td{font-size:13.5px;padding-left:4px}.examen th:first-child{padding-left:0}.examen thead th{font-size:11.5px}}
