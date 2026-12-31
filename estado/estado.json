@@ -1,8 +1,8 @@
 {
  "version": 1,
  "inicio": 1798610400,
- "ultimo": 1798632000,
- "revisado": 1798672127,
+ "ultimo": 1798653600,
+ "revisado": 1798675722,
  "reglas": {
   "entrada_dias": 20,
   "salida_dias": 10,
@@ -58,8 +58,8 @@
   }
  },
  "hold_inicio": 48626.15,
- "hold": -0.007983709896835278,
- "hold_pico": 1.0,
+ "hold": 0.02465946203843017,
+ "hold_pico": 1.0246594620384302,
  "hold_caida": 0.008003197867813894,
  "copia": null,
  "pendientes": [],
@@ -67,6 +67,10 @@
  "aprendizaje": [
   {
    "t": 1798639434,
+   "texto": "Revisó las reglas y ningún cambio fue mejor. Todo sigue igual."
+  },
+  {
+   "t": 1798675722,
    "texto": "Revisó las reglas y ningún cambio fue mejor. Todo sigue igual."
   }
  ],
@@ -79,9 +83,17 @@
    "hold": -0.007983709896835278,
    "rapida": 0.0,
    "grandes": 0.0
+  },
+  {
+   "t": 1798653600,
+   "reglas": 0.0,
+   "ia": 0.0,
+   "hold": 0.02465946203843017,
+   "rapida": 0.0,
+   "grandes": 0.0
   }
  ],
- "semana": 2973,
+ "semana": 2974,
  "hay_clave": true,
  "inicios": {
   "rapida": {
@@ -96,6 +108,6 @@
  "claves": {
   "principal": "bien",
   "repuesto": "bien",
-  "t": 1798672131
+  "t": 1798675760
  }
 }
