@@ -1,5 +1,5 @@
 """Reconstruye lo que el bot habria visto en un momento del pasado, usando SOLO lo que ya existia entonces. No guarda nada."""
-import csv, datetime, io, json, sys, zipfile, urllib.request
+import csv, datetime, io, json, re, sys, zipfile, urllib.request
 from bot import fuentes as F, situacion as S
 
 H, D = 3600, 86400
@@ -30,8 +30,10 @@ def dolar(t):
 
 
 def tasas(t):
-    a = una_vez(("tes", dia(t)), lambda: F.tasas(t - D))      # el dato de un dia sale al cierre: se usa el del dia anterior
-    return a if a and a["fecha"] < dia(t) else None
+    """Se borran del archivo del Tesoro los dias que en ese momento todavia no existian."""
+    def antes(u):
+        return re.sub(r"<m:properties>.*?</m:properties>", lambda e: e[0] if (f := re.search(r"NEW_DATE[^>]*>([\d-]{10})", e[0])) and f[1] < dia(t) else "", F.pedir(u), flags=re.S)
+    return una_vez(("tes", dia(t)), lambda: F.tasas(t, antes))
 
 
 def tasa_fed(t):
