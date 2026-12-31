@@ -251,7 +251,7 @@ class Revision(Base):
             for n, t in zip(p[::2], p[1::2]):
                 if "pip install" in t or "agentes opinar" in t or "agentes probar" in t or "secrets.GEMINI_API_KEY }}" in t or "secrets.GEMINI_API_KEY_REPUESTO }}" in t:
                     ajeno[f.stem + "/" + n] = t
-        self.assertEqual(set(ajeno), {"mathias-jr/agentes", "mathias-jr/claves", "mathias-jr/principal", "probar/agentes", "probar/fuentes", "probar/principal", "comprobar/agentes"})
+        self.assertEqual(set(ajeno), {"mathias-jr/agentes", "mathias-jr/claves", "mathias-jr/principal", "probar/agentes", "probar/fuentes", "probar/obediencia", "probar/principal", "comprobar/agentes"})
         for t in ajeno.values():
             self.assertNotIn(": write", t); self.assertIn("persist-credentials: false", t); self.assertNotIn("guardar.sh", t)
 

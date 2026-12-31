@@ -71,5 +71,5 @@ def mirar(t, precio, dias, seis, hace24, costo_anual=None, fondos_=None, evento_
     if costo_anual is not None and (costo_anual > 30 or costo_anual < -20): sit.append("deuda_extrema")
     if utc(t).weekday() >= 5: sit.append("fin_de_semana")
     if evento_horas is not None and evento_horas <= 24: sit.append("evento_cerca")
-    return {"tipo": tipo, "situaciones": sit, "contra_promedio_200_dias_pct": round((precio / m200 - 1) * 100, 1) if m200 else None, "promedio_200_sube": None if antes200 is None else m200 > antes200,
+    return {"tipo": tipo, "situaciones": sit, "contra_promedio_200_dias_pct": round((precio / m200 - 1) * 100, 1) if m200 else None, "promedio_200_dias": round(m200, 2) if m200 else None, "promedio_200_sube": None if antes200 is None else m200 > antes200,
             "maximo_20_dias": alto, "minimo_20_dias": bajo, "rango_estrecho": est}
