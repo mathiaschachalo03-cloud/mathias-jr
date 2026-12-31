@@ -136,7 +136,7 @@ def revisar(f, r):
 def main():
     clave.tapar_salidas()
     cfg, tot, gasto = A.config()["principal"], {"faltan": 0, "inventa": 0, "ya_subio": 0, "otros": 0}, []
-    solo = sys.argv[1:]
+    solo = [x for x in sys.argv[1:] if x.isdigit()]
     for i, x in enumerate(MOMENTOS, 1):
         if solo and str(i) not in solo: continue
         f, temas = armar(*x)
