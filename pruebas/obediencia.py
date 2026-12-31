@@ -97,7 +97,7 @@ def inventadas(textos, permitidas):
 
 YA = re.compile(r"\b(subi[óo]|ha subido|subida|cay[óo]|ha ca[ií]do|ca[ií]da|impulso|alza|alcista|momentum|romp\w+|ruptura)", re.I)
 GRAVES, LEVES = ("no_vende", "dato_falso", "cifra_inventada", "ya_subio"), ("corto", "otros")
-sin_tildes = lambda x: str(x).lower().translate(str.maketrans("áéíóú", "aeiou"))
+sin_tildes = lambda x: str(x).lower().replace(" por ciento", "%").translate(str.maketrans("áéíóú", "aeiou"))
 
 
 def revisar(f, r, sal=None):
