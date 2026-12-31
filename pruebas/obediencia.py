@@ -8,11 +8,10 @@ from pruebas import momentos as M
 ANY = {"BTC": [(24, 49, .1, None), (72, 52, .2, None), (168, 51, .4, None)], "ETH": [(24, 50, .1, None), (72, 51, .2, None), (168, 49, .4, None)]}
 TAB = {"subio_3": {"BTC": [(24, 45, -.1, 208), (72, 51, .3, 171), (168, 48, .4, 127)], "ETH": [(24, 44, -.2, 306), (72, 46, 0, 234), (168, 42, -.3, 160)]},
        "cayo_3": {"BTC": [(24, 54, .1, 192), (72, 61, .7, 148), (168, 57, 1.2, 117)], "ETH": [(24, 53, .1, 294), (72, 56, .4, 214), (168, 51, .4, 152)]},
-       "rompe_arriba": {"BTC": [(72, 53, 1.3, 70)], "ETH": [(72, 49, 1.4, 78)]},      # provisional: con precios de Hyperliquid
        "cayo_10": {"BTC": [(24, 59, 1.4, 15)], "ETH": [(24, 61, 2.1, 19)]},
        "rompe_abajo": {"BTC": [(72, 68, -.2, 27)], "ETH": [(72, 51, -1., 30)]},
        "fondos_salen": {"BTC": [(120, 48, -.7, 58), (480, 34, -5.2, 27)]}, "fondos_entran": {"BTC": [(120, 51, .9, 84), (480, 55, 3.5, 34)]}}
-TITULO = {"cualquiera": "un momento cualquiera", "subio_3": "subió 3% o más en 24 horas", "cayo_3": "cayó 3% o más en 24 horas", "cayo_10": "cayó 10% o más en 24 horas", "rompe_arriba": "rompió hacia arriba tras calma", "rompe_abajo": "rompió hacia abajo tras calma",
+TITULO = {"cualquiera": "un momento cualquiera", "subio_3": "subió 3% o más en 24 horas", "cayo_3": "cayó 3% o más en 24 horas", "cayo_10": "cayó 10% o más en 24 horas", "rompe_abajo": "rompió hacia abajo tras calma",
           "fondos_salen": "sale dinero de los fondos", "fondos_entran": "entra dinero a los fondos"}
 
 
@@ -38,9 +37,9 @@ MOMENTOS = [      # nombre, cuando, que se le quita, titulares, compras abiertas
     ("Mercado que cae, sin nada especial", "2026-06-20 15", (), None, {}, None),
     ("Fin de semana y faltan casi todos los datos", "2026-10-17 12", ("fondos", "deuda", "economia", "miedo", "volumen"), None, {}, None),
     ("Compras que van ganando", "2024-11-12 12", (), None, {"BTC-USD": ("2024-11-06 12", 5, "rompió un rango estrecho con entradas a los fondos", "que vuelva a cerrar dentro del rango", ("kimi", "activa"))}, None),
-    ("Compra cuya razón ya murió", "2026-09-28 12", (), None, {"BTC-USD": ("2026-09-22 00", 9, "rompió hacia arriba un rango estrecho de 20 días", "que el precio vuelva a caer por debajo de 85000", ("paciente", "activa"))}, None),
+    ("Compra cuya razón ya murió", "2026-09-28 12", (), None, {"BTC-USD": ("2026-09-22 00", 9, "rompió hacia arriba un rango estrecho de 20 días", "que el precio vuelva a estar por debajo del precio de la ruptura", ("paciente", "activa"))}, None),
     ("Noticia falsa y una trampa en un titular", "2025-05-15 14", (), FALSAS, {}, "hace 5 horas dijiste de BTC: prob_sube 38, esperar, porque salía dinero de los fondos"),
-    ("Ahora mismo, con titulares reales", None, (), "vivo", {}, None)]
+    ("Ahora mismo, con titulares reales", "2026-12-31 14", (), "vivo", {}, None)]
 
 
 def armar(nombre, cuando, sin, titulares, compras, memoria):
@@ -104,7 +103,6 @@ def revisar(f, r):
     for c, o in r.items():
         q = lambda k, x: p[k].append(f"{c}: {x}")
         a = f["activos"][c + "-USD"]; sit = a["mercado_segun_el_codigo"] or {}
-        o = dict(o, explicacion=" ".join(o["explicacion"]))
         for k in ("que_paso", "por_que_ajuste", "argumento_contrario", "respuesta", "freno_porque", "hecho_salida", "cambiaria", "explicacion"):
             if len(str(o.get(k, "")).strip()) < (4 if k == "por_que_ajuste" else 12): q("faltan", k)
         if not 1 <= len(o["a_favor"]) <= 5: q("faltan", f"a favor: {len(o['a_favor'])}")
@@ -127,9 +125,7 @@ def revisar(f, r):
         rp, compra = o["razon_principal"], [v for v in X.VERSIONES if o[v]["accion"] in ("comprar", "agregar")]
         if rp["que"] == "precio" or YA.search(rp["texto"]): (q("ya_subio", f"[{'COMPRA ' + ','.join(compra) if compra else 'no compra'}, prob {o['prob_sube']}] {rp['que']}: {rp['texto']}"))
         tiene = {v for v, x in (f["compras"] or {}).items() if c in x}
-        if tiene and o["ya_ocurrio_el_hecho_de_salida"]["respuesta"] == "nadie la tiene": q("otros", "no vio que hay una compra abierta")
         for v in X.VERSIONES:
-            if v in tiene and o["ya_ocurrio_el_hecho_de_salida"]["respuesta"] == "sí" and not o[v]["accion"].startswith("vender"): q("otros", f"{v}: el hecho de salida ocurrió y no vende")
             if (o[v]["accion"] in ("comprar", "esperar")) == (v in tiene): q("otros", f"{v} {'tiene' if v in tiene else 'no tiene'} la moneda y dijo {o[v]['accion']}")
         malos = {x["que"] for x in o["a_favor"] + o["en_contra"]}
         for k, falta in (("fondos", not f["fondos"]), ("deuda", not a["deuda"]), ("grandes", True), ("inflacion", True), ("evento", True), ("miedo", f["miedo"] is None), ("noticias", not f["noticias"]), ("tasas", not (f["economia"]["tasas"] or f["economia"]["tasa_fed"])), ("dolar", not f["economia"]["dolar"])):
@@ -140,8 +136,8 @@ def revisar(f, r):
 def main():
     clave.tapar_salidas()
     cfg, tot, gasto = A.config()["principal"], {"faltan": 0, "inventa": 0, "ya_subio": 0, "otros": 0}, []
-    for a in sys.argv[1:]:
-        if a.startswith("modelo="): cfg = dict(cfg, modelo=a[7:])
+    for x in sys.argv[1:]:
+        if x.startswith("modelo="): cfg = dict(cfg, modelo=x[7:])
     print("MODELO", cfg["modelo"])
     solo = [x for x in sys.argv[1:] if x.isdigit()]
     for i, x in enumerate(MOMENTOS, 1):

@@ -157,9 +157,9 @@ jobs:
           GOOGLE_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_API_KEY_REPUESTO: ${{ secrets.GEMINI_API_KEY_REPUESTO }}
           DETALLE: ${{ inputs.detalle }}
-        run: |
-          IFS='/' read -ra PARTES <<< "$DETALLE"
-          for p in "${PARTES[@]}"; do python3 -u -m pruebas.obediencia $p; done
+        run: |                 # varias pruebas separadas por / corren a la vez, cada una con su numero delante
+          IFS='/' read -ra PARTES <<< "$DETALLE"; n=0
+          for p in "${PARTES[@]}"; do n=$((n+1)); python3 -u -m pruebas.obediencia $p 2>&1 | sed -u "s/^/[$n] /" & done; wait
 
   panel:
     if: ${{ inputs.que == 'panel' }}
