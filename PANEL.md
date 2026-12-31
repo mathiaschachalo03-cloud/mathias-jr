@@ -1,6 +1,6 @@
 # Mathias Jr.
 
-**Dinero de mentira.** Ultima revision: 31/12/2026 06:08 (hora de Ecuador).
+**Dinero de mentira.** Ultima revision: 31/12/2026 06:59 (hora de Ecuador).
 
 | Alcancia | Resultado | Peor caida | Operaciones | Aciertos |
 |---|---|---|---|---|
@@ -14,7 +14,7 @@
 
 ## Puerta a dinero real: Solo reglas
 
-**CERRADA**
+**CERRADA** (vuelta 1 de 2)
 
 - Falta: 100 operaciones cerradas (0)
 - Falta: Ganancia despues de comisiones (-0.0%)
@@ -23,7 +23,7 @@
 
 ## Puerta a dinero real: Reglas + agentes
 
-**CERRADA**
+**CERRADA** (vuelta 1 de 2)
 
 - Falta: 100 operaciones cerradas (0)
 - Falta: Ganancia despues de comisiones (+0.0%)
@@ -32,7 +32,7 @@
 
 ## Puerta a dinero real: Rapida
 
-**CERRADA**
+**CERRADA** (vuelta 1 de 2)
 
 - Falta: 100 operaciones cerradas (0)
 - Falta: Ganancia despues de comisiones (-0.0%)
@@ -41,7 +41,7 @@
 
 ## Puerta a dinero real: Copia a los grandes
 
-**CERRADA**
+**CERRADA** (vuelta 1 de 2)
 
 - Falta: 100 operaciones cerradas (0)
 - Falta: Ganancia despues de comisiones (+0.0%)
