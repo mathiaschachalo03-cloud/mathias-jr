@@ -278,13 +278,17 @@ Además:
 
 ## NOTAS PARA QUIEN LO PROGRAMA (la IA no las lee)
 
+- **Desde el 31-dic-2026** funcionan tres versiones con dinero de mentira: Activa, Paciente y Kimi estricta (`bot/nuevas.py`). Los datos económicos que frenan a Kimi (regla 6) son la Fed, la inflación y el empleo de EE. UU.; faltan Europa y Japón.
+
 - **Lo que se corrigió de Kimi, y solo esto:** los precios salen de Coinbase y no de Binance; el filtro crítico tiene 12 preguntas porque falta el archivo G; donde un paso dice "más de 2%" con comisión de 0,90%, vale su propia Regla 25, que da 3,6%; para llamar "sube" al mercado se usa su Regla 16 (promedio de 200 días subiendo), porque el paso 2 pide además que aumente el movimiento y las dos no coinciden; y se aclara que nada está garantizado.
 - **Dos versiones con este mismo cerebro:**
 
 | | EXPERTA KIMI | EXPERTA PACIENTE (dinero de Matías) |
 |---|---|---|
 | Riesgo por operación | 1% | 2% máximo |
-| Primera compra | La que dé la cuenta del freno | $10 |
+| Primera compra | La que dé la cuenta del freno | Hasta 30% del dinero ($60 de $200), sin pasar 2% de riesgo. Antes eran $10: lo cambió Matías el 31-dic-2026 |
+| Dinero que sale de los fondos | Bloquea en Bitcoin desde −100 millones | Bloquea si el promedio de 5 días es de salida, o si falta el dato |
+| Nota del Crítico, en otra consulta | 20 o más compra; 15 a 19, la mitad | 20 de 24 o más |
 | Agregar | Reglas 36 y 24 | Solo si lo asegurado cubre todo lo nuevo |
 | Freno sobre la entrada | Al avanzar 1,5 veces el riesgo | Al ganar lo mismo que arriesgaba |
 | Freno del día | −3% | −5% |

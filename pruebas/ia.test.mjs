@@ -27,7 +27,7 @@ test('aciertos: las predicciones seguidas no cuentan como pruebas aparte', () =>
 });
 test('camino: dice donde se detiene', () => {
   const c = { comisiones: [.0025, .009], veces_comision: 3, versiones: { atrevida: { desde: 55 } } }, s = estado(), de = (o, x = s) => { x.analisis.activos['BTC-USD'] = op(o); const r = I.camino(x, c, 'BTC-USD', .01, '7 min'); sano(r); return r; };
-  assert.deepEqual(de({ seguridad: 53 }).map(z => z.ok), [true, true, true, false, false]); assert.equal(de({ seguridad: 53 })[3].b, 'Falta 2'); assert.equal(de({ espera_pct: 1 })[3].b, 'Gana poco');
+  assert.deepEqual(de({ seguridad: 53 }).map(z => z.ok), [true, true, true, false, false]); assert.equal(de({ seguridad: 53 })[3].b, 'Falta 2'); assert.equal(de({ espera_pct: 1 })[3].b, 'Gana poco'); assert.equal(de({ direccion: 'baja', seguridad: 90 })[3].b, 'No compra'); assert.equal(de({ direccion: 'baja', seguridad: 90 })[3].ok, false);
   s.versiones.atrevida.posiciones['BTC-USD'] = pos(); assert.deepEqual(de({}).map(z => z.ok), [true, true, true, true, true]); sano(I.camino(null, c, 'BTC-USD', null, '1 min'));
 });
 test('ideas y cuentas grandes', () => {

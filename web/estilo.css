@@ -79,7 +79,7 @@ body[data-v=inicio] nav{display:none}
 
 /* ---- la IA principal ---- */
 .centro{max-width:none;margin:0 0 14px}
-.vio{display:grid;gap:8px;margin:12px 0 10px}.vio li{display:grid;grid-template-columns:48px minmax(0,1fr);gap:4px 10px;font-size:16px;line-height:1.4}.vio b{font-weight:500}.vio span{overflow-wrap:anywhere}
+.vio{display:grid;gap:8px;margin:12px 0 10px}.vio li{display:grid;grid-template-columns:48px minmax(0,1fr);gap:4px 10px;font-size:16px;line-height:1.4}.vio b{font-weight:500}.vio.lado2 li{grid-template-columns:78px minmax(0,1fr)}.vio span{overflow-wrap:anywhere}
 #v-ia .compara{margin-top:0}.cree h2{margin-bottom:6px}.cree .d{font-size:62px;font-weight:200;letter-spacing:-.05em;line-height:1.1;margin-left:-.03em}.cree .d small{font-size:19px;letter-spacing:0;font-weight:300;margin-left:8px}.cree>p{font-size:17px;line-height:1.45}.cree .vio{border-top:1px solid var(--line);padding-top:14px}.cree .nota{margin-top:10px}
 .mov li{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:62px;border-top:1px solid var(--line);font-size:18px}.mov small{display:block}.mov{margin-top:14px}.mitad{grid-column:span 1}.rej .doble{grid-column:span 2}
 

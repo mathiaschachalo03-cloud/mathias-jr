@@ -132,6 +132,11 @@ jobs:
           GOOGLE_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_API_KEY_REPUESTO: ${{ secrets.GEMINI_API_KEY_REPUESTO }}
         run: python3 -m bot.nuevas
+      - name: Una compra forzada, para ver al Critico de verdad (en una copia que se tira)
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_REPUESTO: ${{ secrets.GEMINI_API_KEY_REPUESTO }}
+        run: python3 pruebas/forzar_compra.py
       - run: tail -n 1 estado/diario_nuevas/*.jsonl; cat estado/nuevas.json; ls estado/archivo
       - run: python3 -m bot.sitio
       - name: Abrir el panel en Chrome

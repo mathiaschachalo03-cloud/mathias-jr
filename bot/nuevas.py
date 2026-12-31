@@ -331,7 +331,8 @@ def _pensar(cfg, s, ahora, ms, pedir, enviar, grandes, diario, reloj, dormir, ce
                     else: vender(v, m, x["vende"], t, "meta" if x["vende"] >= p["objetivo"] else "plazo"); d["hizo"] = "vendió"
             if o and m not in v["posiciones"] and m not in antes[k]:
                 falta = a["bloqueos"] or bloqueos.mirar(k, m, o, foto)[0]
-                d["falta"] = [simple(y) for y in falta] or [C.texto(o["cambiaria"], 260)]
+                nada = o["base"]["cual"].startswith("un momento cualquiera")
+                d["falta"] = [simple(y).replace("en casos parecidos", "no hay una señal especial: en un momento cualquiera" if nada else "en casos parecidos") for y in falta] or [C.texto(o["cambiaria"], 260)]
             if o and a["propuso"] in ("comprar", "agregar") and a["accion"] not in ("vender todo", "vender una parte"):
                 if a["propuso"] == "agregar" and k == "activa": continue
                 d["quiso"] = a["propuso"] == "comprar"

@@ -68,7 +68,7 @@ Costo de los contratos con deuda muy alto o muy bajo (10); muchos apostando a la
 
 ### 3. DINERO de la EXPERTA PACIENTE, con $200
 
-1. **Primera compra:** $10.
+1. **Primera compra:** $10. *(Cambiado por Matías el 31-dic-2026: hasta 30% del dinero, $60 de $200, sin pasar 2% de riesgo.)*
 2. **Agregar:** solo si lo asegurado por el freno, ya sin comisiones, cubre la pérdida posible de la compra nueva: distancia al freno + comisión de entrada y salida + deslizamiento de la sección 2.
 3. **Después de agregar,** el resultado de toda la posición en el freno no puede ser menor que cero con esos costos.
 4. **Máximo:** sin tope fijo por moneda mientras se cumpla el punto 2. Bitcoin y Ethereum se suman como una sola apuesta.
@@ -1159,7 +1159,7 @@ El programa debe dar estos resultados antes de encenderse:
 5. La posición va perdiendo y la IA pide agregar → rechazado.
 6. Ganancia esperada 1,2% con comisión total de 0,5% → la Kimi puede comprar (mínimo 1%); la Paciente no (mínimo 1,5%).
 7. La cuenta perdió 5% en el día → la Paciente no abre nada nuevo.
-8. La IA pide $80 de entrada en la Paciente → se compra $10.
+8. La IA pide $80 de entrada en la Paciente → se compra $10. *(Desde el 31-dic-2026: como mucho $60.)*
 
 ### Correcciones a los ejemplos de Kimi
 - Ejemplo 1 y 6: calculan el tamaño sin contar comisión ni deslizamiento, aunque sus reglas 24 y 25 lo piden. Usar la cuenta de arriba.

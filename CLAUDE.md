@@ -37,6 +37,14 @@ Despertador → datos y cupo → límites y 4 versiones → IA → panel (misma 
 - Un cambio a la vez, en una copia; se adopta solo si gana con al menos 60 días y 30 operaciones.
 - Panel: NO hay diseño nuevo. Se conserva el estilo Horizonte que ya tiene: mismo fondo oscuro, colores, letras y tarjetas. Solo cambia la información: primero cuánto ganó o perdió hoy en dólares; después qué tan segura está la IA y qué factores vio, en palabras simples. Se conservan "Explícame", el mini diccionario y "Ver detalles". "Dinero de mentira" siempre visible. Antes de publicarlo, mostrarle una captura a Matías y esperar su visto bueno.
 
+## Las tres en prueba (31-dic-2026, manda sobre lo anterior)
+- Archivadas sin borrar (`estado/archivo/`): cuidadosa, normal, sube y baja, y Reglas + agentes. No operan, no gastan cupo ni se ven. Siguen sin cambios: atrevida, reglas, rápida y grandes.
+- Nuevas, $200 cada una, un solo análisis por hora para las tres (`bot/nuevas.py`): **Activa** (montos y límites de la atrevida; la tabla informa), **Paciente** (30 casos o más que paguen 3 veces la comisión, crítico 20 de 24, sin salida de dinero de los fondos, freno y otra salida medible; primera compra hasta 30% y 2% de riesgo con comisión y deslizamiento; agrega solo si lo asegurado cubre toda la pérdida posible; sin tope ni plazo) y **Kimi estricta** (sus reglas al pie de la letra).
+- Toda compra pasa por el crítico, en otra consulta. Si la IA o el crítico no responden, no se compra. Frenos y salidas medibles funcionan sin IA. Freno del día: 5% Activa y Paciente, 3% Kimi.
+- La atrevida va primero y su cupo se protege: las nuevas tienen tope diario y paran al primer cupo agotado.
+- Panel: las tres arriba con "en prueba"; abajo las rivales.
+- Se apagan con `nuevas.activas: false` en config.json. Los 20 momentos y Helium van después, solo si sobra cupo.
+
 ## Cómo hablarle
 Español simple, sin tecnicismos. Lo malo primero. No decir "listo" sin haberlo visto funcionar.
 Pedir permiso solo para borrar, gastar, tocar claves o publicar.
