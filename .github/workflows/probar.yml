@@ -157,7 +157,9 @@ jobs:
           GOOGLE_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_API_KEY_REPUESTO: ${{ secrets.GEMINI_API_KEY_REPUESTO }}
           DETALLE: ${{ inputs.detalle }}
-        run: python3 -u -m pruebas.obediencia $DETALLE
+        run: |
+          IFS='/' read -ra PARTES <<< "$DETALLE"
+          for p in "${PARTES[@]}"; do python3 -u -m pruebas.obediencia $p; done
 
   panel:
     if: ${{ inputs.que == 'panel' }}
