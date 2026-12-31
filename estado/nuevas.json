@@ -1,23 +1,25 @@
 {
  "version": 1,
  "inicio": 1798742984,
- "revisado": 1798754926,
+ "revisado": 1798758636,
  "dia": "2026-12-31",
- "hora": 499654,
+ "hora": 499655,
  "mirado": {
-  "BTC-USD": 1798754700,
-  "ETH-USD": 1798754700,
-  "PAXG-USD": 1798754700
+  "BTC-USD": 1798758300,
+  "ETH-USD": 1798758300,
+  "PAXG-USD": 1798758300
  },
  "precios": {},
  "analisis": {
-  "t": 1798754909,
-  "falta": [],
+  "t": 1798758543,
+  "falta": [
+   "noticias Decrypt"
+  ],
   "activos": {
    "BTC-USD": {
     "calidad": "completa",
-    "mercado": "cae",
-    "que_paso": "Bitcoin subio un 1.4 por ciento en 24 horas y batalla en torno a los 49500 dolares en la ultima sesion del ano.",
+    "mercado": "pánico",
+    "que_paso": "Bitcoin lucha por mantenerse cerca de los 50.000 dólares mientras las acciones de Estados Unidos caen en la última sesión de operaciones del año 2026.",
     "base": {
      "sube_pct": 50,
      "media_pct": 0.06,
@@ -30,39 +32,39 @@
     },
     "prob_sube": 50,
     "ajuste": "sin cambio",
-    "razon": "El mercado se encuentra en tendencia de caida bajo su promedio de 200 dias y no hay una ventaja clara segun la tabla.",
+    "razon": "El régimen actual es de pánico con el precio operando muy por debajo de su promedio de 200 días.",
     "a_favor": [
      {
       "que": "precio",
-      "dato": "El precio (49501.5) esta por encima del minimo de 7 dias (47640.41)."
+      "dato": "El precio (49255.66) está por encima del mínimo de 7 días (47640.41)."
      },
      {
-      "que": "fondos",
-      "dato": "Bitcoin ETFs draw $53M in inflows on penultimate trading day of 2026"
+      "que": "miedo",
+      "dato": "El índice de miedo y euforia se encuentra en 19, marcando miedo extremo."
      }
     ],
     "en_contra": [
      {
       "que": "precio",
-      "dato": "El precio (49501.5) esta por debajo del promedio de 200 dias (68097.68)."
+      "dato": "El precio (49255.66) está por debajo del promedio de 200 días (68097.68)."
      },
      {
       "que": "mercado",
-      "dato": "El precio (49501.5) esta por debajo del maximo de 20 dias (50681.33)."
+      "dato": "El régimen del mercado detectado por el código es pánico."
      }
     ],
-    "contrario": "Podria ser el inicio de un rebote tecnico al mantenerse sobre el minimo de 7 dias.",
-    "respuesta": "El precio sigue por debajo del promedio de 200 dias y las probabilidades estadisticas no cubren las comisiones.",
+    "contrario": "El miedo extremo suele ser una señal de piso y los precios podrían rebotar fuertemente.",
+    "respuesta": "El régimen de pánico y la tendencia general bajista bajo el promedio de 200 días indican que intentar buscar suelo es peligroso.",
     "freno_pct": 5.8,
-    "espera_pct": 1.0,
+    "espera_pct": 1.5,
     "plazo_horas": 24,
-    "cambiaria": "Que el precio supere con volumen el promedio de 200 dias.",
-    "explicacion": "Cuando el mercado general va cuesta abajo, es mejor esperar quietos en lugar de arriesgar dinero en apuestas que estadisticamente pierden frente a las comisiones."
+    "cambiaria": "Un cambio en el régimen de mercado a tendencia alcista consolidada sobre el promedio de 200 días.",
+    "explicacion": "Cuando el mercado entra en pánico y cae por debajo de sus medias de largo plazo, lo más seguro es quedarse al margen y esperar a que pase la tormenta antes de arriesgar dinero."
    },
    "ETH-USD": {
     "calidad": "completa",
     "mercado": "cae",
-    "que_paso": "Ethereum subio un 2.19 por ciento en 24 horas siguiendo de cerca el movimiento de Bitcoin.",
+    "que_paso": "Ethereum muestra una leve recuperación en el corto plazo pero sigue operando bajo su promedio de 200 días en un contexto general débil.",
     "base": {
      "sube_pct": 50,
      "media_pct": 0.05,
@@ -75,35 +77,35 @@
     },
     "prob_sube": 50,
     "ajuste": "sin cambio",
-    "razon": "Ethereum se mantiene bajo su promedio de 200 dias en un mercado de caida.",
+    "razon": "El régimen de mercado es de caída y la cotización se encuentra muy por debajo de la referencia de largo plazo.",
     "a_favor": [
      {
       "que": "precio",
-      "dato": "El precio (1601.44) esta por encima del minimo de 7 dias (1520.53)."
+      "dato": "El precio (1595.58) está por encima del mínimo de 7 días (1520.53)."
      }
     ],
     "en_contra": [
      {
       "que": "precio",
-      "dato": "El precio (1601.44) esta por debajo del promedio de 200 dias (2033.1)."
+      "dato": "El precio (1595.58) está por debajo del promedio de 200 días (2033.1)."
      },
      {
       "que": "mercado",
-      "dato": "El precio (1601.44) esta por debajo del maximo de 20 dias (1624.4)."
+      "dato": "El régimen del mercado según el código es cae."
      }
     ],
-    "contrario": "Ethereum subio un poco mas que Bitcoin en las ultimas horas.",
-    "respuesta": "Van de la mano la mayor parte del tiempo y Ethereum sufre caidas mayores cuando el mercado general cae.",
+    "contrario": "Ethereum tiene una ganancia porcentual positiva en 7 días que podría atraer compradores.",
+    "respuesta": "El mercado general sigue en tendencia bajista y Ethereum suele sufrir caídas más agresivas que Bitcoin en estos periodos.",
     "freno_pct": 6.8,
     "espera_pct": 1.5,
     "plazo_horas": 24,
-    "cambiaria": "Que Bitcoin inicie una tendencia alcista clara con entradas masivas de capital.",
-    "explicacion": "Ethereum suele exagerar los movimientos de Bitcoin, por lo que comprarlo cuando el mercado principal esta debil es asumir un riesgo innecesario."
+    "cambiaria": "Que Bitcoin recupere su tendencia alcista principal y arrastre a Ethereum con un volumen superior al promedio.",
+    "explicacion": "Ethereum actúa como un amplificador del mercado: si la tendencia general es a la baja, este activo suele sufrir más, por lo que es mejor conservar el dinero."
    },
    "PAXG-USD": {
     "calidad": "completa",
     "mercado": "cae",
-    "que_paso": "El oro digital se mantuvo estable con una ligera alza del 1.14 por ciento en 24 horas en un entorno de calma.",
+    "que_paso": "El oro digital mantiene una relativa estabilidad en un entorno de tasas altas y un dólar fuerte al cierre del año.",
     "base": {
      "sube_pct": 50,
      "media_pct": 0.02,
@@ -116,30 +118,30 @@
     },
     "prob_sube": 50,
     "ajuste": "sin cambio",
-    "razon": "Se encuentra en un mercado de caida con baja volatilidad y sin una senal clara de ruptura.",
+    "razon": "El activo se mueve en un rango estrecho pero se mantiene bajo su promedio móvil de referencia a largo plazo.",
     "a_favor": [
      {
       "que": "precio",
-      "dato": "El precio (3552.71) esta por encima del minimo de 7 dias (3496.57)."
+      "dato": "El precio (3554.38) está por encima del mínimo de 7 días (3496.57)."
      }
     ],
     "en_contra": [
      {
       "que": "precio",
-      "dato": "El precio (3552.71) esta por debajo del promedio de 200 dias (4068.39)."
+      "dato": "El precio (3554.38) está por debajo del promedio de 200 días (4068.39)."
      },
      {
       "que": "mercado",
-      "dato": "El precio (3552.71) esta por debajo del maximo de 20 dias (3723.85)."
+      "dato": "El régimen del mercado según el código es cae con situaciones de calma."
      }
     ],
-    "contrario": "Es un activo de refugio que podria proteger ante caidas en criptomonedas.",
-    "respuesta": "Se mueve poco y las comisiones reducen demasiado el margen de ganancia esperado.",
-    "freno_pct": 2.1,
+    "contrario": "Al estar respaldado por oro físico, podría actuar como refugio ante la caída de las criptomonedas.",
+    "respuesta": "El oro también experimenta presiones bajistas cuando las tasas de interés se mantienen elevadas.",
+    "freno_pct": 2.2,
     "espera_pct": 1.0,
     "plazo_horas": 24,
-    "cambiaria": "Un cambio drastico en las tasas de interes o una crisis que dispare la demanda de oro.",
-    "explicacion": "El oro digital se mueve muy despacio, por lo que las comisiones se comen practicamente todo lo que podria ganarse en operaciones cortas."
+    "cambiaria": "Un cambio en las políticas de los bancos centrales que debilite al dólar de forma sostenida.",
+    "explicacion": "El oro digital se mueve con mucha más calma que las criptomonedas, por lo que las pequeñas variaciones de precio no compensan los costos de operación."
    }
   }
  },
@@ -443,13 +445,73 @@
     "media_menos_comision_pct": -0.48,
     "cual": "un momento cualquiera, a 24 horas"
    }
+  },
+  {
+   "moneda": "BTC-USD",
+   "t": 1798758636,
+   "vence": 1798845036,
+   "precio": 49255.595,
+   "direccion": "sube",
+   "seguridad": 50,
+   "espera_pct": 1.5,
+   "plazo_horas": 24,
+   "base": {
+    "sube_pct": 50,
+    "media_pct": 0.06,
+    "mediana_pct": -0.01,
+    "casos": 2008,
+    "margen_pct": 2,
+    "comision_pct": 0.5,
+    "media_menos_comision_pct": -0.44,
+    "cual": "un momento cualquiera, a 24 horas"
+   }
+  },
+  {
+   "moneda": "ETH-USD",
+   "t": 1798758636,
+   "vence": 1798845036,
+   "precio": 1596.205,
+   "direccion": "sube",
+   "seguridad": 50,
+   "espera_pct": 1.5,
+   "plazo_horas": 24,
+   "base": {
+    "sube_pct": 50,
+    "media_pct": 0.05,
+    "mediana_pct": 0.03,
+    "casos": 2008,
+    "margen_pct": 2,
+    "comision_pct": 0.5,
+    "media_menos_comision_pct": -0.45,
+    "cual": "un momento cualquiera, a 24 horas"
+   }
+  },
+  {
+   "moneda": "PAXG-USD",
+   "t": 1798758636,
+   "vence": 1798845036,
+   "precio": 3553.83,
+   "direccion": "sube",
+   "seguridad": 50,
+   "espera_pct": 1.0,
+   "plazo_horas": 24,
+   "base": {
+    "sube_pct": 50,
+    "media_pct": 0.02,
+    "mediana_pct": -0.0,
+    "casos": 600,
+    "margen_pct": 4,
+    "comision_pct": 0.5,
+    "media_menos_comision_pct": -0.48,
+    "cual": "un momento cualquiera, a 24 horas"
+   }
   }
  ],
  "notas": {},
  "ultimas": [],
  "ia": {
   "ok": true,
-  "t": 1798754909,
+  "t": 1798758543,
   "detalle": "",
   "fallas": 0,
   "uso": [
@@ -457,7 +519,7 @@
     "clave": "principal",
     "motivo": null,
     "modelo": "gemini-3.5-flash-lite",
-    "palabras": 20336
+    "palabras": 21800
    }
   ]
  },
@@ -525,6 +587,21 @@
   },
   {
    "t": 1798754926,
+   "activa": [
+    0.0,
+    0.0
+   ],
+   "paciente": [
+    0.0,
+    0.0
+   ],
+   "kimi": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "t": 1798758636,
    "activa": [
     0.0,
     0.0
@@ -611,6 +688,14 @@
      "ETH-USD": 1010798454,
      "PAXG-USD": 18084635
     }
+   },
+   {
+    "t": 1798758543,
+    "a": {
+     "BTC-USD": 2889075048,
+     "ETH-USD": 1003806594,
+     "PAXG-USD": 18086853
+    }
    }
   ]
  },
@@ -679,20 +764,19 @@
  "critica": {},
  "ultima": {
   "activa": {
-   "t": 1798754909,
+   "t": 1798758543,
    "que": "Esperó",
    "moneda": "BTC",
-   "porque": "El contexto general sigue siendo bajista a pesar de movimientos menores.",
+   "porque": "No hay evidencia suficiente en este nivel de precio para justificar asumir el riesgo completo.",
    "falto": "la IA ve 50 de 100 de que suba y pide 55",
    "detalle": {
     "BTC": {
      "hizo": "esperó",
      "quiso": false,
      "prob": 50,
-     "porque": "El contexto general sigue siendo bajista a pesar de movimientos menores.",
+     "porque": "No hay evidencia suficiente en este nivel de precio para justificar asumir el riesgo completo.",
      "falta": [
-      "la IA ve 50 de 100 de que suba y pide 55",
-      "espera ganar 1,0% y pide 1,5%, para pagar bien la comisión"
+      "la IA ve 50 de 100 de que suba y pide 55"
      ],
      "bloqueos": [],
      "anotado": [],
@@ -702,7 +786,7 @@
      "hizo": "esperó",
      "quiso": false,
      "prob": 50,
-     "porque": "El riesgo supera la ventaja actual.",
+     "porque": "El riesgo supera la ventaja estadística esperada para el corto plazo.",
      "falta": [
       "la IA ve 50 de 100 de que suba y pide 55"
      ],
@@ -714,7 +798,7 @@
      "hizo": "esperó",
      "quiso": false,
      "prob": 50,
-     "porque": "Esperamos una direccion mas clara del dolar y las tasas.",
+     "porque": "El mercado muestra un comportamiento lateral sin la fuerza suficiente para operar.",
      "falta": [
       "la IA ve 50 de 100 de que suba y pide 55",
       "espera ganar 1,0% y pide 1,5%, para pagar bien la comisión"
@@ -726,17 +810,17 @@
    }
   },
   "paciente": {
-   "t": 1798754909,
+   "t": 1798758543,
    "que": "Esperó",
    "moneda": "BTC",
-   "porque": "Faltan senales claras de entrada con ventaja estadistica suficiente.",
+   "porque": "Las condiciones de pánico y la falta de una ventaja clara en la tabla impiden abrir operaciones.",
    "falto": "no hay una señal especial: en un momento cualquiera ganó 0,1% de media y pide ganar 1,5%, para pagar bien la comisión",
    "detalle": {
     "BTC": {
      "hizo": "esperó",
      "quiso": false,
      "prob": 50,
-     "porque": "Faltan senales claras de entrada con ventaja estadistica suficiente.",
+     "porque": "Las condiciones de pánico y la falta de una ventaja clara en la tabla impiden abrir operaciones.",
      "falta": [
       "no hay una señal especial: en un momento cualquiera ganó 0,1% de media y pide ganar 1,5%, para pagar bien la comisión"
      ],
@@ -748,7 +832,7 @@
      "hizo": "esperó",
      "quiso": false,
      "prob": 50,
-     "porque": "No cumple con los requisitos minimos de esperanza matematica tras comisiones.",
+     "porque": "El precio está bajo el promedio de 200 días, lo cual desaconseja compras nuevas.",
      "falta": [
       "no hay una señal especial: en un momento cualquiera ganó 0,1% de media y pide ganar 1,5%, para pagar bien la comisión"
      ],
@@ -760,7 +844,7 @@
      "hizo": "esperó",
      "quiso": false,
      "prob": 50,
-     "porque": "No hay ventaja comprobada para justificar la operacion hoy.",
+     "porque": "No se observa una ruptura clara ni una señal de entrada válida según el modelo.",
      "falta": [
       "no hay una señal especial: en un momento cualquiera ganó 0,0% de media y pide ganar 1,5%, para pagar bien la comisión"
      ],
@@ -771,20 +855,20 @@
    }
   },
   "kimi": {
-   "t": 1798754909,
+   "t": 1798758543,
    "que": "Esperó",
    "moneda": "BTC",
-   "porque": "La probabilidad historica no supera el costo de comision y el mercado esta cayendo.",
+   "porque": "El mercado se encuentra en régimen de pánico y la ganancia esperada no supera las comisiones.",
    "falto": "no hay una señal especial: en un momento cualquiera ganó 0,1% de media y pide ganar 1,0%, para pagar bien la comisión",
    "detalle": {
     "BTC": {
      "hizo": "esperó",
      "quiso": false,
      "prob": 50,
-     "porque": "La probabilidad historica no supera el costo de comision y el mercado esta cayendo.",
+     "porque": "El mercado se encuentra en régimen de pánico y la ganancia esperada no supera las comisiones.",
      "falta": [
       "no hay una señal especial: en un momento cualquiera ganó 0,1% de media y pide ganar 1,0%, para pagar bien la comisión",
-      "el precio está 27,3% bajo su promedio de 200 días"
+      "el precio está 27,7% bajo su promedio de 200 días"
      ],
      "bloqueos": [],
      "anotado": [],
@@ -794,11 +878,11 @@
      "hizo": "esperó",
      "quiso": false,
      "prob": 50,
-     "porque": "Bajo el promedio de 200 dias y sin ventaja clara en la tabla estadistica.",
+     "porque": "El régimen de mercado es bajista y no hay señales suficientes para justificar una compra.",
      "falta": [
       "no hay una señal especial: en un momento cualquiera ganó 0,1% de media y pide ganar 1,0%, para pagar bien la comisión",
-      "el precio está 21,2% bajo su promedio de 200 días",
-      "Ethereum sin viento a favor (en 90 días cambió -40,0%)",
+      "el precio está 21,5% bajo su promedio de 200 días",
+      "Ethereum sin viento a favor (en 90 días cambió -40,2%)",
       "la única razón es que el precio se movió"
      ],
      "bloqueos": [],
@@ -809,10 +893,10 @@
      "hizo": "esperó",
      "quiso": false,
      "prob": 50,
-     "porque": "Baja ganancia esperada frente a las comisiones en un mercado lateral con sesgo bajista.",
+     "porque": "El movimiento esperado es muy pequeño y las comisiones superan la ventaja potencial.",
      "falta": [
       "no hay una señal especial: en un momento cualquiera ganó 0,0% de media y pide ganar 1,0%, para pagar bien la comisión",
-      "el precio está 12,7% bajo su promedio de 200 días",
+      "el precio está 12,6% bajo su promedio de 200 días",
       "la única razón es que el precio se movió",
       "el precio está muy quieto y todavía no rompe hacia ningún lado"
      ],
@@ -938,11 +1022,34 @@
      "activa": "esperar"
     }
    }
+  },
+  {
+   "t": 1798758543,
+   "d": {
+    "BTC": {
+     "prob_sube": 50,
+     "kimi": "esperar",
+     "paciente": "esperar",
+     "activa": "esperar"
+    },
+    "ETH": {
+     "prob_sube": 50,
+     "kimi": "esperar",
+     "paciente": "esperar",
+     "activa": "esperar"
+    },
+    "PAXG": {
+     "prob_sube": 50,
+     "kimi": "esperar",
+     "paciente": "esperar",
+     "activa": "esperar"
+    }
+   }
   }
  ],
  "uso": {
   "jornada": 20818,
-  "van": 6,
+  "van": 7,
   "sin_cupo": false,
   "dias": []
  }
