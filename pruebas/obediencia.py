@@ -1,6 +1,6 @@
 """La IA obedece el cerebro nuevo? 10 momentos distintos con el modelo de siempre. Solo mira: no compra y no guarda nada.
 Revisa 3 cosas: si completa todos los puntos, si inventa cifras y si usa 'ya subio' como razon principal."""
-import json, re, sys, time
+import io, json, re, sys, time, urllib.error
 from bot import archivos as A, cerebro as C, clave, experta as X, fuentes as F, situacion as S
 from pruebas import momentos as M
 
@@ -133,12 +133,38 @@ def revisar(f, r):
     return p
 
 
+class SinCupo(Exception): pass
+
+
+def cuidadoso(modelo, llave, cuerpo):
+    """Para no quitarle la IA al bot de cada hora: no pregunta cerca de su turno (minuto 7) y para con el primer 'cupo agotado', sin tocar la clave de repuesto."""
+    while 4 <= time.gmtime().tm_min < 13: time.sleep(15)
+    try: return C.enviar(modelo, llave, cuerpo)
+    except urllib.error.HTTPError as x:
+        t = x.read(); x.close()
+        print("   Google", x.code, clave.tapar(t.decode("utf-8", "replace"))[:400].replace("\n", " "))
+        if x.code == clave.CUPO: raise SinCupo()
+        raise urllib.error.HTTPError(x.url, x.code, x.msg, x.hdrs, io.BytesIO(t))
+
+
+def una_por_una(f, temas, cfg):
+    """Prueba de carga: el mismo momento, pero cada moneda en su propia consulta, con el cerebro completo."""
+    r, gasto, claves = {}, [], set()
+    for m in f["activos"]:
+        try: x, uso = X.pensar(X.una_sola(f, m), temas, cfg, enviar=cuidadoso)
+        except C.SinIA as e: print("LA IA NO RESPONDIO:", m, e); continue
+        r.update(x); gasto.append(uso["palabras"]); claves.add(uso["clave"]); time.sleep(13)
+    if not r: raise C.SinIA("ninguna moneda")
+    return r, {"clave": sorted(claves), "modelo": cfg["modelo"], "palabras": sum(gasto), "consultas": gasto}
+
+
 def main():
     clave.tapar_salidas()
     cfg, tot, gasto = A.config()["principal"], {"faltan": 0, "inventa": 0, "ya_subio": 0, "otros": 0}, []
     for x in sys.argv[1:]:
         if x.startswith("modelo="): cfg = dict(cfg, modelo=x[7:])
     print("MODELO", cfg["modelo"])
+    quiero = validas = 0
     solo = [x for x in sys.argv[1:] if x.isdigit()]
     for i, x in enumerate(MOMENTOS, 1):
         if solo and str(i) not in solo: continue
@@ -148,24 +174,27 @@ def main():
         print("   fondos", f["fondos"], "miedo", f["miedo"], "economia", f["economia"], "compras", f["compras"])
         if "--seco" in sys.argv: continue
         t0 = time.time()
-        try: r, uso = X.pensar(f, temas, cfg)
+        quiero += len(f["activos"])
+        try: r, uso = una_por_una(f, temas, cfg) if "una" in sys.argv else X.pensar(f, temas, cfg, enviar=cuidadoso)
+        except SinCupo: print("PARO: cupo agotado, para no dejar sin IA al bot de verdad"); break
         except C.SinIA as e:
             print("LA IA NO RESPONDIO:", e)
             if "cupo" in str(e): return print("PARO: sin cupo, para no dejar sin IA al bot de verdad")
             continue
-        p = revisar(f, r); gasto.append(uso["palabras"])
+        p = revisar(f, r); gasto.append(uso["palabras"]); validas += len(r)
         print("uso", uso, "segundos", round(time.time() - t0)); print("RESPUESTA", json.dumps(r, ensure_ascii=False))
         print("REVISION", json.dumps(p, ensure_ascii=False, indent=1))
         for k in tot: tot[k] += len(p[k])
-        o = r["BTC"]
-        if "sin-critico" in sys.argv: time.sleep(6); continue
+        o = r.get("BTC")
+        if not o or "sin-critico" in sys.argv: time.sleep(6); continue
         time.sleep(6)
         try: c, u2 = X.criticar(f, "BTC-USD", {k: o[k] for k in ("razon_principal", "base", "prob_sube", "a_favor", "en_contra", "freno_pct", "espera_pct", "plazo_horas", "hecho_salida")}, cfg)
         except C.SinIA as e: print("EL CRITICO NO RESPONDIO:", e); continue
         ns = [q["numero"] for q in c["preguntas"]]; notas = {q["numero"]: q["nota"] for q in c["preguntas"]}
         print("CRITICO", "completo" if ns == list(range(1, 13)) and all(n in (0, 1, 2) for n in notas.values()) and len(c["ataques"]) == 5 else f"INCOMPLETO {ns} {notas} {len(c['ataques'])}", "suma", sum(notas.values()), "bloquea", [n for n in (1, 3, 10) if notas.get(n) == 0], u2["palabras"], json.dumps(c, ensure_ascii=False))
         time.sleep(6)
-    print("\nTOTAL", tot, "| textos por consulta:", gasto)
+    print("\nTOTAL", tot, "| textos por consulta:", gasto, "| respuestas validas:", validas, "de", quiero)
+    if quiero and not validas: sys.exit("NINGUNA RESPUESTA VALIDA: esta corrida no sirve")
 
 
 if __name__ == "__main__":

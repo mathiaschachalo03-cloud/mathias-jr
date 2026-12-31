@@ -146,7 +146,7 @@ jobs:
   obediencia:                 # la IA sigue el cerebro nuevo? No compra y no guarda nada. Gasta 2 usos por momento
     if: ${{ inputs.que == 'obediencia' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       contents: read
     steps:
@@ -158,8 +158,10 @@ jobs:
           GEMINI_API_KEY_REPUESTO: ${{ secrets.GEMINI_API_KEY_REPUESTO }}
           DETALLE: ${{ inputs.detalle }}
         run: |                 # varias pruebas separadas por / corren a la vez, cada una con su numero delante
-          IFS='/' read -ra PARTES <<< "$DETALLE"; n=0
-          for p in "${PARTES[@]}"; do n=$((n+1)); python3 -u -m pruebas.obediencia $p 2>&1 | sed -u "s/^/[$n] /" & done; wait
+          IFS='/' read -ra PARTES <<< "$DETALLE"; n=0; mal=0; ids=()
+          for p in "${PARTES[@]}"; do n=$((n+1)); (set -o pipefail; python3 -u -m pruebas.obediencia $p 2>&1 | sed -u "s/^/[$n] /") & ids+=($!); done
+          for i in "${ids[@]}"; do wait "$i" || mal=1; done
+          if [ $mal = 1 ]; then echo "::error::Una de las pruebas no consiguio ninguna respuesta valida"; exit 1; fi
 
   panel:
     if: ${{ inputs.que == 'panel' }}

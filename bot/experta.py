@@ -120,8 +120,20 @@ def datos_para_ia(foto):
     return d
 
 
+JUNTAS = "Analizas Bitcoin (BTC), Ethereum (ETH) y oro digital (PAXG) en el mismo análisis."
+
+
+def una_sola(foto, m):
+    """La misma foto con una sola moneda y sus compras."""
+    c = m.split("-")[0]
+    return dict(foto, activos={m: foto["activos"][m]}, compras={v: {c: x[c]} for v, x in (foto.get("compras") or {}).items() if c in x})
+
+
 def pensar(foto, temas_, cfg, revisar=lambda r: r, **k):
-    return C.preguntar(cfg["modelo"], instruccion(temas_), datos_para_ia(foto), FORMA, revisar, **k)
+    """Pregunta por las monedas que traiga la foto: las tres juntas o una sola."""
+    i, cs = instruccion(temas_), [m.split("-")[0] for m in foto["activos"]]
+    if len(cs) == 1: i = i.replace(JUNTAS, f"Analizas solo una moneda: {cs[0]}.")
+    return C.preguntar(cfg["modelo"], i, datos_para_ia(foto), _obj({c: MONEDA for c in cs}) if len(cs) == 1 else FORMA, revisar, **k)
 
 
 def criticar(foto, m, propuesta, cfg, revisar=lambda r: r, **k):
