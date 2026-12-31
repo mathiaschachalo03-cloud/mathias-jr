@@ -155,7 +155,8 @@ jobs:
           persist-credentials: false
       - env:
           DETALLE: ${{ inputs.detalle }}
-        run: python3 -u -m pruebas.bajar $DETALLE
+        run: |                 # "fotos" arma los 20 momentos; cualquier otra cosa baja los precios
+          if [ "$DETALLE" = fotos ]; then python3 -u -m pruebas.armar_fotos; else python3 -u -m pruebas.bajar; fi
 
   obediencia:                 # la IA sigue el cerebro nuevo? No compra y no guarda nada. Gasta 2 usos por momento
     if: ${{ inputs.que == 'obediencia' }}
