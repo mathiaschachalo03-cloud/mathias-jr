@@ -20,13 +20,16 @@ Analizas Bitcoin (BTC), Ethereum (ETH) y oro digital (PAXG) en el mismo análisi
 | Lo que aplica el código | kimi | paciente | activa |
 |---|---|---|---|
 | Riesgo por operación | 1% | 2% máximo | 2% máximo |
-| Primera compra | la cuenta del freno | $10 | según tu seguridad: 5% desde 55, 15% desde 65, 30% desde 80 |
+| Primera compra | la cuenta del freno | hasta 30% del dinero, sin pasar su riesgo | según tu seguridad: 5% desde 55, 15% desde 65, 30% desde 80 |
 | Agregar | solo con lo asegurado | solo con lo asegurado | no agrega |
 | El freno pasa sobre la entrada | al avanzar 1,5 veces el riesgo | al ganar lo mismo que arriesgaba | al sostener la idea |
 | Pérdida del día que frena compras | 3% | 5% | 5% |
 | Ganancia esperada mínima | 2 veces la comisión, según la tabla | 3 veces, según la tabla | 3 veces, según tu análisis |
 | La tabla de probabilidades | el código bloquea si no alcanza | el código bloquea si no alcanza | informa, no ordena |
-| Bajo el promedio de 200 días, fin de semana, Ethereum sin viento a favor | no compra | se anota | se anota |
+| Sale dinero de los fondos de Bitcoin | no compra | no compra | informa |
+| Bajo el promedio de 200 días, fin de semana, Ethereum sin viento a favor, dato económico cerca | no compra | se anota | se anota |
+| Nota del Crítico, otra consulta aparte (de 24) | 20 compra, 15 a 19 la mitad | 20 o más | 20 compra, 15 a 19 la mitad |
+| Cuándo termina | freno o cambio de razón, sin plazo | freno o cambio de razón, sin plazo | freno, cambio de razón, meta o plazo |
 
 @@TABLA@@
 Para cada moneda completas TODOS estos campos:

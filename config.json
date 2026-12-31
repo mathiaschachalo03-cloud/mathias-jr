@@ -11,16 +11,23 @@
     "comprar_con": 6, "comprar_nuevas": 3, "vender_si_menos_de": 3, "horas": 24, "cada_horas": 3, "apuesta_minima": 0.01, "aumento_minimo": 0.05
   },
   "despertador": {"clave_vence": null},
-  "agentes": {"modelo": "gemini-3.5-flash-lite", "max_analisis_por_dia": 2, "horas_para_opinar": 24},
+  "agentes": {"activos": false, "modelo": "gemini-3.5-flash-lite", "max_analisis_por_dia": 2, "horas_para_opinar": 24},
   "principal": {
     "modelo": "gemini-3.5-flash-lite", "modelos_noche": ["gemini-4-helium", "gemini-3.8-flash", "gemini-3.5-flash-lite"],
     "comisiones": [0.0025, 0.009], "niveles": [[55, 0.05], [65, 0.15], [80, 0.30]], "veces_comision": 3, "riesgo_maximo": 0.02,
     "freno_dia": 0.05, "freno_pct": [1, 8], "margen_maximo": 0.005,
     "versiones": {
-      "cuidadosa": {"desde": 75, "maximo": 0.15},
-      "normal": {"desde": 65, "maximo": 0.30},
-      "atrevida": {"desde": 55, "maximo": 0.30},
-      "subebaja": {"desde": 65, "maximo": 0.30, "baja": true}
+      "atrevida": {"desde": 55, "maximo": 0.30}
+    }
+  },
+  "nuevas": {
+    "activas": true, "modelo": "gemini-3.5-flash-lite", "modelo_revisor": "gemini-3.5-flash-lite", "consultas_por_dia": 60,
+    "comisiones": [0.0025, 0.009], "niveles": [[55, 0.05], [65, 0.15], [80, 0.30]], "veces_comision": 3, "margen_maximo": 0.005,
+    "deslizamiento": {"BTC-USD": 0.01, "ETH-USD": 0.02, "PAXG-USD": 0.01}, "critico_pasa": 20, "critico_mitad": 15,
+    "versiones": {
+      "activa": {"riesgo": 0.02, "primera_maxima": 0.30, "freno_dia": 0.05},
+      "paciente": {"riesgo": 0.02, "primera_maxima": 0.30, "freno_dia": 0.05, "asegura_al_ganar": 1},
+      "kimi": {"riesgo": 0.01, "primera_maxima": 1, "freno_dia": 0.03, "asegura_al_ganar": 1.5, "por_semana": 5}
     }
   },
   "puerta": {"operaciones": 100, "caida_maxima": 0.20},

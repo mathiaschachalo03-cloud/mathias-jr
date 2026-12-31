@@ -75,12 +75,15 @@ class CadaDia(Base):
         horas = [h("2027-01-01", x / 2) for x in range(0, 24 * 2 * 9)]; self.assertEqual(sum(d(a, b) is not None for a, b in zip(horas, horas[1:])), 9)
 
     def test_cinco_lineas_y_lo_malo_primero(self):
-        e, ia = self.datos(); t = aviso.diario(e, ia); self.assertEqual(len(t.split("\n")), 4); self.assertIn("IA: las 4 $0,00.", t); self.assertIn("Rivales: las 4 $0,00.", t); self.assertIn("Comprado ahora: nada.", t); self.assertIn("07:09", t)
-        e["carteras"]["rapida"].update(valor=.99, posiciones={"SOL-USD": {}}); e["carteras"]["ia"]["valor"] = 1.02; e["vueltas"] = {"rapida": {"vuelta": 2}}
-        ia["versiones"]["atrevida"]["libros"] = {"0.0025": {"valor": 1.01}, "0.009": {"valor": .995}}; ia["versiones"]["subebaja"]["posiciones"] = {"BTC-USD": {"lado": "baja"}, "ETH-USD": {"lado": "sube"}}; ia["ia"]["ok"] = False
-        t = aviso.diario(e, ia).split("\n"); self.assertEqual(len(t), 5)
-        self.assertIn("Atrevida +$2,00 (-$1,00 con comisión de 0,90%); Cuidadosa, Normal y Sube y baja $0,00.", t[1]); self.assertIn("Rivales: Rápida (segunda vuelta) -$2,00; Reglas + agentes +$4,00; Solo reglas y Copia a los grandes $0,00.", t[2])
-        self.assertIn("Bitcoin a la baja y Ethereum (Sube y baja); Solana (Rápida).", t[3]); self.assertIn("la IA no contesta", t[4]); self.assertLess(len(aviso.diario(e, None).split("\n")), 5)
+        e, ia = self.datos(); libro = lambda a, b: {"0.0025": {"valor": a}, "0.009": {"valor": b}}
+        ia["versiones"] = {"atrevida": ia["versiones"]["atrevida"]}; e["carteras"].pop("ia")
+        n = dict(ia, versiones={k: {"libros": libro(1, 1), "posiciones": {}} for k in ("activa", "paciente", "kimi")}, ia={"ok": True})
+        t = aviso.diario(e, ia, n); self.assertEqual(len(t.split("\n")), 4); self.assertIn("En prueba: las 3 $0,00.", t); self.assertIn("Rivales: las 4 $0,00.", t); self.assertIn("Comprado ahora: nada.", t); self.assertIn("07:09", t)
+        e["carteras"]["rapida"].update(valor=.99, posiciones={"SOL-USD": {}}); e["vueltas"] = {"rapida": {"vuelta": 2}}
+        n["versiones"]["kimi"]["libros"] = libro(1.01, .995); n["versiones"]["kimi"]["posiciones"] = {"BTC-USD": {"lado": "sube"}, "ETH-USD": {"lado": "sube"}}; n["ia"]["ok"] = ia["ia"]["ok"] = False
+        t = aviso.diario(e, ia, n).split("\n"); self.assertEqual(len(t), 5)
+        self.assertIn("Kimi estricta +$2,00 (-$1,00 con comisión de 0,90%); Activa y Paciente $0,00.", t[1]); self.assertIn("Rivales: Rápida (segunda vuelta) -$2,00; Atrevida, Solo reglas y Copia a los grandes $0,00.", t[2])
+        self.assertIn("Bitcoin y Ethereum (Kimi estricta); Solana (Rápida).", t[3]); self.assertIn("la IA no contesta para la atrevida y las tres en prueba", t[4]); self.assertLess(len(aviso.diario(e, None).split("\n")), 5)
 
     def test_domingo_cuenta_cada_nivel(self):
         o = lambda s, t, bien=None: {"moneda": "BTC-USD", "seguridad": s, "t": t, "vence": t + 12, "acerto": bien}

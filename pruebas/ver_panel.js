@@ -25,10 +25,12 @@ const [, , sitio, fotos] = process.argv, TIPO = { html: 'text/html', js: 'text/j
     const y = await p.evaluate(() => ({ voces: document.querySelectorAll('.voz').length, ahora: document.querySelector('#ahora').innerText, todo: document.body.innerText }));
     if (y.voces !== 6) fallas.push(`${donde}: el diccionario tiene ${y.voces} palabras`);
     if (v === 'resumen' && !/Qué está esperando[\s\S]+Con \$100/.test(y.ahora)) fallas.push(`${donde}: falta explicar que espera`);
-    if (v === 'inicio') {                     // la portada: cuatro respuestas, cada una con su explicacion, y nada mas
-      const z = await p.evaluate(() => [...document.querySelectorAll('.cuatro .p')].map(d => d.querySelector('.gr').textContent.trim())); console.log(donde, JSON.stringify(z), (await p.textContent('#i-aviso')) || 'sin avisos');
-      if (z.length !== 4 || z.some(t => !t || t === 'Sin datos' || t === 'Nada claro')) fallas.push(`${donde}: falta una respuesta: ${z}`);
-      for (const q of ['hoy', 'segura', 'vio', 'hace']) { await p.click(`[data-q=${q}]`); if (!await p.evaluate(() => document.querySelector('#explica').open && document.querySelectorAll('#x-hoja .pasos li').length > 2)) fallas.push(`${donde}: no explica ${q}`); await p.click('.cerrar'); }
+    if (v === 'inicio') {                     // las tres en prueba arriba, cada una con lo que pidio Matias, y abajo las cuatro rivales
+      const z = await p.evaluate(() => [...document.querySelectorAll('.ver')].map(d => d.innerText.replace(/\s+/g, ' '))), r = await p.evaluate(() => document.querySelectorAll('#rivales tbody tr').length); console.log(donde, JSON.stringify(z), (await p.textContent('#i-aviso')) || 'sin avisos');
+      if (z.length !== 3 || z.some(t => !/en prueba.*\$.*Tiene comprado.*Última hora.*(comprar|compró|comprado|Compró)/i.test(t))) fallas.push(`${donde}: a una version le falta algo: ${z}`);
+      if (r !== 4) fallas.push(`${donde}: hay ${r} rivales`);
+      for (const q of ['activa', 'paciente', 'kimi']) { await p.click(`[data-x="n:h:${q}"]`); if (!await p.evaluate(() => document.querySelector('#explica').open && document.querySelectorAll('#x-hoja .pasos li').length > 2)) fallas.push(`${donde}: no explica ${q}`); await p.click('.cerrar'); }
+      await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path: path.join(fotos, donde + '-entera.png'), fullPage: true });
     }
     if (v === 'mercados') {                   // graficas con velas de Coinbase, el camino y las cuentas grandes
       for (const m of ['ETH-USD', 'PAXG-USD', 'BTC-USD']) for (const t of [7, 30, 1]) { await p.click(`[data-m3="${m}"]`); await p.click(`[data-t="${t}"]`); await p.waitForFunction(() => +document.querySelector('#velas').dataset.n > 90, null, { timeout: 9000 }).catch(() => fallas.push(`${donde}: sin velas de ${m} en ${t} días`)); await p.waitForTimeout(250); }
@@ -38,6 +40,7 @@ const [, , sitio, fotos] = process.argv, TIPO = { html: 'text/html', js: 'text/j
     if (!await p.evaluate(() => { scrollTo(0, 1e6); const r = document.querySelector('.mentira').getBoundingClientRect(); return r.width > 0 && r.top >= 0 && r.bottom < innerHeight; })) fallas.push(`${donde}: no se ve "Dinero de mentira"`);
     if (v === 'resumen') {                    // la tabla con las cuatro alcancias, y cada una se puede abrir
       const t = await p.evaluate(() => [...document.querySelectorAll('#tabla tbody tr')].map(r => r.innerText.replace(/\s+/g, ' '))); console.log(donde, t.join(' | ')); if (t.length !== 4) fallas.push(`${donde}: la tabla tiene ${t.length} alcancías`);
+      if (await p.evaluate(() => /Reglas \+ agentes|Cuidadosa|Sube y baja/.test(document.body.innerText))) fallas.push(`${donde}: se ve una archivada`);
       for (const q of ['rapida', 'grandes', 'reglas']) { await p.click(`.quien [data-k=${q}]`); if (/NaN|undefined|Infinity/.test(await p.evaluate(() => document.body.innerText))) fallas.push(`${donde}: dato roto en ${q}`); }
     }
     if (/NaN|undefined|Infinity/.test(y.todo)) fallas.push(`${donde}: hay un dato roto a la vista`);

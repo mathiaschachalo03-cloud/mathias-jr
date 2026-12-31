@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: python3 -m unittest discover -s pruebas
-      - run: node --test pruebas/explica.test.mjs pruebas/ia.test.mjs
+      - run: node --test pruebas/explica.test.mjs pruebas/ia.test.mjs pruebas/nuevas.test.mjs
   agentes:   # los instala de verdad y opina con una clave falsa: tiene que fallar sin comprar
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -23,6 +23,7 @@ jobs:
       - run: |
           python3 -m venv /tmp/v
           /tmp/v/bin/pip install -q "tradingagents @ git+https://github.com/TauricResearch/TradingAgents@c4544913a14ed3df5f1ed7b9e8483270ce20682a"
+          sed -i 's/"activos": false/"activos": true/' config.json      # estan archivados; se sigue probando que se pueda volver atras
           python3 -m bot.turno
           python3 - <<'P'
           from bot import archivos as A
@@ -42,6 +43,7 @@ jobs:
       - uses: actions/checkout@v7
       - run: python3 -m bot.turno
       - run: python3 -m bot.turno
+      - run: python3 -m bot.nuevas            # sin clave: cuida lo comprado, no compra y no se cae
       - run: cat PANEL.md && head -c 3000 estado/estado.json && cat estado/salud.json
       - run: python3 -m bot.pasado --si-toca
       - run: python3 -m bot.sitio && ls -laR _sitio

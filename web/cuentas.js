@@ -45,7 +45,6 @@ export function valor(c, vivos) {
 }
 export const ALC = [
   ['reglas', 'Solo reglas', 'Compra cuando un precio rompe su máximo de 20 días. Es la principal.'],
-  ['ia', 'Reglas + agentes', 'Igual que la principal, pero solo compra si los agentes de IA lo aprueban.'],
   ['rapida', 'Rápida', 'La misma idea con plazos más cortos: entra y sale antes.'],
   ['grandes', 'Copia a los grandes', 'Compra cuando varias cuentas de más de $1 millón apuestan a la subida.'],
 ];
@@ -65,7 +64,7 @@ export function serie(e, cfg, vivos, tVivo, k) {
 /** Que decir de las dos claves de Gemini. Solo se sabe si sirven; ninguna llega nunca al panel. */
 export function claves(e, ahora) {
   const c = e?.claves || {}, u = e?.clave_usada, no = x => x === 'mala' || x === 'falta', pon = 'Crea una nueva en Google, en el mismo proyecto, y guárdala en GitHub con el nombre GEMINI_API_KEY.';
-  if (no(c.principal) && no(c.repuesto)) return { grave: true, t: `Ninguna de las dos claves de Gemini sirve. La alcancía con agentes no compra; las demás siguen igual. ${pon}` };
+  if (no(c.principal) && no(c.repuesto)) return { grave: true, t: `Ninguna de las dos claves de Gemini sirve. Las alcancías con IA no compran; las demás siguen igual. ${pon}` };
   if (no(c.principal)) return { grave: true, t: `Estoy usando la clave de repuesto de Gemini: la principal ${c.principal === 'mala' ? 'ya no sirve' : 'no está guardada'}. ${pon}` };
   if (u?.uso === 'repuesto' && u.motivo === 'cupo' && ahora - u.t < DIA) return { grave: false, t: `El ${dia(u.t)} se acabó el cupo de la clave principal de Gemini y usé la de repuesto. No tienes que hacer nada.` };
   if (u?.uso === 'repuesto' && u.motivo !== 'cupo' && ahora - u.t < 7 * DIA) return { grave: true, t: `El ${dia(u.t)} usé la clave de repuesto de Gemini porque la principal ${u.motivo === 'cancelada' ? 'fue rechazada' : 'falló'}. Si se repite, cambia la principal.` };

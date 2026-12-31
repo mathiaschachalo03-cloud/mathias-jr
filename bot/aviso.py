@@ -37,14 +37,14 @@ def movimientos(antes, hoy, costo):
     return sal
 
 
-VERSION = {"cuidadosa": "Cuidadosa", "normal": "Normal", "atrevida": "Atrevida", "subebaja": "Sube y baja"}
-MOTIVO = {"freno": "Saltó el freno.", "cambio": "La IA cambió de idea.", "meta": "Llegó a su meta.", "plazo": "Se cumplió el plazo."}
+VERSION = {"cuidadosa": "Cuidadosa", "normal": "Normal", "atrevida": "Atrevida", "subebaja": "Sube y baja", "activa": "Activa", "paciente": "Paciente", "kimi": "Kimi estricta"}
+MOTIVO = {"freno": "Saltó el freno.", "cambio": "La IA cambió de idea.", "meta": "Llegó a su meta.", "plazo": "Se cumplió el plazo.", "salida": "Ocurrió la salida que anotó al comprar.", "noticia": "Una noticia le quitó la razón.", "evento": "Vendió la mitad por un dato económico cercano."}
 juntos = lambda ks: " y ".join(", ".join(VERSION.get(k, k) for k in ks).rsplit(", ", 1))
 
 
-def de_principal(antes, hoy):
-    """Las cuatro versiones suelen hacer lo mismo a la vez: un solo aviso por moneda. El dinero es el de la primera nombrada."""
-    ventas, compras, vs = {}, {}, (antes or {}).get("versiones", {})
+def de_principal(antes, hoy, quien="IA principal"):
+    """Las versiones suelen hacer lo mismo a la vez: un solo aviso por moneda. El dinero es el de la primera nombrada."""
+    ventas, compras, mas, vs = {}, {}, [], (antes or {}).get("versiones", {})
     for k, v in (hoy or {}).get("versiones", {}).items():
         a = vs.get(k) or {"posiciones": {}, "cerradas": []}
         for o in v["cerradas"][len(a["cerradas"]):]:
@@ -52,18 +52,21 @@ def de_principal(antes, hoy):
         for m, p in v["posiciones"].items():
             if m not in a["posiciones"] or a["posiciones"][m]["t"] != p["t"]:
                 compras.setdefault((m, p["lado"]), []).append((k, p))
+            elif len(p.get("agregados", [])) > len(a["posiciones"][m].get("agregados", [])):
+                x = p["agregados"][-1]; c = min(x["c"], key=float)
+                mas.append(f"{quien}: {VERSION[k]} agregó más {nombre(m)} a {precio(x['precio'])}.\nCon $100: puso ${num(x['c'][c] / p['c'][c]['total'] * 100)} más. Lo cubre la ganancia que su freno ya asegura.")
     sal, b = [], lambda c: c[min(c, key=float)]
     for (m, lado, motivo, _), g in ventas.items():
         o, r = g[0][1], b(g[0][1]["c"])
-        sal.append(f"IA principal {'vendió' if lado == 'sube' else 'cerró su apuesta a la baja en'} {nombre(m)} a {precio(o['salida'])} ({juntos([k for k, _ in g])}): {gano(r['resultado'])} {num(r['resultado'] * 100, 1)}%.\n"
+        sal.append(f"{quien} {'vendió' if lado == 'sube' else 'cerró su apuesta a la baja en'} {nombre(m)} a {precio(o['salida'])} ({juntos([k for k, _ in g])}): {gano(r['resultado'])} {num(r['resultado'] * 100, 1)}%.\n"
                    f"Con $100 en {VERSION[g[0][0]]}: {gano(r['aporte'])} ${num(r['aporte'] * 100)}. {MOTIVO[motivo]}")
     for (m, lado), g in compras.items():
         p, c = g[0][1], min(g[0][1]["c"], key=float)
         q = p["c"][c]
         pierde = q["gasto"] - q["cantidad"] * (p["freno"] if lado == "sube" else 2 * p["entrada"] - p["freno"]) + float(c) * q["cantidad"] * p["freno"]
-        sal.append(f"IA principal {'compró' if lado == 'sube' else 'apostó a que baja'} {nombre(m)} a {precio(p['entrada'])} ({juntos([k for k, _ in g])}).\n"
+        sal.append(f"{quien} {'compró' if lado == 'sube' else 'apostó a que baja'} {nombre(m)} a {precio(p['entrada'])} ({juntos([k for k, _ in g])}).\n"
                    f"Con $100 en {VERSION[g[0][0]]}: puso ${num(q['gasto'] / q['total'] * 100)}. Si sale mal, pierde cerca de ${num(pierde / q['total'] * 100)}.")
-    return sal
+    return sal + mas
 
 
 def de_claves(antes, hoy):
@@ -71,7 +74,7 @@ def de_claves(antes, hoy):
     a, c, no = antes.get("claves", {}), hoy.get("claves", {}), ("mala", "falta")
     peor = [n for n in ("principal", "repuesto") if c.get(n) in no and a.get(n) not in no]
     if peor and all(c.get(n) in no for n in ("principal", "repuesto")):
-        return ["Cambia las claves de Gemini: ninguna de las dos sirve.\nReglas + agentes no compra hasta entonces; las demás alcancías siguen."]
+        return ["Cambia las claves de Gemini: ninguna de las dos sirve.\nLas alcancías con IA no compran hasta entonces; las demás siguen."]
     if "principal" in peor:
         return ["Cambia la clave principal de Gemini: ya no sirve.\nEstoy usando la de repuesto. Guarda la nueva en GitHub como GEMINI_API_KEY."]
     if "repuesto" in peor:
@@ -116,22 +119,25 @@ def toca_diario(antes, hoy):
     return dia(hoy["revisado"]) * 86400 + 13 * 3600 if dia(antes["revisado"]) < dia(hoy["revisado"]) else None
 
 
-def diario(e, ia):
+def diario(e, ia, nuevas=None):
     """Sigo vivo, cuanto lleva cada alcancia y que tiene comprado. Cinco lineas como maximo; primero la que peor va."""
     def linea(titulo, xs):
         mov, quietas = sorted((x for x in xs if round(x[1] * CON, 2)), key=lambda x: x[1]), [n for n, r, _ in xs if not round(r * CON, 2)]
         return f"{titulo}: " + "; ".join([f"{n} {plata(r)}{z}" for n, r, z in mov] + ([(f"las {len(xs)}" if len(quietas) == len(xs) else con_y(quietas)) + " $0,00"] if quietas else [])) + "."
     dos = lambda k: " (segunda vuelta)" if e.get("vueltas", {}).get(k, {}).get("vuelta") == 2 else ""
-    vs = (ia or {}).get("versiones", {})
-    L = [f"Sigo vivo: revisé a las {reloj(e['revisado']):%H:%M}. Con ${CON} en cada alcancía, desde que empezaron:"]
-    if vs:
+    vs, ns = (ia or {}).get("versiones", {}), (nuevas or {}).get("versiones", {})
+    def dos_comisiones(vs):
         baja, alta = (f(next(iter(vs.values()))["libros"], key=float) for f in (min, max))
-        L.append(linea("IA", [(VERSION[k], v["libros"][baja]["valor"] - 1, f" ({plata(v['libros'][alta]['valor'] - 1)} con comisión de {num(float(alta) * 100)}%)") for k, v in vs.items()]))
-    L.append(linea("Rivales", [(ALCANCIA.get(k, k) + dos(k), c["valor"] - 1, "") for k, c in e["carteras"].items()]))
-    tiene = [(VERSION[k], [nombre(m) + (" a la baja" if p["lado"] == "baja" else "") for m, p in v["posiciones"].items()]) for k, v in vs.items()] + [(ALCANCIA.get(k, k), list(map(nombre, c["posiciones"]))) for k, c in e["carteras"].items()]
+        return [(VERSION[k], v["libros"][baja]["valor"] - 1, f" ({plata(v['libros'][alta]['valor'] - 1)} con comisión de {num(float(alta) * 100)}%)") for k, v in vs.items()]
+    L = [f"Sigo vivo: revisé a las {reloj(e['revisado']):%H:%M}. Con ${CON} en cada alcancía, desde que empezaron:"]
+    if ns:
+        L.append(linea("En prueba", dos_comisiones(ns)))
+    L.append(linea("Rivales", (dos_comisiones(vs) if vs else []) + [(ALCANCIA.get(k, k) + dos(k), c["valor"] - 1, "") for k, c in e["carteras"].items()]))
+    tiene = [(VERSION[k], [nombre(m) + (" a la baja" if p["lado"] == "baja" else "") for m, p in v["posiciones"].items()]) for k, v in [*ns.items(), *vs.items()]] + [(ALCANCIA.get(k, k), list(map(nombre, c["posiciones"]))) for k, c in e["carteras"].items()]
     L.append("Comprado ahora: " + ("; ".join(f"{con_y(ms)} ({n})" for n, ms in tiene if ms) or "nada") + ".")
-    if ia and (not ia["ia"]["ok"] or e["revisado"] - ia["revisado"] > 7200):
-        L.append(f"Ojo: la IA no contesta. Su último análisis fue el {reloj((ia['analisis'] or {'t': ia['inicio']})['t']):%d/%m a las %H:%M}.")
+    mudas = [n for n, x in (("la atrevida", ia), ("las tres en prueba", nuevas)) if x and (x["ia"]["ok"] is False or e["revisado"] - x["revisado"] > 7200)]
+    if mudas:
+        L.append(f"Ojo: la IA no contesta para {con_y(mudas)}. No compran hasta que vuelva.")
     return "\n".join(L)
 
 
@@ -153,17 +159,19 @@ def predicciones():
     return [json.loads(x) for f in sorted((A.RAIZ / "estado" / "predicciones").glob("*.jsonl")) for x in f.read_text("utf-8").splitlines() if x.strip()]
 
 
-def de_cada_dia(e, ia):
-    return [diario(e, ia)] + ([semanal(predicciones(), ia["pendientes"])] if ia and reloj(e["revisado"]).weekday() == 6 else [])
+def de_cada_dia(e, ia, nuevas=None):
+    return [diario(e, ia, nuevas)] + ([semanal(predicciones(), ia["pendientes"])] if ia and reloj(e["revisado"]).weekday() == 6 else [])
 
 
 def de_fallas(amb):
     if amb.get("TURNO", "success") != "success":
         return ["Falló un turno del bot.\nNo se compró ni vendió en ese turno. Lo intenta otra vez en el siguiente."]
     if amb.get("PRINCIPAL", "success") != "success":
-        return ["Falló el turno de la IA principal.\nNo compró ni vendió. Las otras alcancías siguen bien. Lo intenta otra vez en el siguiente."]
+        return ["Falló el turno de la atrevida.\nNo compró ni vendió. Las otras alcancías siguen bien. Lo intenta otra vez en el siguiente."]
+    if amb.get("NUEVAS", "success") not in ("success", "skipped"):
+        return ["Falló el turno de las tres versiones en prueba.\nNo compraron ni vendieron. Las rivales siguen bien. Lo intenta otra vez en el siguiente."]
     if amb.get("CIERRE", "success") != "success":
-        return ["Falló el final de un turno del bot.\nPuede faltar una compra de Reglas + agentes o el panel nuevo. Lo intenta en el siguiente."]
+        return ["Falló el final de un turno del bot.\nPuede faltar el panel nuevo. Lo intenta en el siguiente."]
     if amb.get("PUBLICAR", "success") != "success":
         return ["El turno salió bien, pero el panel no se actualizó.\nLas alcancías están guardadas. Lo intenta en el siguiente."]
     return []
@@ -211,7 +219,7 @@ def main(amb, modo, mandar=enviar):
         avisos = ["Aviso de prueba: los avisos de tu bot ya funcionan.\nTe escribo solo si compra, vende, falla o hay que cambiar una clave."]
     elif modo == "diario":                # a mano, desde "Probar a mano"
         avisos, hoy = [], A.leer("estado.json")
-        cada, hora = de_cada_dia(hoy, A.leer("principal.json")), toca_diario({"revisado": 0}, {"revisado": time.time() + 3600})
+        cada, hora = de_cada_dia(hoy, A.leer("principal.json"), A.leer("nuevas.json")), toca_diario({"revisado": 0}, {"revisado": time.time() + 3600})
     else:
         avisos = de_fallas(amb)
         try:
@@ -220,8 +228,9 @@ def main(amb, modo, mandar=enviar):
             hoy, cfg = A.leer("estado.json"), A.config()
             avisos += movimientos(viejo, hoy, cfg["costo_por_lado"]) + de_claves(viejo, hoy) + de_vencimiento(viejo, hoy, cfg.get("despertador", {}).get("clave_vence"))
             avisos += de_principal(json.loads(ver("principal.json") or "null"), A.leer("principal.json"))
+            avisos += de_principal(json.loads(ver("nuevas.json") or "null"), A.leer("nuevas.json"), "En prueba:")
             hora = toca_diario(viejo, hoy)
-            cada = de_cada_dia(hoy, A.leer("principal.json")) if hora else []
+            cada = de_cada_dia(hoy, A.leer("principal.json"), A.leer("nuevas.json")) if hora else []
         except (KeyError, ValueError, OSError, TypeError, subprocess.CalledProcessError) as x:
             print("No pude comparar con el turno anterior:", type(x).__name__, file=sys.stderr)
     bien = [mandar(t, c, click) for t in avisos] + [mandar(t, c, click, cuando=hora) for t in cada]

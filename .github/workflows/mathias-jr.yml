@@ -102,6 +102,40 @@ jobs:
           path: |
             estado/principal.json
             estado/predicciones
+            estado/archivo/principal.json
+          retention-days: 3
+
+  nuevas:                     # Activa, Paciente y Kimi estricta. Va despues de la atrevida: si falla, a ella no le pasa nada. Tampoco puede escribir
+    needs: [turno, principal]
+    if: ${{ !cancelled() && needs.turno.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
+          persist-credentials: false
+      - name: Ver como le fue a la atrevida en esta hora
+        if: ${{ needs.principal.result == 'success' }}
+        uses: actions/download-artifact@v8
+        with:
+          name: principal
+          path: estado
+      - name: Cuidar lo comprado, pensar, pasar por el Critico y decidir
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_REPUESTO: ${{ secrets.GEMINI_API_KEY_REPUESTO }}
+        run: python3 -m bot.nuevas
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nuevas
+          path: |
+            estado/nuevas.json
+            estado/predicciones_nuevas
+            estado/diario_nuevas
+          if-no-files-found: ignore
           retention-days: 3
 
   agentes:                    # codigo de terceros: puede leer, NO puede escribir en el repositorio
@@ -135,7 +169,7 @@ jobs:
           retention-days: 3
 
   cierre:                     # solo codigo propio: revisa la entrega, la aplica y arma el panel
-    needs: [turno, principal, agentes]
+    needs: [turno, principal, nuevas, agentes]
     if: ${{ !cancelled() }}   # tambien si algo fallo: el panel tiene que avisarlo
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -158,6 +192,13 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: principal
+          path: estado
+      - name: Recibir lo que hicieron las tres en prueba
+        if: ${{ needs.nuevas.result == 'success' }}
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: nuevas
           path: estado
       - name: Aplicar opiniones
         if: ${{ needs.turno.outputs.hay_oportunidad == 'si' }}
@@ -192,7 +233,7 @@ jobs:
         uses: actions/deploy-pages@v5
 
   avisar:                     # solo codigo propio y sin permiso para escribir. Si ntfy falla, el turno ya quedo bien
-    needs: [turno, principal, cierre, publicar]
+    needs: [turno, principal, nuevas, cierre, publicar]
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -210,6 +251,7 @@ jobs:
           ANTES: ${{ needs.turno.outputs.antes }}
           TURNO: ${{ needs.turno.result }}
           PRINCIPAL: ${{ needs.principal.result }}
+          NUEVAS: ${{ needs.nuevas.result }}
           CIERRE: ${{ needs.cierre.result }}
           PUBLICAR: ${{ needs.publicar.result }}
           PANEL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/

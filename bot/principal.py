@@ -1,9 +1,9 @@
-"""La IA principal: una misma prediccion por hora y cuatro versiones que la usan con distinto cuidado. Dinero de mentira.
+"""La IA principal: una prediccion por hora para sus versiones. Dinero de mentira. Desde el 31-dic-2026 solo opera la atrevida; las otras tres estan en estado/archivo/.
 La IA solo opina. Los limites estan aqui, en el codigo, y ninguna respuesta suya puede pasarlos.
 Vive en estado/principal.json, aparte: las 4 alcancias de antes no se enteran.
 Cada version lleva dos cuentas con las mismas operaciones: una con comision de 0,25% y otra con 0,90%."""
 import datetime, json, os, sys, time
-from . import archivos as A, cerebro, clave, datos, fuentes
+from . import archivar, archivos as A, cerebro, clave, datos, fuentes
 
 F, SEG = "principal.json", 300                      # los frenos se revisan con velas de 5 minutos, tambien las horas perdidas
 fecha = lambda t: datetime.datetime.fromtimestamp(t - 5 * 3600, datetime.timezone.utc).strftime("%Y-%m-%d")      # dia de Ecuador
@@ -185,6 +185,7 @@ def resumir_historia(h, ahora):
 
 def turno(cfg, s, ahora, pedir=fuentes.pedir, pensar=cerebro.pensar, repasar=cerebro.repasar, grandes=None, anotar=lambda o: None, reloj=time.time):
     s, ms = s or nuevo(cfg, ahora), list(fuentes.ACTIVOS)
+    archivar.principal(s, cfg, ahora)
     for k in cfg["versiones"]:
         s["versiones"].setdefault(k, nuevo(cfg, ahora)["versiones"][k])
     s["_desde"] = {k: x["desde"] for k, x in cfg["versiones"].items()}

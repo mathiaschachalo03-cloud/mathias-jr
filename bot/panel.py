@@ -32,24 +32,25 @@ def grafica(h, inicios=()):
 def escribir():
     cfg, e = A.config(), A.leer("estado.json")
     hold, h = e["hold"], e["historia"]
+    alc = [k for k in ALC if k in e["carteras"]]
     L = [f"# {cfg['nombre']}", "", f"**Dinero de mentira.** Ultima revision: {dia(e['revisado'])} (hora de Ecuador).", "",
          "| Alcancia | Resultado | Peor caida | Operaciones | Aciertos |", "|---|---|---|---|---|"]
-    for k in ALC:
+    for k in alc:
         r = K.resumen(e["carteras"][k])
         L.append(f"| {NOMBRES[k]} | {pc(r['retorno'])} | {r['caida']:.1%} | {r['operaciones']} | {r['aciertos']:.0%} |")
     L += [f"| {NOMBRES['hold']} | {pc(hold)} | {e['hold_caida']:.1%} | 0 | |", ""]
     g = grafica(h, e.get("inicios", {}))
     if g:
         (A.RAIZ / "estado" / "grafica.svg").write_text(g, "utf-8"); L += ["![Resultado de cada alcancia](estado/grafica.svg)", ""]
-    for k in ALC:
+    for k in alc:
         pasos = vueltas.condiciones(e, k, cfg)
         L += [f"## Puerta a dinero real: {NOMBRES[k]}", "", ("**LISTA**" if vueltas.lista(e, k, cfg) else "**CERRADA**") + f" (vuelta {vueltas.cual(e, k)} de 2)", ""]
         L += [f"- {'Cumple' if ok else 'Falta'}: {n} ({v})" for n, ok, v in pasos] + [""]
     L += ["## Abiertas ahora", ""]
-    ab = [f"- {NOMBRES[k]}: {m}, {pc(p['ultimo'] / p['entrada'] - 1)}" for k in ALC for m, p in e["carteras"][k]["posiciones"].items()]
+    ab = [f"- {NOMBRES[k]}: {m}, {pc(p['ultimo'] / p['entrada'] - 1)}" for k in alc for m, p in e["carteras"][k]["posiciones"].items()]
     L += (ab or ["Ninguna."]) + ["", "## Ultimas cerradas", ""]
-    ce = sorted(((o["cierra"], k, o) for k in ALC for o in e["carteras"][k]["cerradas"]), key=lambda x: -x[0])[:10]
+    ce = sorted(((o["cierra"], k, o) for k in alc for o in e["carteras"][k]["cerradas"]), key=lambda x: -x[0])[:10]
     L += [f"- {dia(t)} · {NOMBRES[k]} · {o['moneda']}: {pc(o['resultado'])}, {o['motivo_salida']}" for t, k, o in ce] or ["Ninguna todavia."]
-    L += ["", "## Que opinaron los agentes", ""] + ([f"- {dia(o['t'])} · {o['moneda']}: {o['voto']}, {'compro' if o['compro'] else 'no compro'}" for o in e["opiniones"][-10:][::-1]] or ["Nada todavia."])
+    if "ia" in alc: L += ["", "## Que opinaron los agentes", ""] + ([f"- {dia(o['t'])} · {o['moneda']}: {o['voto']}, {'compro' if o['compro'] else 'no compro'}" for o in e["opiniones"][-10:][::-1]] or ["Nada todavia."])
     L += ["", "## Que ha aprendido", ""] + ([f"- {dia(o['t'])} · {o['texto']}" for o in e["aprendizaje"][-10:][::-1]] or ["Nada todavia. Revisa una vez por semana."])
     (A.RAIZ / "PANEL.md").write_text("\n".join(L) + "\n", "utf-8")

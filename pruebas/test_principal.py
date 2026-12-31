@@ -3,6 +3,7 @@ from unittest import mock
 from bot import archivos as A, aviso, cerebro as C, fuentes as F, principal as P
 
 CFG = A.config()["principal"]
+CFG["versiones"] = {"cuidadosa": {"desde": 75, "maximo": .15}, "normal": {"desde": 65, "maximo": .30}, "atrevida": {"desde": 55, "maximo": .30}, "subebaja": {"desde": 65, "maximo": .30, "baja": True}}      # las cuatro, tambien las archivadas
 T = 1798700000 // 3600 * 3600
 MS = list(F.ACTIVOS)
 

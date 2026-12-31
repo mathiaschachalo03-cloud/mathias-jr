@@ -6,7 +6,7 @@ on:
       que:
         description: "Que probar"
         type: choice
-        options: [agentes, panel, aviso, diario, fuentes, principal, fuentes_nuevas, obediencia, medir]
+        options: [agentes, panel, aviso, diario, fuentes, principal, fuentes_nuevas, obediencia, medir, ensayo]
         default: agentes
       moneda:
         description: "Moneda para los agentes"
@@ -109,6 +109,45 @@ jobs:
               except Exception as x:
                   print(m, "no:", type(x).__name__)
           P
+
+  ensayo:                     # el turno entero, como el de cada hora, con datos, claves y panel de verdad. No guarda ni publica nada
+    if: ${{ inputs.que == 'ensayo' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: git fetch -q origin main && git checkout -q origin/main -- estado && ls estado      # con las alcancias de verdad
+      - run: python3 -m bot.turno
+      - name: La atrevida, como siempre
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_REPUESTO: ${{ secrets.GEMINI_API_KEY_REPUESTO }}
+        run: python3 -m bot.principal
+      - name: Las tres en prueba
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_REPUESTO: ${{ secrets.GEMINI_API_KEY_REPUESTO }}
+        run: python3 -m bot.nuevas
+      - run: tail -n 1 estado/diario_nuevas/*.jsonl; cat estado/nuevas.json; ls estado/archivo
+      - run: python3 -m bot.sitio
+      - name: Abrir el panel en Chrome
+        env:
+          CHROME_CANAL: chrome
+        run: |
+          npm install --silent --no-save --prefix /tmp/n playwright-core
+          NODE_PATH=/tmp/n/node_modules node pruebas/ver_panel.js _sitio /tmp/fotos
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: ensayo
+          path: |
+            /tmp/fotos
+            estado
+          retention-days: 7
 
   fuentes:                    # que datos gratis responden de verdad y que modelos ofrece Google. No gasta cupo
     if: ${{ inputs.que == 'fuentes' }}

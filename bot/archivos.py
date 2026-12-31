@@ -15,7 +15,7 @@ def leer(nombre, defecto=None):
 
 def guardar(nombre, x):
     f = RAIZ / "estado" / nombre
-    f.parent.mkdir(exist_ok=True)
+    f.parent.mkdir(parents=True, exist_ok=True)
     tmp = f.with_suffix(".tmp")
     tmp.write_text(json.dumps(x, ensure_ascii=False, indent=1), "utf-8")
     tmp.replace(f)   # o se guarda completo o no se guarda

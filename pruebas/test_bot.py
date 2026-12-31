@@ -5,6 +5,7 @@ from bot import agentes, aprendizaje, archivos as A, aviso, cartera as K, clave,
 from bot.estrategia import senales, velas_necesarias
 
 SEG, CFG = datos.SEG, json.loads((pathlib.Path(__file__).resolve().parent.parent / "config.json").read_text())
+CFG["agentes"]["activos"] = True      # Reglas + agentes esta archivada, pero su codigo se sigue probando: es la forma de volver atras
 FIN = 1_798_000_000 // SEG * SEG
 
 
@@ -27,7 +28,7 @@ def traer(monedas, cuantas, ahora=None):
 
 class Base(unittest.TestCase):
     def setUp(self):
-        self.d = pathlib.Path(tempfile.mkdtemp()); shutil.copy(pathlib.Path(__file__).resolve().parent.parent / "config.json", self.d)
+        self.d = pathlib.Path(tempfile.mkdtemp()); (self.d / "config.json").write_text(json.dumps(CFG))
         self.antes, A.RAIZ = A.RAIZ, self.d
 
     def tearDown(self):
@@ -251,7 +252,7 @@ class Revision(Base):
             for n, t in zip(p[::2], p[1::2]):
                 if "pip install" in t or "agentes opinar" in t or "agentes probar" in t or "secrets.GEMINI_API_KEY }}" in t or "secrets.GEMINI_API_KEY_REPUESTO }}" in t:
                     ajeno[f.stem + "/" + n] = t
-        self.assertEqual(set(ajeno), {"mathias-jr/agentes", "mathias-jr/claves", "mathias-jr/principal", "probar/agentes", "probar/fuentes", "probar/obediencia", "probar/principal", "comprobar/agentes"})
+        self.assertEqual(set(ajeno), {"mathias-jr/agentes", "mathias-jr/claves", "mathias-jr/principal", "mathias-jr/nuevas", "probar/agentes", "probar/ensayo", "probar/fuentes", "probar/obediencia", "probar/principal", "comprobar/agentes"})
         for t in ajeno.values():
             self.assertNotIn(": write", t); self.assertIn("persist-credentials: false", t); self.assertNotIn("guardar.sh", t)
 

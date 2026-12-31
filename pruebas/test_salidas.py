@@ -23,7 +23,7 @@ FILA = "un momento cualquiera, a 72 horas"
 def respuesta(accion="mantener", no_medible="no", elige=("minimo_7_dias",), **k):
     v = {"accion": accion, "porque": "la idea sigue viva"}
     return dict({"kimi": v, "paciente": v, "activa": v, "freno_pct": 5, "espera_pct": 4, "prob_sube": 60, "calidad": "completa", "base": {"cual": FILA}, "salidas_elegidas": list(elige), "ya_ocurrio_lo_no_medible": {"respuesta": no_medible, "dato": "un titular"},
-                 "a_favor": [], "en_contra": [], "razon_principal": {"que": "fondos", "texto": "entra dinero"}}, **k)
+                 "a_favor": [{"que": "fondos", "dato": "entra dinero"}], "en_contra": [], "razon_principal": {"que": "fondos", "texto": "entra dinero"}}, **k)
 
 
 def ia(*rs):

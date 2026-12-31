@@ -30,12 +30,9 @@
 <main>
   <div class="w vista" id="v-inicio">
     <p class="aviso centro" id="i-aviso" hidden></p>
-    <div class="cuatro">
-      <section class="p" id="i-hoy"><h2><label for="monto">¿Cuánto gané hoy con</label> <span class="monto">$<input id="monto" inputmode="decimal" autocomplete="off" maxlength="9" value="200" size="3"></span>?</h2><div class="gr"></div><p></p><button class="explicame" data-q="hoy" aria-haspopup="dialog">Explícame</button></section>
-      <section class="p" id="i-segura"><h2>¿Qué tan segura está la IA?</h2><div class="gr"></div><p></p><button class="explicame" data-q="segura" aria-haspopup="dialog">Explícame</button></section>
-      <section class="p" id="i-vio"><h2 id="vio-t">¿Qué vio?</h2><div class="gr"></div><p></p><ul class="vio" id="vio"></ul><button class="explicame" data-q="vio" aria-haspopup="dialog">Explícame</button></section>
-      <section class="p" id="i-hace"><h2>¿Qué hace ahora?</h2><div class="gr"></div><p></p><button class="explicame" data-q="hace" aria-haspopup="dialog">Explícame</button></section>
-    </div>
+    <div class="abre"><h2><label for="monto">Cuánto ganaron hoy con</label> <span class="monto">$<input id="monto" inputmode="decimal" autocomplete="off" maxlength="9" value="200" size="3"></span> cada una</h2></div>
+    <div class="trio" id="trio"></div>
+    <section class="p compara rivales" aria-label="Las rivales"><h2>Las rivales</h2><div id="rivales"></div></section>
     <div class="tres" id="tira" aria-label="Precios en vivo"></div>
     <a class="entrar" href="#ia">Ver detalles</a>
   </div>
@@ -53,7 +50,6 @@
       <div class="mandos" id="mandos">
         <div class="quien" role="group" aria-label="Alcancía que quieres ver">
           <button data-k="reglas" aria-pressed="true">Solo reglas</button>
-          <button data-k="ia" aria-pressed="false">Reglas + agentes</button>
           <button data-k="rapida" aria-pressed="false">Rápida</button>
           <button data-k="grandes" aria-pressed="false">Copia a los grandes</button>
         </div>
@@ -68,16 +64,13 @@
       <div id="principal" role="img" aria-label="Resultado de la alcancía en el tiempo"></div>
     </section>
     <div class="w" id="resto">
-      <section class="p compara" aria-label="Todas las alcancías"><h2>Todas las alcancías</h2><div id="tabla"></div><p class="nota">Todas usan dinero de mentira y arriesgan 0,4% por compra. Cada una se compara con Bitcoin desde el día en que empezó. Toca un nombre para verla.</p></section>
+      <section class="p compara" aria-label="Todas las alcancías"><h2>Todas las rivales</h2><div id="tabla"></div><p class="nota">Todas usan dinero de mentira. La Atrevida usa IA; las otras tres siguen reglas y arriesgan 0,4% por compra. Cada una se compara con Bitcoin desde el día en que empezó. Toca un nombre para verla.</p></section>
       <section class="p ahora" id="ahora" aria-label="Qué está haciendo ahora"></section>
       <div class="tit"><h2>Camino a dinero real</h2><p class="nota" id="puerta-n"></p></div>
       <ul class="puerta" id="puerta"></ul>
       <section class="p examen" id="examen" aria-label="Examen con el pasado"></section>
       <section class="p gente" id="gente" aria-label="Qué hacen los grandes"></section>
-      <div class="dos sep">
-        <section class="p"><h2>Operaciones abiertas</h2><div id="ab"></div></section>
-        <section class="p"><h2>Qué opinaron los agentes</h2><p class="nota" id="op-n"></p><ul class="li" id="op"></ul></section>
-      </div>
+      <section class="p sep"><h2>Operaciones abiertas</h2><div id="ab"></div></section>
       <div class="tit"><h2>Últimas operaciones</h2><p class="nota" id="ul-n"></p></div>
       <div class="tar" id="ul"></div>
       <button class="mas" id="ul-mas" hidden></button>

@@ -2,12 +2,13 @@
 import * as K from './cuentas.js';
 import * as X from './explica.js';
 import * as I from './ia.js';
+import * as N from './nuevas.js';
 import { enVivo, historia } from './precios.js';
 import { SERIE, principal, velas, caidas, chispa, riel } from './graficas.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const { esc, num, pc, precio, cls, nombre, corto, dia, hora, rato, plata } = K, ahora = () => Date.now() / 1000;
-let cfg = null, e = null, s = null, mer = null, ex = null, gra = null, ia = null, falla = '';      // config, estado, salud, mercado, examen y cuentas grandes e IA principal
+let cfg = null, e = null, s = null, mer = null, ex = null, gra = null, ia = null, nue = null, falla = '';      // config, estado, salud, mercado, examen y cuentas grandes e IA principal
 let con = 200; try { con = K.monto(localStorage.getItem('monto')) || 200; } catch { /* sin permiso para recordar */ }      // con cuanto hacer la cuenta en dinero
 let k = 'reglas', elegida = 'BTC-USD', todas = false, S = null;  // lo que elegiste ver
 const vivos = {}; let tVivo = 0;
@@ -21,9 +22,9 @@ async function leer(n) {                       // null = el archivo todavia no e
 }
 async function traer() {
   try {
-    const x = await Promise.all(['config.json', 'estado/estado.json', 'estado/salud.json', 'estado/mercado.json', 'estado/examen.json', 'estado/grandes.json', 'estado/principal.json'].map(leer));
-    const nuevo = JSON.stringify([x[1]?.revisado, x[2]?.t, x[1]?.opiniones?.length, x[4]?.t, x[5]?.t, x[6]?.revisado]) !== JSON.stringify([e?.revisado, s?.t, e?.opiniones?.length, ex?.t, gra?.t, ia?.revisado]) || !cfg || falla;
-    [cfg, e, s, mer, ex, gra, ia] = x; falla = '';
+    const x = await Promise.all(['config.json', 'estado/estado.json', 'estado/salud.json', 'estado/mercado.json', 'estado/examen.json', 'estado/grandes.json', 'estado/principal.json', 'estado/nuevas.json'].map(leer));
+    const nuevo = JSON.stringify([x[1]?.revisado, x[2]?.t, x[4]?.t, x[5]?.t, x[6]?.revisado, x[7]?.revisado]) !== JSON.stringify([e?.revisado, s?.t, ex?.t, gra?.t, ia?.revisado, nue?.revisado]) || !cfg || falla;
+    [cfg, e, s, mer, ex, gra, ia, nue] = x; falla = '';
     if (e && e.revisado > tVivo) { for (const m in vivos) delete vivos[m]; tVivo = 0; }    // lo guardado es mas nuevo
     return nuevo;
   } catch (err) { console.warn('No pude leer los datos:', err.message); const antes = falla; falla = 'No pude leer los datos del bot. Revisa tu conexión; reintento solo.'; return !antes; }
@@ -39,21 +40,19 @@ const luces = (p, n = 50) => `<div class="luces" aria-hidden="true">${Array.from
 const pon = (q, h) => { const x = $(q); if (x.dataset.h !== h) { x.innerHTML = h; x.dataset.h = h; } };   // no toca lo que no cambio
 const di = (q, t) => { const x = $(q); if (x.textContent !== t) x.textContent = t; };
 
-/* ---- la portada: cuatro preguntas, cuatro respuestas ---- */
-const tarjeta = (id, grande, chico, clase = '') => { const d = $('#i-' + id); d.querySelector('.gr').className = 'gr ' + clase; di(`#i-${id} .gr`, grande); di(`#i-${id} .gr + p`, chico); };
+/* ---- la portada: las tres en prueba y, abajo, las rivales ---- */
 const redonda = x => plata(x).replace(/,00$/, '');
 function resultado(q) { return { r: K.valor(e.carteras[q], vivos) - 1, h: K.hold(e, cfg, vivos, q) }; }
 const deAhora = q => { const antes = k; k = q; const a = X.ahora(e, cfg, q, { filas: Object.keys(mer?.monedas || {}).filter(m => cfg.monedas.includes(m)).map(m => ({ m, u: px(m), maximo: nivel(m).maximo, tendencia: nivel(m).tendencia })), precioDe: (m, p) => vivos[m] ?? p.ultimo, t: ahora(), g: gra }); k = antes; return a; };
-function portada() {
-  const p = I.portada(ia, cfg?.principal, vivos, con, ahora());
-  for (const q of ['hoy', 'segura', 'vio', 'hace']) tarjeta(q, p ? p[q].b : 'Sin datos', p ? p[q].x : falla ? '' : 'Aparece cuando la IA haga su primer análisis.', p?.[q].clase || '');
-  di('#vio-t', p?.vio.t || '¿Qué vio?'); pon('#vio', (p?.vio.lista || []).map(f => `<li><b class="${f.empuja}">${f.empuja === 'sube' ? 'Sube' : 'Baja'}</b><span>${esc(f.nombre)}</span></li>`).join(''));
-}
+function portada() { pon('#trio', N.portada(nue, vivos, con, ahora())); }
 function pintaIA() {
-  pon('#v-ia', I.vista(ia, cfg?.principal, vivos, con, ahora()));
+  pon('#v-ia', N.vista(nue, vivos, con, ahora()) + I.vista(ia, cfg?.principal, vivos, con, ahora()));
 }
+/** La Atrevida va primero: es la unica rival con IA y se compara con las tres de arriba. */
+const atrevida = () => { if (!ia?.versiones.atrevida) return ''; const [a, b] = I.cuenta(ia, 'atrevida', vivos, ahora()), n = Object.keys(ia.versiones.atrevida.posiciones).length, q = e.historia.filter(z => z.t + K.SEG <= ia.inicio).at(-1), h = (1 + K.hold(e, cfg, vivos, 'reglas')) / (1 + (q?.hold ?? 0)) - 1; return `<tr><th scope="row"><a href="#ia">Atrevida</a><small><span class="de">La IA de antes, con un análisis más corto. </span>Desde el ${dia(ia.inicio)}, ${n ? `${n} ${n === 1 ? 'compra abierta' : 'compras abiertas'}` : 'sin compras abiertas'}. Con comisión de 0,90%: ${pc(b.total)}.</small></th><td class="${cls(a.total)}">${pc(a.total)}</td><td>${plata(con * (1 + a.total))}</td><td class="ten">${pc(h)}</td></tr>`; };
 function tabla() {
-  pon('#tabla', `<table><thead><tr><th scope="col">Alcancía</th><th scope="col">Lleva</th><th scope="col">Con ${redonda(con)}<br>tendrías</th><th scope="col">Bitcoin en<br>ese tiempo</th></tr></thead><tbody>${K.ALC.filter(([q]) => e.carteras[q]).map(([q, n, t]) => { const { r, h } = resultado(q), c = Object.keys(e.carteras[q].posiciones).length; return `<tr><th scope="row"><button data-k="${q}" aria-pressed="${q === k}">${n}</button><small><span class="de">${t} </span>${q === 'grandes' ? 'Sin examen con el pasado. ' : ''}Desde el ${dia(K.inicio(e, q).t + K.SEG)}, ${c ? `${c} ${c === 1 ? 'compra abierta' : 'compras abiertas'}` : 'sin compras abiertas'}.</small></th><td class="${cls(r)}">${pc(r)}</td><td>${plata(con * (1 + r))}</td><td class="ten">${pc(h)}</td></tr>`; }).join('')}</tbody></table>`);
+  const h = `<table><thead><tr><th scope="col">Alcancía</th><th scope="col">Lleva</th><th scope="col">Con ${redonda(con)}<br>tendrías</th><th scope="col">Bitcoin en<br>ese tiempo</th></tr></thead><tbody>${atrevida()}${K.ALC.filter(([q]) => e.carteras[q]).map(([q, n, t]) => { const { r, h } = resultado(q), c = Object.keys(e.carteras[q].posiciones).length; return `<tr><th scope="row"><button data-k="${q}" aria-pressed="${q === k}">${n}</button><small><span class="de">${t} </span>${q === 'grandes' ? 'Sin examen con el pasado. ' : ''}Desde el ${dia(K.inicio(e, q).t + K.SEG)}, ${c ? `${c} ${c === 1 ? 'compra abierta' : 'compras abiertas'}` : 'sin compras abiertas'}.</small></th><td class="${cls(r)}">${pc(r)}</td><td>${plata(con * (1 + r))}</td><td class="ten">${pc(h)}</td></tr>`; }).join('')}</tbody></table>`;
+  pon('#tabla', h); pon('#rivales', h);
 }
 function pintaGente() {
   const G = cfg.grandes, L = gra?.lista, nota = `Esta alcancía no tiene examen con el pasado: no hay forma honesta de saber qué cuentas habría elegido antes. Es un experimento desde cero.`;
@@ -98,7 +97,7 @@ function vivo() {
   const ab = abiertas();
   // la lista se arma una vez y despues solo cambian los numeros: asi un toque nunca se pierde
   pon('#ab', ab.length ? ab.map(p => `<div class="pos" data-m="${esc(p.m)}"><b>${esc(nombre(p.m))}<small>desde el ${dia(p.t)}</small></b><span class="tr"></span><div class="med"></div><span class="res"></span>${boton('c:' + p.m)}</div>`).join('')
-    : `<p class="vacio">Nada comprado ahora. ${k === 'ia' && !e.hay_clave ? 'Esta alcancía no compra hasta que guardes la clave de Gemini.' : k === 'grandes' ? 'Espera a que varios grandes entren a la vez en una moneda.' : 'Espera a que una moneda rompa su máximo a favor de la tendencia.'}</p>${cercanas()}`);
+    : `<p class="vacio">Nada comprado ahora. ${k === 'grandes' ? 'Espera a que varios grandes entren a la vez en una moneda.' : 'Espera a que una moneda rompa su máximo a favor de la tendencia.'}</p>${cercanas()}`);
   for (const p of ab) {
     const d = [...$('#ab').children].find(x => x.dataset.m === p.m), v = V(p.m), tr = v?.filter(x => x[0] >= p.t - K.SEG).map(x => x[4]) || [], r = d.querySelector('.res');
     d.querySelector('.tr').innerHTML = chispa(tr.length > 3 ? tr : (v || []).slice(-20).map(x => x[4]), 150, 44);
@@ -128,21 +127,6 @@ function fijo() {
   pon('#ul', cer.slice(0, n).map(o => `<article class="p"><span>${esc(nombre(o.m))}</span><b class="${cls(o.r)}">${pc(o.r)}</b><small>${esc(K.porque(o.motivo))}<br>${dia(o.a)} a ${dia(o.z)}</small>${boton('v:' + o.i)}</article>`).join('') || '<p class="vacio ancha">Todavía no ha cerrado ninguna operación.</p>');
   const mas = $('#ul-mas'); mas.hidden = cer.length <= 6; di('#ul-mas', todas ? 'Ver menos' : `Ver más (${cer.length} en total)`);
   pintaExamen(); pintaGente();
-  // los agentes: su texto entra siempre como texto, nunca como codigo
-  const op = e.opiniones.slice(-3).reverse(), pen = e.pendientes.map(p => nombre(p.moneda)), notas = [];
-  if (!e.hay_clave) notas.push('Falta la clave de Gemini: los agentes no opinan y siguen solo las reglas.');
-  if (pen.length && e.hay_clave) notas.push(`Esperando opinión: ${pen.join(', ')}.`);
-  if (e.falla_ia_t && ahora() - e.falla_ia_t < 86400) notas.push(`La IA no respondió hace ${rato(ahora() - e.falla_ia_t)}. Sin respuesta no se compra.`);
-  $('#op-n').hidden = !notas.length; di('#op-n', notas.join(' '));
-  const lista = $('#op'); lista.replaceChildren(...op.map(o => {
-    const li = document.createElement('li'), a = document.createElement('div'), t = document.createElement('p'), razon = K.limpio(o.razon) || 'No dejaron explicación.';
-    const uno = document.createElement('span'), dos = document.createElement('span'); a.className = 'a'; uno.textContent = nombre(o.moneda); dos.textContent = K.voto(o.voto); if (!o.compro) dos.className = 'ten';
-    a.append(uno, dos); t.textContent = razon; t.className = 'razon'; const pie = document.createElement('small'); pie.textContent = `${dia(o.t)}. ${o.compro ? 'Compró.' : 'No compró.'}`; li.append(a, t); const llave = o.compro ? comprada(o) : 'o:' + e.opiniones.indexOf(o), botones = document.createElement('span'); const baj = document.createElement('div'); baj.className = 'bajo';
-    if (razon.length > 170) { const b = document.createElement('button'); b.className = 'leer'; b.textContent = 'Leer todo'; b.setAttribute('aria-expanded', 'false'); b.onclick = () => { const x = t.classList.toggle('abierto'); b.textContent = x ? 'Leer menos' : 'Leer todo'; b.setAttribute('aria-expanded', x); }; botones.append(b); }
-    if (llave) { const b = document.createElement('button'); b.className = 'explicame'; b.dataset.x = llave; b.setAttribute('aria-haspopup', 'dialog'); b.textContent = 'Explícame'; botones.append(b); }
-    baj.append(pie, botones); li.append(baj); return li;
-  }));
-  if (!op.length) { const li = document.createElement('li'); li.className = 'vacio'; li.textContent = e.hay_clave ? 'Aún no opinan. Los llama solo cuando las reglas encuentran una compra.' : 'Aún no hay opiniones.'; lista.append(li); }
   // que aprende
   const x = e.copia, ap = e.aprendizaje.slice(-4).reverse(); let h = '';
   if (x) {
@@ -158,11 +142,6 @@ function fijo() {
 
 /* ---- aprender: que hace ahora, "Explicame" y el diccionario ---- */
 const pasosHtml = p => p.map(([a, b]) => `<li><h3>${esc(a)}</h3><p>${esc(b)}</p></li>`).join(''), cienHtml = t => `<div class="cien"><h3>Con $100</h3><p>${esc(t)}</p></div>`;
-const comprada = o => {                       // la compra que salio de esta opinion: abierta o ya vendida
-  const a = e.carteras.ia, t = o.t_senal ?? o.t - 2 * 86400, p = a.posiciones[o.moneda];
-  if (p && p.t >= t) return 'ia:c:' + o.moneda;
-  const i = a.cerradas.findIndex(x => x.moneda === o.moneda && x.abre >= t); return i < 0 ? null : 'ia:v:' + i;
-};
 function pintaAhora() {
   const a = deAhora(k);
   if (!$('#hechos')) $('#ahora').innerHTML = '<h2>Qué está haciendo ahora</h2><ul class="hechos" id="hechos"></ul><ul class="pasos" id="ahora-p"></ul><div id="ahora-c"></div>';
@@ -176,20 +155,18 @@ const hoja = (t, nota, pasos, cien = '') => {
 };
 function explicar(llave) {
   if (llave.startsWith('p:')) { const x = I.explicar(llave.slice(2), ia, cfg.principal, vivos); if (x) hoja(x.titulo, x.nota, x.pasos, x.cien); return; }
-  const cual = /^(ia|o):/.test(llave) ? 'ia' : k, ia = cual === 'ia', [q, ...r] = llave.replace('ia:', '').split(':'), id = r.join(':'), a = e.carteras[cual], de = { cfg, reglas: K.reglasDe(e, cfg, cual), ia };
-  const x = q === 'c' ? a.posiciones[id] && X.compra(id, a.posiciones[id], { ...de, u: vivos[id] ?? a.posiciones[id].ultimo }) : q === 'v' ? a.cerradas[id] && X.venta(a.cerradas[id], de)
-    : e.opiniones[id] && X.frenada(e.opiniones[id], { ...de, u: px(e.opiniones[id].moneda) ?? e.opiniones[id].sombra?.posiciones[e.opiniones[id].moneda]?.ultimo });
+  if (llave.startsWith('n:')) { const x = N.explicar(llave.slice(2), nue, cfg.nuevas, vivos, con, ahora()); if (x) hoja(x.titulo, x.nota, x.pasos, x.cien); return; }
+  const [q, ...r] = llave.split(':'), id = r.join(':'), a = c(), de = { cfg, reglas: R() };
+  const x = q === 'c' ? a.posiciones[id] && X.compra(id, a.posiciones[id], { ...de, u: vivos[id] ?? a.posiciones[id].ultimo }) : a.cerradas[id] && X.venta(a.cerradas[id], de);
   if (!x) return;
-  $('#x-hoja').innerHTML = `<div class="x-cab"><div><h2 id="x-tit" tabindex="-1">${esc(x.titulo)}</h2><p class="nota">${dia(x.fecha)}, alcancía ${SERIE[cual]}. Dinero de mentira.</p></div><button class="cerrar" aria-label="Cerrar">Cerrar</button></div><ol class="pasos">${pasosHtml(x.pasos)}</ol>${cienHtml(x.cien)}<a class="mas" href="#aprender">Ver el mini diccionario</a>`;
+  $('#x-hoja').innerHTML = `<div class="x-cab"><div><h2 id="x-tit" tabindex="-1">${esc(x.titulo)}</h2><p class="nota">${dia(x.fecha)}, alcancía ${SERIE[k]}. Dinero de mentira.</p></div><button class="cerrar" aria-label="Cerrar">Cerrar</button></div><ol class="pasos">${pasosHtml(x.pasos)}</ol>${cienHtml(x.cien)}<a class="mas" href="#aprender">Ver el mini diccionario</a>`;
   $('#explica').showModal(); $('#x-tit').focus(); $('#explica').scrollTop = 0;
 }
-function pregunta(q) {
-  const x = I.pregunta(q, ia, cfg?.principal, vivos, con, ahora()); hoja(x.titulo, x.nota, x.pasos);
-}
+function pregunta() { const x = I.pregunta(); hoja(x.titulo, x.nota, x.pasos); }
 document.addEventListener('click', ev => {
   const ir = ev.target.closest('[data-ir]'); if (ir) { elegida = ir.dataset.ir; return; }
-  const z = ev.target.closest('[data-q]'); if (z) return pregunta(z.dataset.q);
-  const y = ev.target.closest('[data-k]'); if (y) { k = y.dataset.k; todas = false; if (e) fijo(); if (y.closest('#tabla')) scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
+  const z = ev.target.closest('[data-q]'); if (z) return pregunta();
+  const y = ev.target.closest('[data-k]'); if (y) { k = y.dataset.k; todas = false; if (e) fijo(); if (y.closest('#rivales')) location.hash = 'resumen'; else if (y.closest('#tabla')) scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
   const b = ev.target.closest('[data-x]'); if (b) return explicar(b.dataset.x);
   if (ev.target.closest('.cerrar') || ev.target.id === 'explica' || ev.target.closest('#explica a')) $('#explica').close();
 });
@@ -226,7 +203,7 @@ function pintaMetricas() {
     delete $('#v-metricas').dataset.h;
     graficaCaidas = caidas($('#caidas'), () => { if (!e || !S) return null; const t = S.map(f => f.t), a = K.caidas(S, k), b = K.caidas(S, 'hold'); return { bot: t.map((z, i) => [z, a[i]]), btc: t.map((z, i) => [z, b[i]]), tope: cfg.puerta.caida_maxima, t0: t[0], t1: t.at(-1) }; });
   }
-  di('#met-n', `De la alcancía ${SERIE[k]}. La cambias en Resumen.`);
+  di('#met-n', `De la alcancía ${SERIE[k]}. La cambias en Rivales.`);
   pon('#kpis', kp.map(z => `<div class="kpi"><span>${z[0]}</span><b class="${z[1] === no ? 'nada' : z[3] || ''}">${z[1]}</b><small>${z[2]}</small></div>`).join(''));
   const ult = m.cer.slice(-80), mx = Math.max(...ult.map(o => Math.abs(o.r))), me = K.meses(S, k), mm = Math.max(1e-9, ...me.flatMap(z => [Math.abs(z.r), Math.abs(z.h)])), mo = Math.max(1e-9, ...m.por.map(z => Math.abs(z[1])));
   const barra = (v, t, q = '') => `<i class="${q || cls(v)}" style="${v < 0 ? 'right' : 'left'}:50%;width:${(Math.abs(v) / t * 50).toFixed(1)}%"></i>`;
@@ -237,6 +214,7 @@ function pintaMetricas() {
 }
 
 /* ---- mercados ---- */
+const tieneIA = m => I.tiene(nue, m, N.TRIO) || I.tiene(ia, m);
 const TRES = ['BTC-USD', 'ETH-USD', 'PAXG-USD'], RANGO = { 1: [900, 96], 7: [3600, 168], 30: [21600, 120] }; let rango = 1; const cerca = {};
 /** Velas del rango elegido con el precio de ahora; si Coinbase no contesta, las de la ultima revision. */
 const vela = (m, r) => { const [seg] = RANGO[r], v = cerca[m + r]; return v ? { V: K.velasCon(v, vivos[m], tVivo, seg), seg } : V(m) ? { V: V(m), seg: K.SEG } : null; };
@@ -262,7 +240,7 @@ function pintaMercados() {
       <section class="p ancha"><h2 id="b-tit"></h2><div id="bandos"></div></section>
       <section class="p ancha"><h2>Radar</h2><p class="nota" id="radar-n"></p><div class="radar" id="radar"></div></section>`;
     delete $('#v-mercados').dataset.h;
-    graficaVelas = velas($('#velas'), () => { if (!e) return null; const v = vela(elegida, rango), r = abiertas().find(p => p.m === elegida); return v && { ...v, q: I.tiene(ia, elegida) || r, ideas: I.ideas(ia, elegida) }; });
+    graficaVelas = velas($('#velas'), () => { if (!e) return null; const v = vela(elegida, rango), r = abiertas().find(p => p.m === elegida); return v && { ...v, q: tieneIA(elegida) || r, ideas: I.ideas(ia, elegida) }; });
     $('#v-mercados').addEventListener('click', ev => { const t = ev.target.closest('[data-t]'), m = ev.target.closest('[data-m3]'); if (t) rango = +t.dataset.t; else if (m) elegida = m.dataset.m3; else return; pintaMercados(); });
   }
   if (!todasM.includes(elegida)) elegida = TRES[0];
@@ -270,11 +248,11 @@ function pintaMercados() {
   $$('[data-t]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.t === rango));
   if (!$('#tres').children.length) $('#tres').innerHTML = TRES.map(m => `<button data-m3="${m}"></button>`).join('');
   for (const b of $('#tres').children) { const h = mini(b.dataset.m3); if (b.dataset.h !== h) { b.innerHTML = h; b.dataset.h = h; } b.setAttribute('aria-pressed', b.dataset.m3 === elegida); }
-  const v = vela(elegida, rango), p = ahoraDe(elegida), d = v && v.V.length > 1 ? p / v.V[0][1] - 1 : null, ab = abiertas(), q = I.tiene(ia, elegida), id = I.ideas(ia, elegida), T = k === 'grandes' ? e.reglas : R();
+  const v = vela(elegida, rango), p = ahoraDe(elegida), d = v && v.V.length > 1 ? p / v.V[0][1] - 1 : null, ab = abiertas(), q = tieneIA(elegida), id = I.ideas(ia, elegida), T = k === 'grandes' ? e.reglas : R();
   di('#mnom', nombre(elegida)); $('#velas').dataset.n = v?.V.length || 0; $('#velas').setAttribute('aria-label', `Precio de ${nombre(elegida)}: ${p ? precio(p) : 'sin datos'}`);
   pon('#mdat', `<b>${p ? precio(p) : 'Sin precio'}</b>${d == null ? '' : `<span class="${cls(d)}">${pc(d)}</span>`}${q ? `<span>${q.lado === 'sube' ? 'Comprada' : 'A la baja'}, versión ${q.n}</span>` : ''}`);
-  pon('#ley', id.length ? `<i class="${id.at(-1).sube ? 'sube' : 'baja'}"></i>Lo que la IA cree que viene<i class="viejas"></i>Lo que creía antes` : '');
-  const c = cfg.principal && I.camino(ia, cfg.principal, elegida, en24(elegida), rato(K.proxima(ahora()) - ahora())), alto = c ? c.findIndex(z => !z.ok) : -1, esTres = TRES.includes(elegida);
+  pon('#ley', id.length ? `<i class="${id.at(-1).sube ? 'sube' : 'baja'}"></i>Lo que cree la Atrevida<i class="viejas"></i>Lo que creía antes` : '');
+  const c = cfg.principal && I.camino(ia, cfg.principal, elegida, en24(elegida), rato(K.proxima(ahora()) - ahora()), tieneIA(elegida)), alto = c ? c.findIndex(z => !z.ok) : -1, esTres = TRES.includes(elegida);
   pon('#camino', !esTres || !c ? '<li class="vacio">La IA no analiza esta moneda. La vigilan las alcancías rivales.</li>' : c.map((z, i) => `<li class="${z.ok ? 'si' : i === alto ? 'alto' : ''}"><span>${z.t}</span><b>${esc(z.b)}</b><small>${esc(z.x)}</small></li>`).join(''));
   di('#b-tit', `Los grandes en ${nombre(elegida)}`); pintaBandos(); graficaVelas();
   if (!ms.length) { di('#radar-n', 'Sin datos por ahora.'); $('#radar').replaceChildren(); return; }
