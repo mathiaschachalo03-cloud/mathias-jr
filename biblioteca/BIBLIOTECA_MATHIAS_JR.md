@@ -42,9 +42,9 @@ Está completo en el archivo aparte **CEREBRO_MATHIAS_JR.md**. Es la instrucció
 |---|---|---|---|
 | Subió 3% o más en 24 h | al día siguiente sube 45% (51%), 336 ind. | 45% (50%), 480 ind. | No perseguir. No basta para apostar en contra |
 | Cayó 3% o más en 24 h | 54%, gana 0,1% de media, 318 ind. | 54%, 0,0%, 458 ind. | Sola no paga la comisión |
-| Cayó 3% o más con el mercado subiendo | 1 día: 61%, +0,6%, 127 ind. | 56%, −0,2%, 153 ind. | Candidata solo en Bitcoin. Margen mínimo sobre la comisión |
-| Cayó más de 10% en 24 h | 59%, +1,4%, 15 ind. | 61%, +2,1%, 37 ind. | Prometedora, con pocos casos. Esperar a que se calme. No usar si quiebra una empresa grande |
-| Rompe el máximo de 20 días tras calma | 7 días: 49%, +2,0%, 35 ind. | 7 días: 54%, +3,2%, 30 ind. | Acierta cerca de la mitad, pero gana más de lo que pierde. Dejar correr |
+| Cayó 3% o más con el mercado subiendo | 1 día: 61%, +0,5%, 82 ind. | 57%, +0,3%, 122 ind. | No le gana a la comisión |
+| Cayó más de 10% en 24 h | menos de 10 ind. | 21 ind. a 1 día, 19 a 3 días | No llega a 30 casos: no justifica compras. Esperar a que se calme. No usar si quiebra una empresa grande |
+| Rompe el máximo de 20 días tras calma | 7 días: 60%, +2,6%, 35 ind. | 7 días: 56%, +1,3%, 34 ind. | La mejor que hay, con pocos casos. Dejar correr |
 
 ### Contradichas por nuestra medición: en EXPERTA KIMI bloquean, como él dice; en PACIENTE solo se anota qué habría pasado
 - **"Solo comprar sobre el promedio de 200 días"** (reglas 16 y 8 de Kimi, confianza alta o media-alta). A 30 días, Bitcoin subió 44% de las veces sobre ese promedio y 55% debajo. En Ethereum, 39% y 49%.
@@ -53,7 +53,7 @@ Está completo en el archivo aparte **CEREBRO_MATHIAS_JR.md**. Es la instrucció
 - Son pocos periodos independientes (30 a 40): no prueban lo contrario. Se anotan como información del tipo de mercado y se siguen midiendo.
 
 ### Sin medir: el código las comprueba antes de usarlas
-Costo de los contratos con deuda muy alto o muy bajo (10); muchos apostando a la baja, deuda alta y un motivo cercano (11); fondos de Bitcoin con promedio de 5 días (13 a 15); eventos económicos (6); vencimientos (33); primera parte del día (9); calma (17); oro como refugio (22). **Actualización:** los fondos ya se midieron y son la señal más fuerte. Ver sección E.
+Costo de los contratos con deuda muy alto o muy bajo (10); muchos apostando a la baja, deuda alta y un motivo cercano (11); fondos de Bitcoin con promedio de 5 días (13 a 15); eventos económicos (6); vencimientos (33); primera parte del día (9); calma (17); oro como refugio (22). **Actualización:** los fondos ya se midieron. Son un viento en contra más débil de lo que se creía. Ver sección E.
 
 ### Principios que valen siempre (van en el código)
 - El tamaño sale del freno, no de las ganas (2).
@@ -197,7 +197,7 @@ TU META REAL. No es ganar todas. Es que el resultado esperado de cada operación
 Si quieres que una compra dure una semana, un freno de 2% o 3% es casi una salida segura. Para aguantar más días hace falta un freno más ancho **y una compra más pequeña**.
 
 ### Cómo leer a Bitcoin, paso a paso
-1. **Dinero de los fondos.** ¿El promedio de 5 días entra o sale? Es la señal más fuerte que hemos medido (tabla 5).
+1. **Dinero de los fondos.** ¿El promedio de 5 días entra o sale? Con salidas fue algo peor que un día cualquiera (tabla 5).
 2. **Dólar y tasas.** ¿Subieron o bajaron en la semana? ¿Viene reunión de la Fed?
 3. **Gente con deuda.** ¿De qué lado hay demasiada? ¿Está en un extremo o es normal?
 4. **Precio.** ¿Dónde está en su rango de 20 días? ¿Rompió algo o está en medio?
@@ -509,14 +509,14 @@ Después de la cascada viene la oportunidad. Condición: tras una cascada de liq
 
 ### Regla 13
 
-> **Nota de revisión:** usa: **TABLA**. Medida: es la señal más fuerte que encontramos, con pocos casos. Ver sección E. En la Kimi bloquea compras con salidas; en la Paciente se anota.
+> **Nota de revisión:** usa: **TABLA**. Medida con casos que no se pisan: es un aviso débil, con pocos casos. Ver sección E. En la Kimi bloquea compras con salidas; en la Paciente se anota.
 
 Flujos de ETF con media de 5 días. Condición: media móvil de 5 sesiones de flujos netos de ETF de BTC > +100 M$/día = viento a favor alcista; < -100 M$/día = viento en contra. Acción: permiso/regateo de largos en BTC según el signo. Plazo: 3-20 días. Falla: los flujos grandes a veces son arbitraje cash-and-carry, que no empuja precio (confirma con OI de CME); y un dato de un día es ruido. Evidencia: acumulación de +56.000 M$ netos desde enero 2024 hasta nov-2026 (SoSoValue) con fases claras de precio siguiendo flujos; recomendación profesional de usar media 5 días (FXNX, 2026). Confianza: MEDIA-ALTA. Datos: Farside/SoSoValue diarios. Verificación: correlación contemporánea y con 1 día de rezago entre media 5d de flujos y retorno BTC 5-20 días.
 
 - **En simple:** Sigue el dinero grande, pero en promedio.
 - **Ejemplo:** Un día entran 300 y al otro salen 250: no dice nada. Cinco días saliendo 100 sí.
 - **Cómo se programa:** Promedio de 5 sesiones. Usar desde el día siguiente al dato.
-- **Cómo sabemos si sirve:** Ya medida: con salidas, a 20 días subió 34%. Seguir con datos nuevos.
+- **Cómo sabemos si sirve:** Ya medida: con salidas, a 20 días subió 44% y perdió 1,0% (27 casos). Seguir con datos nuevos.
 
 ### Regla 14
 
@@ -858,12 +858,12 @@ Comparación permanente contra los imbéciles. Condición: todo mes se compara e
 | Situación | Plazo | Bitcoin | Ethereum |
 |---|---|---|---|
 | −3% en el día | 1 día | 54%, +0,1% (192, ±7) | 53%, +0,1% (294, ±6) |
-| | **3 días** | **61%, +0,7% (148, ±8)** | 56%, +0,4% (214, ±7) |
-| | 7 días | 57%, +1,2% (117, ±9) | 51%, +0,4% (152, ±8) |
+| | **3 días** | **58%, +0,4% (151, ±8)** | 56%, +0,3% (±7) |
+| | 7 días | 51%, +0,5% (119, ±9) | +0,1% (±8) |
 | −5% en el día | 3 días | 57%, +0,5% (64, ±12) | 54%, 0,0% (101, ±10) |
 | | 30 días | 44%, −2,0% (30, ±18) | 41%, −1,2% (38, ±16) |
 
-**Conclusión:** el rebote de Bitcoin se ve mejor a 3 días que a 1. Es candidata, pero la ganancia apenas pasa la comisión baja y no alcanza con la alta. Tras caídas de 5%, a un mes no hay rebote confiable.
+**Conclusión:** el rebote de Bitcoin se ve mejor a 3 días que a 1. Pero la ganancia no paga ni la comisión baja. **Corregida el 31-dic-2026** con precios de Coinbase, datos anteriores a cada momento y casos que no se pisan. Tras caídas de 5%, a un mes no hay rebote confiable.
 
 #### Tabla 5. Dinero de los fondos de Bitcoin (ene 2024 a dic 2026)
 
@@ -871,8 +871,8 @@ Contado **desde un día después** del dato, para no hacer trampa.
 
 | Promedio de 5 días | 5 días | 20 días |
 |---|---|---|
-| Entran más de $100 millones al día | 51%, +0,9% (84 ind.) | 55%, +3,5% (34 ind.) |
-| Salen más de $100 millones al día | 48%, −0,7% (58 ind.) | **34%, −5,2% (27 ind., ±18)** |
+| Entran más de $100 millones al día | 49%, +0,6% (101 ind.) | 53%, +2,6% (34 ind.) |
+| Salen más de $100 millones al día | 54%, −0,2% (65 ind.) | **44%, −1,0% (27 ind., ±19)** |
 | Cualquier día | 52%, +0,3% | 50%, +1,1% |
 
 | A 20 días, por año | Con salidas | Año completo | Con entradas |
@@ -881,7 +881,9 @@ Contado **desde un día después** del dato, para no hacer trampa.
 | 2025 | −1,4% | 0,0% | +1,0% |
 | 2026 | −10,6% | −2,8% | −0,5% |
 
-**Es la regla más fuerte que encontramos: la 13 de Kimi.** Con salidas fue peor que el promedio en los tres años, y con entradas, mejor. Uso: **freno para no comprar** cuando sale dinero.
+**Corrección del 31-dic-2026:** antes decía 34% y −5,2%. Ese resultado se repite, pero contaba 160 días que se pisan: la misma caída entraba muchas veces. Con casos separados queda entre −1,0% y −1,7%, según el día en que se empiece a contar. La tabla por año de arriba todavía cuenta días que se pisan.
+
+Es la regla 13 de Kimi. Con salidas fue peor que el promedio en los tres años, y con entradas, mejor. Uso: **freno para no comprar** cuando sale dinero.
 **Cuidado:** casi toda la fuerza viene de 2026, y hay menos de 30 casos independientes. Además, los fondos siguen al precio: la relación con el día anterior es 0,38 y con el siguiente, 0,08. No sirve para mañana; quizá sí para semanas.
 
 #### Tabla 6. Promedio de 200 días
@@ -922,13 +924,13 @@ El sábado se mueve la mitad que un día de semana (1,0% contra 2,1% a 2,5%). El
 
 | Rompe el rango de 20 días tras calma | Plazo | Bitcoin | Ethereum |
 |---|---|---|---|
-| **Hacia arriba** | 1 día | 62%, +0,9% (47, ±14) | 54%, +0,8% (35, ±17) |
-| | 3 días | **62%, +2,0% (32, ±17)** | 54%, +1,5% (27, ±19) |
-| | 7 días | 55%, +2,4% (28, ±18) | 51%, +0,7% (25, ±20) |
-| **Hacia abajo** | 3 días | 68%, −0,2% (27) | 51%, −1,0% (30) |
+| **Hacia arriba** | 1 día | 57%, +0,4% (35, ±16) | 47%, +0,6% (34, ±17) |
+| | 3 días | **63%, +1,1% (35, ±16)** | 50%, +0,9% (34, ±17) |
+| | 7 días | 60%, +2,6% (35, ±16) | 56%, +1,3% (34, ±17) |
+| **Hacia abajo** | 3 días | 70%, +0,1% (27) | −2,0% (25) |
 | | 30 días | 39%, −4,1% (18) | **26%, −7,0% (18, ±20)** |
 
-**Conclusión:** romper hacia arriba es la mejor candidata para comprar. Paga hasta la comisión alta a 3 días en Bitcoin, por poco. Aquí "calma" es el 30% de rangos más estrechos: es la segunda definición que probamos, y las dos salieron bien. Aun así, debe confirmarse con datos nuevos.
+**Conclusión:** romper hacia arriba es la mejor candidata para comprar. A 3 días paga la comisión baja, no la alta. A 7 días, en Bitcoin, paga las dos. **Corregida el 31-dic-2026** con precios de Coinbase, datos anteriores a cada momento y casos que no se pisan. Una sola compra por ruptura. La fila de 30 días no se repitió. Aquí "calma" es el 30% de rangos más estrechos: es la segunda definición que probamos. Aun así, debe confirmarse con datos nuevos.
 
 #### Sin medir todavía
 Tabla 3 (costo de la deuda), 4 (ventas forzadas) y 10 (Fed e inflación), más el volumen en la 9. Faltan sus datos históricos. La sección J dice de dónde sacarlos.
@@ -937,9 +939,9 @@ Tabla 3 (costo de la deuda), 4 (ventas forzadas) y 10 (Fed e inflación), más e
 
 | Señal | Estado | Uso |
 |---|---|---|
-| Sale dinero de los fondos 5 días | Candidata fuerte | Frenar compras |
-| Rompe hacia arriba tras calma | Candidata, en revisión: la cifra anterior usaba datos futuros. Corregida, entre +0,6% y +1,9% a 3 días | Evaluar compra de 3 a 7 días |
-| Bitcoin cae 3% o más | Candidata | Evaluar a 3 días, nunca sola |
+| Sale dinero de los fondos 5 días | Aviso débil, con 27 casos | Frenar compras |
+| Rompe hacia arriba tras calma | Candidata, corregida: Bitcoin +1,1% a 3 días y +2,6% a 7 días, con 35 casos | Evaluar compra de 3 a 7 días |
+| Bitcoin cae 3% o más | No paga la comisión | Nunca sola |
 | Entra dinero a los fondos | Candidata | Viento a favor |
 | Rompe hacia abajo tras calma | Aviso | No comprar |
 | Subió 3% o más | Sin ventaja | No perseguir |

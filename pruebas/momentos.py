@@ -82,5 +82,5 @@ def foto(t, sin=(), noticias=None):
         if "volumen" in sin and tec: tec["volumen_24h_contra_semana"] = None
         seis = velas(m, 21600, 0, t)
         sal["activos"][m] = {"tabla_de_hoy": tabla.filas(dias, t, sit["situaciones"], flujos() if m == "BTC-USD" and fo else None) if sit else None,
-                             "salidas_que_sirven": salidas.ofrecer(t, tec, sit, seis), "mercado_segun_el_codigo": sit, "tecnico": tec, "deuda": {"costo_anual_pct": costo, "dinero_apostado": None} if costo is not None else None, "grandes": None, "cierres_forzados": None}
+                             "salidas_que_sirven": salidas.ofrecer(t, tec, sit, dias, seis), "mercado_segun_el_codigo": sit, "tecnico": tec, "deuda": {"costo_anual_pct": costo, "dinero_apostado": None} if costo is not None else None, "grandes": None, "cierres_forzados": None}
     return sal

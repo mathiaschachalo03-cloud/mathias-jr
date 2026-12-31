@@ -53,15 +53,15 @@ Hoy: 2 hechas, 121 pendientes, 2 no se pueden, de 125.
 
 | # | Tabla | Estado | Por qué |
 |---|---|---|---|
-| 1 | Después de subir 3% o más | Pendiente | Se repite con Coinbase |
-| 2 | Después de caer 3% o más | Pendiente | Se repite con Coinbase |
+| 1 | Después de subir 3% o más | Hecha | Medida con Coinbase a 1, 3 y 7 días: sin ventaja |
+| 2 | Después de caer 3% o más | Hecha | Medida con Coinbase: baja de +0,7% a +0,4% a 3 días al contar casos separados |
 | 3 | Costo de la deuda en extremo | Pendiente | Los archivos de Binance abren desde GitHub |
 | 4 | Ventas forzadas | Pendiente | No hay historial gratis de ventas forzadas. Se puede medir una aproximación: caída fuerte con baja del dinero apostado |
-| 5 | Dinero de los fondos | Pendiente | Se repite con TFTC. Falta cruzar con CME |
+| 5 | Dinero de los fondos | Hecha en parte | Medida con TFTC: el −5,2% a 20 días contaba días repetidos; queda en −1,0%. Falta cruzar con CME |
 | 6 | Promedio de 200 días | Pendiente | Se repite con Coinbase |
 | 7 | Hora, día y eventos | Pendiente | Horas y días se repiten; los eventos necesitan un calendario viejo |
 | 8 | Bitcoin y Ethereum cruzados | Pendiente | Se repite con Coinbase |
-| 9 | Calma y ruptura | Pendiente | Se corrige: el +2,0% usaba datos futuros |
+| 9 | Calma y ruptura | Hecha en parte | Corregida: +1,1% a 3 días en Bitcoin, con 35 casos. Falta el volumen |
 | 10 | Fed e inflación | Pendiente | Las fechas viejas de la Fed son públicas; hay que cargarlas y comprobarlas |
 
 ## Las 75 ideas

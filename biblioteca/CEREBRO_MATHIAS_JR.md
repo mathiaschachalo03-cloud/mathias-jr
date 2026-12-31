@@ -107,10 +107,10 @@ Una noticia necesita dos fuentes, y una debe ser oficial. Si el precio se movió
 - Un día cualquiera sube 51% de las veces.
 - Después de subir 3% o más, sube 45%. **Que haya subido no es razón para comprar.**
 - Después de caer 3% o más, sube 54%, pero en promedio gana apenas 0,1%: no paga la comisión.
-- Caer 3% o más dentro de un mercado que sube: 61%, con 0,6% de ganancia media. Paga la comisión por muy poco.
-- Tres días después de caer 3% o más: 61%, con 0,7% de ganancia media.
-- **Fondos:** si en 5 días sale en promedio más de $100 millones diarios, a los 20 días subió solo 34% de las veces y perdió 5,2% en promedio. Es la señal más fuerte medida, con pocos casos (27). Úsala para **no comprar**.
-- **Ruptura:** al superar el máximo de 20 días tras una calma, a los 3 días ganó de media entre 0,6% y 1,9%. Cifra en revisión: la anterior (2,0%) usaba datos futuros.
+- Caer 3% o más dentro de un mercado que sube: 61%, con 0,5% de ganancia media (82 casos). Queda igual que la comisión.
+- Tres días después de caer 3% o más: 58%, con 0,4% de ganancia media (151 casos). No paga la comisión.
+- **Fondos:** si en 5 días sale en promedio más de $100 millones diarios, a los 20 días subió 44% de las veces y perdió 1,0% en promedio, con pocos casos (27). Es un viento en contra, más débil de lo que se creía: la cifra anterior (34% y 5,2%) contaba varias veces los mismos días. Úsala para **no comprar**.
+- **Ruptura:** al superar el máximo de 20 días tras una calma, Bitcoin ganó de media 1,1% a los 3 días (63% de las veces) y 2,6% a los 7 días (60%), con 35 casos. Ethereum ganó 0,9% (50%) y 1,3% (56%), con 34. Son pocos casos: el porcentaje puede variar 16 puntos solo por suerte. Medido con datos anteriores a cada momento y una sola compra por ruptura.
 - Ethereum y Bitcoin van al mismo lado 83% de los días.
 - El detalle y los márgenes están en la tabla que te entrega el código. Si difiere de esta lista, manda la tabla.
 

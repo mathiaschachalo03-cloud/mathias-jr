@@ -77,14 +77,15 @@ class Salidas(unittest.TestCase):
     def test_las_salidas_ofrecidas_van_entre_el_ruido_y_el_freno_y_no_ven_el_futuro(self):
         t0, seis = 1700000000 // 21600 * 21600, []
         for i in range(400): seis.append([t0 + i * 21600, 100, 101, 99 - (i % 40 == 0) * 6, 100, 1])
-        t = t0 + 300 * 21600; tec = {"precio": 100, "se_mueve_por_dia_pct": 2, "minimo_7d": 95, "volumen": 1}
-        s = salidas.ofrecer(t, tec, {"minimo_20_dias": 99, "promedio_200_dias": 90}, seis)
+        t = t0 + 300 * 21600; tec = {"precio": 100, "minimo_7d": 95}; dias = [[t - (75 - i) * 86400, 100, 101, 99, 100, 1] for i in range(100)]
+        s = salidas.ofrecer(t, tec, {"minimo_20_dias": 99, "promedio_200_dias": 90}, dias, seis)
         self.assertEqual(set(s), {"minimo_7_dias", "movimiento_de_un_dia", "dia_y_medio"})            # 99 es ruido; a 90 no le cabe un freno
         for x in s.values(): self.assertTrue(2 <= x["distancia_pct"] < x["freno_minimo_pct"] <= 8)
         self.assertTrue(0 < s["minimo_7_dias"]["se_toco_en_3_dias_pct"] < s["minimo_7_dias"]["se_toco_en_7_dias_pct"] < 100)
-        for x in seis[300:]: x[3] = 1            # cambiar el futuro no cambia nada
-        self.assertEqual(salidas.ofrecer(t, tec, {"minimo_20_dias": 99, "promedio_200_dias": 90}, seis), s)
-        self.assertEqual(salidas.ofrecer(t, dict(tec, se_mueve_por_dia_pct=7), {}, seis), {})
+        for x in seis[300:] + dias[75:]: x[3] = 1            # cambiar el futuro no cambia nada
+        self.assertEqual(salidas.ofrecer(t, tec, {"minimo_20_dias": 99, "promedio_200_dias": 90}, dias, seis), s)
+        for x in dias: x[2:4] = [104, 97]          # dias de 7%: no cabe ninguna
+        self.assertEqual(salidas.ofrecer(t, tec, {}, dias, seis), {})
 
     def test_la_tabla_bloquea_en_kimi_y_paciente_y_solo_informa_en_activa(self):
         for media, casos, quien in ((2, 60, "kpa"), (1.2, 60, "ka"), (.3, 60, "a"), (5, 29, "a")):
