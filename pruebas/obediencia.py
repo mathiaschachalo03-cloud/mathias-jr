@@ -149,7 +149,7 @@ def cuidadoso(modelo, llave, cuerpo):
     try: return C.enviar(modelo, llave, cuerpo)
     except urllib.error.HTTPError as x:
         t = x.read(); x.close()
-        print("   Google", x.code, clave.tapar(t.decode("utf-8", "replace"))[:400].replace("\n", " "))
+        print("   Google", x.code, clave.tapar(t.decode("utf-8", "replace"))[:300].replace("\n", " "), "| LIMITES", re.findall(r'"quota(?:Id|Value)": "([^"]*)"|"retryDelay": "([^"]*)"', t.decode("utf-8", "replace")))
         if x.code == clave.CUPO: raise SinCupo()
         raise urllib.error.HTTPError(x.url, x.code, x.msg, x.hdrs, io.BytesIO(t))
 
