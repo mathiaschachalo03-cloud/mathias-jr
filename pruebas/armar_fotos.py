@@ -49,8 +49,8 @@ def armar(nombre, cuando, sin, titulares, compras, memoria):
 def situaciones_de(t, m):
     """Con el precio exacto de esa hora y el de 24 horas antes, igual que la foto."""
     v = horas(m, t - 25 * H, t - H)
-    if len(v) < 26: return ["sin precio"]
-    return S.mirar(t, v[-1][4], S.cerradas(M.velas(m, 86400, 0, t), t, 86400), S.cerradas(M.velas(m, 21600, 0, t), t, 21600), v[1][4], None, S.fondos(M.flujos(), t) if m == "BTC-USD" else None)["situaciones"]
+    if len(v) < 25: return ["sin precio"]
+    return S.mirar(t, v[-1][4], S.cerradas(M.velas(m, 86400, 0, t), t, 86400), S.cerradas(M.velas(m, 21600, 0, t), t, 21600), v[0][4], None, S.fondos(M.flujos(), t) if m == "BTC-USD" else None)["situaciones"]
 
 
 def sirve_abierta(t, compras):
