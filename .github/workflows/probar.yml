@@ -6,7 +6,7 @@ on:
       que:
         description: "Que probar"
         type: choice
-        options: [agentes, panel, aviso, diario, fuentes, principal, fuentes_nuevas, obediencia]
+        options: [agentes, panel, aviso, diario, fuentes, principal, fuentes_nuevas, obediencia, medir]
         default: agentes
       moneda:
         description: "Moneda para los agentes"
@@ -142,6 +142,20 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 pruebas/ver_fuentes.py
+
+  medir:                      # calculos con precios publicos. Sin clave y sin gastar cupo
+    if: ${{ inputs.que == 'medir' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - env:
+          DETALLE: ${{ inputs.detalle }}
+        run: python3 -u -m pruebas.bajar $DETALLE
 
   obediencia:                 # la IA sigue el cerebro nuevo? No compra y no guarda nada. Gasta 2 usos por momento
     if: ${{ inputs.que == 'obediencia' }}
