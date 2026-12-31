@@ -9,7 +9,7 @@ MES = 30 * 86400
 def en_uso(cfg):
     """Se examinan las reglas que el bot usa hoy, incluido lo aprendido, y lo que cambia el resultado."""
     e = A.leer("estado.json")
-    return {"reglas": e["reglas"] if e else cfg["reglas"], "monedas": cfg["monedas"], "costo": cfg["costo_por_lado"], "rapida": cfg["rapida"]}
+    return {"reglas": e["reglas"] if e else cfg["reglas"], "monedas": cfg["monedas"], "costo": cfg["costo_por_lado"], "costo_alto": cfg["examen"]["comision_alta"], "rapida": cfg["rapida"]}
 
 
 def toca(cfg, ahora):
@@ -18,8 +18,11 @@ def toca(cfg, ahora):
 
 
 def examen(cfg, v, fin):
+    """Cada examen se hace dos veces: con la comision de las alcancias y con una mas alta, para ver si la ganancia aguanta."""
     con = en_uso(cfg)
-    return {"t": fin, "con": con, "filas": filas(cfg, v, fin, con["reglas"]), "rapida": filas(cfg, v, fin, con["rapida"])}
+    alto = dict(cfg, costo_por_lado=con["costo_alto"])
+    dos = lambda r: [dict(f, alta={k: g[k] for k in ("bot", "caida", "operaciones", "btc")}) for f, g in zip(filas(cfg, v, fin, r), filas(alto, v, fin, r))]
+    return {"t": fin, "con": con, "filas": dos(con["reglas"]), "rapida": dos(con["rapida"])}
 
 
 def filas(cfg, v, fin, reglas):
@@ -33,16 +36,18 @@ def filas(cfg, v, fin, reglas):
     return filas
 
 
-def tabla(titulo, filas, tope):
-    peor = max(f["caida"] for f in filas)
+def tabla(titulo, filas, tope, con):
+    peor, alta = max(f["caida"] for f in filas), max(f["alta"]["caida"] for f in filas)
+    c = lambda x: f"{x:.2%}".replace(".", ",")
     return [f"## {titulo}", "", f"**Peor caida: {peor:.1%}. " + (f"NO pasa el tope de {tope:.0%}.**" if peor > tope else f"Pasa el tope de {tope:.0%}.**"), "",
-            "| Desde | Bot | Peor caida | Operaciones | Bitcoin sin tocar |", "|---|---|---|---|---|"] + [
-            f"| hace {f['anios']} anos | {f['bot']:+.1%} | {f['caida']:.1%} | {f['operaciones']} | {f['btc']:+.1%} |" for f in filas] + [""]
+            f"Con comision de {c(con['costo_alto'])}: peor caida {alta:.1%}. " + ("NO pasa el tope." if alta > tope else "Pasa el tope."), "",
+            f"| Desde | Bot con {c(con['costo'])} | Bot con {c(con['costo_alto'])} | Peor caida | Operaciones | Bitcoin sin tocar |", "|---|---|---|---|---|---|"] + [
+            f"| hace {f['anios']} anos | {f['bot']:+.1%} | {f['alta']['bot']:+.1%} | {f['caida']:.1%} | {f['operaciones']} | {f['btc']:+.1%} |" for f in filas] + [""]
 
 
 def escribir(x, cfg):
     tope = cfg["puerta"]["caida_maxima"]
-    L = ["# Examen con el pasado", "", "Esto no promete nada del futuro.", ""] + tabla("Solo reglas", x["filas"], tope) + tabla("Rapida", x["rapida"], tope)
+    L = ["# Examen con el pasado", "", "Esto no promete nada del futuro.", ""] + tabla("Solo reglas", x["filas"], tope, x["con"]) + tabla("Rapida", x["rapida"], tope, x["con"])
     L += ["## Copia a los grandes", "", "No tiene examen: no hay forma honesta de saber que cuentas habria elegido antes."]
     (A.RAIZ / "PASADO.md").write_text("\n".join(L) + "\n", "utf-8")
     A.guardar("examen.json", x)

@@ -1,6 +1,6 @@
 """PANEL.md: lo unico que hay que mirar. GitHub lo muestra solo."""
 import datetime
-from . import archivos as A, cartera as K
+from . import archivos as A, cartera as K, vueltas
 
 NOMBRES = {"reglas": "Solo reglas", "ia": "Reglas + agentes", "rapida": "Rapida", "grandes": "Copia a los grandes", "hold": "Comprar Bitcoin y no tocarlo"}
 COLOR = {"reglas": "#1769aa", "ia": "#b4460f", "rapida": "#6b3fa0", "grandes": "#2e7d32", "hold": "#666666"}
@@ -9,18 +9,11 @@ pc = lambda x: f"{x * 100:+.1f}%"
 dia = lambda t: datetime.datetime.fromtimestamp(t - 5 * 3600, datetime.timezone.utc).strftime("%d/%m/%Y %H:%M")
 
 
-def puerta(c, hold, cfg):
-    r, g = K.resumen(c), cfg["puerta"]
-    return [(f"{g['operaciones']} operaciones cerradas", r["operaciones"] >= g["operaciones"], str(r["operaciones"])),
-            ("Ganancia despues de comisiones", r["retorno"] > 0, pc(r["retorno"])),
-            ("Mejor que comprar Bitcoin y no tocarlo", r["retorno"] > hold, f"{pc(r['retorno'])} contra {pc(hold)}"),
-            (f"Nunca cayo mas de {g['caida_maxima']:.0%}", r["caida"] <= g["caida_maxima"], f"peor caida {r['caida']:.1%}")]
-
-
-def grafica(h):
+def grafica(h, inicios=()):
     if len(h) < 2:
         return None
     W, H, iz, de, ar, ab = 760, 300, 50, 200, 20, 30
+    h = [{k: x for k, x in f.items() if k not in inicios or f["t"] > inicios[k]["t"]} for f in h]      # cada linea, desde su propio comienzo
     ys = [f[k] * 100 for f in h for k in COLOR if k in f]
     lo, hi = min(ys + [0]), max(ys + [0]); hi += (hi - lo or 1) * .05
     X = lambda i: iz + (W - iz - de) * i / (len(h) - 1)
@@ -45,13 +38,12 @@ def escribir():
         r = K.resumen(e["carteras"][k])
         L.append(f"| {NOMBRES[k]} | {pc(r['retorno'])} | {r['caida']:.1%} | {r['operaciones']} | {r['aciertos']:.0%} |")
     L += [f"| {NOMBRES['hold']} | {pc(hold)} | {e['hold_caida']:.1%} | 0 | |", ""]
-    g = grafica(h)
+    g = grafica(h, e.get("inicios", {}))
     if g:
         (A.RAIZ / "estado" / "grafica.svg").write_text(g, "utf-8"); L += ["![Resultado de cada alcancia](estado/grafica.svg)", ""]
     for k in ALC:
-        i = e.get("inicios", {}).get(k)      # cada una se compara con Bitcoin desde el dia que empezo
-        pasos = puerta(e["carteras"][k], (1 + hold) * e["hold_inicio"] / i["btc"] - 1 if i else hold, cfg)
-        L += [f"## Puerta a dinero real: {NOMBRES[k]}", "", "**LISTA**" if all(p[1] for p in pasos) else "**CERRADA**", ""]
+        pasos = vueltas.condiciones(e, k, cfg)
+        L += [f"## Puerta a dinero real: {NOMBRES[k]}", "", ("**LISTA**" if vueltas.lista(e, k, cfg) else "**CERRADA**") + f" (vuelta {vueltas.cual(e, k)} de 2)", ""]
         L += [f"- {'Cumple' if ok else 'Falta'}: {n} ({v})" for n, ok, v in pasos] + [""]
     L += ["## Abiertas ahora", ""]
     ab = [f"- {NOMBRES[k]}: {m}, {pc(p['ultimo'] / p['entrada'] - 1)}" for k in ALC for m, p in e["carteras"][k]["posiciones"].items()]

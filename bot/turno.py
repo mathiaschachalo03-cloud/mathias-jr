@@ -1,6 +1,6 @@
 """Un turno: trae precios, procesa lo pendiente, aprende una vez por semana, guarda."""
 import os, sys, time
-from . import aprendizaje, archivos as A, cartera as K, datos, grandes, motor, panel, salud
+from . import aprendizaje, archivos as A, cartera as K, datos, grandes, motor, panel, salud, vueltas
 from .estrategia import velas_necesarias
 
 D = datos.POR_DIA
@@ -95,6 +95,7 @@ def turno(traer=datos.traer, ahora=None, copiar=None):
             e["hold"] = btc - 1
             e["historia"].append({"t": t, "reglas": tr[t][1] - 1, "ia": ti[t][1] - 1, "hold": e["hold"], **{k: z[t][1] - 1 for k, z in otras.items() if t in z}})
         e["ultimo"] = tope
+        vueltas.revisar(e, cfg, tope, next(x[1] for x in v["BTC-USD"] if x[0] > tope))
     limite = cfg["agentes"]["horas_para_opinar"] * 3600
     abiertas = e["carteras"]["ia"]["posiciones"]
     e["pendientes"] = [p for p in e["pendientes"] if ahora - p["t"] - datos.SEG < limite and p["moneda"] not in abiertas]

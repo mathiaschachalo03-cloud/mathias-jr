@@ -16,7 +16,10 @@ Cómo se persigue, para no perder el dinero en el camino:
 - El mismo motor para el pasado y para el día a día. Las alcancías y su memoria (`estado/`) no se tocan a mano.
 - Gemini: `GEMINI_API_KEY` y, SIEMPRE que se cancele, falle o se le acabe el cupo (429), `GEMINI_API_KEY_REPUESTO`, del mismo proyecto. Regla fija de Matías (30-dic-2026), también para la IA principal. Solo con servicio ocupado (503) no se cambia de clave. Sin más claves, proyectos ni cuentas. Nunca se muestran.
 - Si la IA falla o se acaba el cupo, no compra.
-- Avisos por ntfy con el secreto `NTFY_CANAL` (nunca se muestra): compra, venta, turno fallido o clave por cambiar. Si no pasó nada, no se avisa.
+- Avisos por ntfy con el secreto `NTFY_CANAL` (nunca se muestra): compra, venta, turno fallido o clave por cambiar. Si no pasó nada, no se avisa, salvo el "sigo vivo" diario a las 8:00 de Ecuador (máximo 5 líneas: dólares de cada alcancía y qué tiene comprado) y, los domingos, cuántas veces la IA llegó a 55, 65 y 75 de seguridad y cuánto acertó (31-dic-2026).
+- Segunda vuelta: la alcancía que llega a la meta empieza de cero y debe repetirlo con 30 operaciones y 60 días nuevos. Solo entonces su puerta queda lista. La meta de la IA principal no está fijada: primero la aprueba Matías.
+- El examen con el pasado se muestra con comisión de 0,25% y de 0,90%.
+- Los niveles 55, 65 y 75 no se bajan todavía: se decide con los datos de la primera semana (desde el 7-ene-2027).
 - TradingAgents fijo en su versión, en un trabajo sin permiso de escritura. Todo gratis.
 
 ## La IA principal (aprobada el 30-dic-2026; se construye en este orden)

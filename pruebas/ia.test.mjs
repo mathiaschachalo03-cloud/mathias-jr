@@ -40,3 +40,9 @@ test('ideas y cuentas grandes', () => {
   const g = { lecturas: [{ t: T - 9e3, cuentas: { a: { 'BTC-USD': [1, true] }, b: {}, c: { 'BTC-USD': [-3, false] }, d: {} } }, { t: T, cuentas: { a: { 'BTC-USD': [1, true] }, b: { 'BTC-USD': [5, true] }, c: { 'BTC-USD': [-3, false] }, d: { 'BTC-USD': [.001, false] } } }] }, c = { monedas: ['BTC-USD'], grandes: { horas: 24, aumento_minimo: .05 } };
   const b = I.bandos(g, c, 'BTC-USD', 100, T); assert.deepEqual(b.sube, [{ d: 500, n: true }, { d: 100, n: false }]); assert.deepEqual(b.baja, [{ d: 300, n: false }]); assert.equal(b.fuera, 1); assert.equal(I.bandos(g, c, 'PAXG-USD', 1, T), null); assert.equal(I.bandos(null, c, 'BTC-USD', 1, T), null);
 });
+test('segunda vuelta: pide 30 operaciones y 60 dias nuevos', async () => {
+  const K = await import('../web/cuentas.js'), cfg = { puerta: { operaciones: 100, caida_maxima: .2 }, segunda_vuelta: { operaciones: 30, dias: 60 } }, c = { desde: 0, caida_maxima: .1, cerradas: Array(30).fill({}) };
+  assert.equal(K.puerta(c, .1, 0, cfg).length, 4); assert.equal(K.puerta(c, .1, 0, cfg)[0].ok, false);
+  assert.deepEqual(K.puerta(c, .1, 0, cfg, 2, 60 * 86400).map(z => z.ok), [true, true, true, true, true]); assert.equal(K.puerta(c, .1, 0, cfg, 2, 59 * 86400)[1].ok, false);
+  assert.equal(K.vuelta({}, 'reglas'), 1); assert.equal(K.vuelta({ vueltas: { reglas: { vuelta: 2 } } }, 'reglas'), 2);
+});

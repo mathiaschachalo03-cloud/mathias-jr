@@ -92,9 +92,9 @@ function vivo() {
   const v = $('#vivo'), alDia = ahora() - tVivo < 60; v.hidden = false; v.classList.toggle('si', alDia);
   di('#vivo', alDia ? 'Precios en vivo' : `Precios de las ${hora(tVivo || e.revisado)}${ahora() - (tVivo || e.revisado) > 86400 ? ' del ' + dia(tVivo || e.revisado) : ''}`);
   $('#principal').setAttribute('aria-label', `Resultado en el tiempo. ${[k, 'hold'].map(q => SERIE[q] + ' ' + pc(f[q])).join(', ')}.`);
-  const pu = K.puerta(c(), r, h, cfg), n = pu.filter(p => p.ok).length;
+  const pu = K.puerta(c(), r, h, cfg, K.vuelta(e, k), e.ultimo), vu = K.vuelta(e, k), n = pu.filter(p => p.ok).length;
   pon('#puerta', pu.map(z => `<li class="p"><div><b>${z.n}</b><span>${z.v}</span></div>${luces(z.ok ? 1 : z.p)}<span class="${z.ok ? 'ok' : ''}">${z.ok ? 'Cumple' : 'Falta'}</span></li>`).join(''));
-  di('#puerta-n', `${SERIE[k]}: cumple ${n} de ${pu.length}. ${n === pu.length ? 'Todas cumplidas; la decisión es tuya.' : 'Sigue con dinero de mentira.'}`);
+  di('#puerta-n', `${SERIE[k]}: cumple ${n} de ${pu.length}. ${vu === 2 ? 'Segunda vuelta: ya llegó una vez y lo repite desde cero. ' : ''}${n < pu.length ? 'Sigue con dinero de mentira.' : vu === 2 ? 'Todas cumplidas dos veces; la decisión es tuya.' : 'Ahora empieza de cero y debe repetirlo.'}`);
   const ab = abiertas();
   // la lista se arma una vez y despues solo cambian los numeros: asi un toque nunca se pierde
   pon('#ab', ab.length ? ab.map(p => `<div class="pos" data-m="${esc(p.m)}"><b>${esc(nombre(p.m))}<small>desde el ${dia(p.t)}</small></b><span class="tr"></span><div class="med"></div><span class="res"></span>${boton('c:' + p.m)}</div>`).join('')
@@ -203,10 +203,10 @@ function pintaExamen() {
   const tope = cfg.puerta.caida_maxima, f = (k === 'rapida' ? ex?.rapida : ex?.filas) || [];
   if (k === 'grandes') { pon('#examen', '<h2>Examen con el pasado</h2><p>No hay. No existe una forma honesta de saber qué cuentas grandes habría elegido antes, así que esta alcancía se prueba solo hacia adelante.</p>'); return; }
   if (!f.length) { pon('#examen', '<h2>Examen con el pasado</h2><p class="vacio">Todavía no se ha hecho. Aparece después del primer turno.</p>'); return; }
-  const peor = Math.max(...f.map(x => x.caida)), mal = peor > tope, pierde = f.filter(x => x.bot < 0).map(x => x.anios);
+  const peor = Math.max(...f.map(x => x.caida)), mal = peor > tope, con2 = f.every(x => x.alta), anos = z => z.join(' y ').replace(/^1$/, '1 año').replace(/(\d)$/, '$1 años'), pierde = f.filter(x => x.bot < 0).map(x => x.anios), pierde2 = con2 ? f.filter(x => x.alta.bot < 0).map(x => x.anios) : [], peor2 = con2 ? Math.max(...f.map(x => x.alta.caida)) : 0;
   pon('#examen', `<div class="nota-ex"><h2>Examen con el pasado</h2><div class="d ${mal ? 'baja' : ''}">${num(peor * 100)}%</div><p>Peor caída. ${mal ? `<b class="baja">No pasa el tope de ${num(tope * 100, 0)}%.</b>` : `Pasa el tope de ${num(tope * 100, 0)}%.`}</p>
-    <p class="nota">${pierde.length ? `Habría perdido dinero empezando hace ${pierde.join(' y ').replace(/^1$/, '1 año').replace(/(\d)$/, '$1 años')}. ` : ''}Son las reglas de ${k === 'rapida' ? 'la rápida' : 'hoy'} sobre precios reales, con comisiones y sin agentes. Hecho el ${dia(ex.t)}. No promete nada del futuro.</p></div>
-    <table><thead><tr><th scope="col">Empezando<br>hace</th><th scope="col">Bot</th><th scope="col">Peor<br>caída</th><th scope="col">Compras<br>cerradas</th><th scope="col">Bitcoin<br>sin tocar</th></tr></thead><tbody>${f.map(x => `<tr><th scope="row">${x.anios} ${x.anios === 1 ? 'año' : 'años'}</th><td class="${cls(x.bot)}">${pc(x.bot)}</td><td class="${x.caida > tope ? 'baja' : ''}">${num(x.caida * 100)}%</td><td>${x.operaciones}</td><td class="ten">${pc(x.btc)}</td></tr>`).join('')}</tbody></table>`);
+    <p class="nota">${pierde.length ? `Habría perdido dinero empezando hace ${anos(pierde)}. ` : ''}${con2 ? `Con comisión de 0,90%, ${pierde2.length ? `habría perdido empezando hace ${anos(pierde2)}` : 'habría ganado en todos'} y la peor caída sería ${num(peor2 * 100)}%. ` : ''}Son las reglas de ${k === 'rapida' ? 'la rápida' : 'hoy'} sobre precios reales, con comisiones y sin agentes. Hecho el ${dia(ex.t)}. No promete nada del futuro.</p></div>
+    <table><thead><tr><th scope="col">Empezando<br>hace</th><th scope="col">Bot${con2 ? ' con<br>0,25%' : ''}</th>${con2 ? '<th scope="col">Bot con<br>0,90%</th>' : ''}<th scope="col">Peor<br>caída</th><th scope="col">Compras<br>cerradas</th><th scope="col">Bitcoin<br>sin tocar</th></tr></thead><tbody>${f.map(x => `<tr><th scope="row">${x.anios} ${x.anios === 1 ? 'año' : 'años'}</th><td class="${cls(x.bot)}">${pc(x.bot)}</td>${con2 ? `<td class="${cls(x.alta.bot)}">${pc(x.alta.bot)}</td>` : ''}<td class="${x.caida > tope ? 'baja' : ''}">${num(x.caida * 100)}%</td><td>${x.operaciones}</td><td class="ten">${pc(x.btc)}</td></tr>`).join('')}</tbody></table>`);
 }
 
 /* ---- metricas ---- */

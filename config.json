@@ -24,5 +24,7 @@
     }
   },
   "puerta": {"operaciones": 100, "caida_maxima": 0.20},
+  "segunda_vuelta": {"operaciones": 30, "dias": 60},
+  "examen": {"comision_alta": 0.009},
   "copia": {"dias_minimos": 60, "operaciones_minimas": 30}
 }

@@ -102,14 +102,16 @@ export function meses(s, k) {
   }
   return o.slice(-12);
 }
-/** Las mismas cuatro condiciones de bot/panel.py, con los limites de config.json. */
-export function puerta(c, r, h, cfg) {
-  const g = cfg.puerta, n = c.cerradas.length, t = num(g.caida_maxima * 100, 0);
+/** Las mismas condiciones de bot/vueltas.py, con los limites de config.json. vuelta 2 = empezo de cero y lo tiene que repetir. */
+export const vuelta = (e, k) => e.vueltas?.[k]?.vuelta || 1;
+export function puerta(c, r, h, cfg, v = 1, t = 0) {
+  const g = cfg.puerta, z = cfg.segunda_vuelta, dos = v === 2, pide = dos ? z.operaciones : g.operaciones, n = c.cerradas.length, tope = num(g.caida_maxima * 100, 0), d = Math.max(0, Math.floor((t - c.desde) / DIA));
   return [
-    { n: `${g.operaciones} operaciones cerradas`, v: `${n} de ${g.operaciones}`, p: Math.min(1, n / g.operaciones), ok: n >= g.operaciones },
+    { n: `${pide} operaciones cerradas${dos ? ' nuevas' : ''}`, v: `${n} de ${pide}`, p: Math.min(1, n / pide), ok: n >= pide },
+    ...(dos ? [{ n: `${z.dias} días nuevos`, v: `${d} de ${z.dias}`, p: Math.min(1, d / z.dias), ok: d >= z.dias }] : []),
     { n: 'Ganancia después de comisiones', v: pc(r), p: 0, ok: r > 0 },
     { n: 'Mejor que Bitcoin sin tocar', v: `${pc(r)} contra ${pc(h)}`, p: 0, ok: r > h },
-    { n: `Nunca cayó más de ${t}%`, v: `peor caída ${num(c.caida_maxima * 100)}%`, p: 0, ok: c.caida_maxima <= g.caida_maxima },
+    { n: `Nunca cayó más de ${tope}%`, v: `peor caída ${num(c.caida_maxima * 100)}%`, p: 0, ok: c.caida_maxima <= g.caida_maxima },
   ];
 }
 export function frase(r, h) {

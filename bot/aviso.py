@@ -1,4 +1,5 @@
-"""Avisos al celular por ntfy: compras, ventas, turnos que fallan y claves por cambiar o por vencer. Si no paso nada, no avisa.
+"""Avisos al celular por ntfy: compras, ventas, turnos que fallan y claves por cambiar o por vencer. Si no paso nada, no avisa,
+salvo el "sigo vivo" de cada dia a las 8:00 de Ecuador y la cuenta de aciertos de los domingos.
 Corre al final y aparte, sin permiso para escribir: si ntfy falla, el turno ya esta hecho y guardado.
 El nombre del canal es secreto: viaja dentro del mensaje cifrado, nunca en una direccion, y aqui no se imprime."""
 import datetime, http.client, json, os, re, subprocess, sys, time, urllib.error, urllib.request
@@ -98,6 +99,64 @@ def de_vencimiento(antes, hoy, fecha):
     return []
 
 
+CON = 200                      # dolares de mentira por alcancia, como en el panel
+con_y = lambda xs: " y ".join(", ".join(xs).rsplit(", ", 1))
+reloj = lambda t: datetime.datetime.fromtimestamp(t - 5 * 3600, datetime.timezone.utc)      # hora de Ecuador
+
+
+def plata(r):
+    x = round(r * CON, 2)
+    return ("+" if x > 0 else "-" if x < 0 else "") + "$" + num(x)
+
+
+def toca_diario(antes, hoy):
+    """El primer turno desde las 7:00 prepara el mensaje y ntfy lo entrega a las 8:00 en punto. Si el bot desperto tarde, sale enseguida.
+    Devuelve la hora de entrega, o None si hoy ya se mando."""
+    dia = lambda t: int(t - 12 * 3600) // 86400      # el dia cambia a las 7:00 de Ecuador
+    return dia(hoy["revisado"]) * 86400 + 13 * 3600 if dia(antes["revisado"]) < dia(hoy["revisado"]) else None
+
+
+def diario(e, ia):
+    """Sigo vivo, cuanto lleva cada alcancia y que tiene comprado. Cinco lineas como maximo; primero la que peor va."""
+    def linea(titulo, xs):
+        mov, quietas = sorted((x for x in xs if round(x[1] * CON, 2)), key=lambda x: x[1]), [n for n, r, _ in xs if not round(r * CON, 2)]
+        return f"{titulo}: " + "; ".join([f"{n} {plata(r)}{z}" for n, r, z in mov] + ([(f"las {len(xs)}" if len(quietas) == len(xs) else con_y(quietas)) + " $0,00"] if quietas else [])) + "."
+    dos = lambda k: " (segunda vuelta)" if e.get("vueltas", {}).get(k, {}).get("vuelta") == 2 else ""
+    vs = (ia or {}).get("versiones", {})
+    L = [f"Sigo vivo: revisé a las {reloj(e['revisado']):%H:%M}. Con ${CON} en cada alcancía, desde que empezaron:"]
+    if vs:
+        baja, alta = (f(next(iter(vs.values()))["libros"], key=float) for f in (min, max))
+        L.append(linea("IA", [(VERSION[k], v["libros"][baja]["valor"] - 1, f" ({plata(v['libros'][alta]['valor'] - 1)} con comisión de {num(float(alta) * 100)}%)") for k, v in vs.items()]))
+    L.append(linea("Rivales", [(ALCANCIA.get(k, k) + dos(k), c["valor"] - 1, "") for k, c in e["carteras"].items()]))
+    tiene = [(VERSION[k], [nombre(m) + (" a la baja" if p["lado"] == "baja" else "") for m, p in v["posiciones"].items()]) for k, v in vs.items()] + [(ALCANCIA.get(k, k), list(map(nombre, c["posiciones"]))) for k, c in e["carteras"].items()]
+    L.append("Comprado ahora: " + ("; ".join(f"{con_y(ms)} ({n})" for n, ms in tiene if ms) or "nada") + ".")
+    if ia and (not ia["ia"]["ok"] or e["revisado"] - ia["revisado"] > 7200):
+        L.append(f"Ojo: la IA no contesta. Su último análisis fue el {reloj((ia['analisis'] or {'t': ia['inicio']})['t']):%d/%m a las %H:%M}.")
+    return "\n".join(L)
+
+
+def semanal(cumplidas, pendientes):
+    """Los domingos: cuantas veces la IA llego a cada nivel de seguridad y cuanto acerto. Separadas = las que no se pisan entre si."""
+    L, todas = [], cumplidas + pendientes
+    for s in (55, 65, 75):
+        n, ya = sum(o["seguridad"] >= s for o in todas), sorted((o for o in cumplidas if o["seguridad"] >= s), key=lambda o: o["t"])
+        libre, sep = {}, []
+        for o in ya:
+            if o["t"] >= libre.get(o["moneda"], 0):
+                libre[o["moneda"]] = o["vence"]; sep.append(o)
+        bien = lambda xs: f"{sum(o['acerto'] for o in xs)} de {len(xs)}"
+        L.append(f"{s} o más: " + ("nunca llegó." if not n else f"{n} {'vez' if n == 1 else 'veces'}. " + (f"Acertó {bien(ya)} ya cumplidas; separadas, {bien(sep)}." if ya else "Ninguna se cumple todavía.")))
+    return "\n".join([f"Seguridad de la IA desde el 30 de diciembre, en {len(todas)} predicciones:"] + L + ["Las seguidas se parecen: valen más las separadas. Al azar acertaría cerca de la mitad."])
+
+
+def predicciones():
+    return [json.loads(x) for f in sorted((A.RAIZ / "estado" / "predicciones").glob("*.jsonl")) for x in f.read_text("utf-8").splitlines() if x.strip()]
+
+
+def de_cada_dia(e, ia):
+    return [diario(e, ia)] + ([semanal(predicciones(), ia["pendientes"])] if ia and reloj(e["revisado"]).weekday() == 6 else [])
+
+
 def de_fallas(amb):
     if amb.get("TURNO", "success") != "success":
         return ["Falló un turno del bot.\nNo se compró ni vendió en ese turno. Lo intenta otra vez en el siguiente."]
@@ -116,14 +175,19 @@ def canal(texto):
     return c if re.fullmatch(r"[-_A-Za-z0-9]{1,64}", c) else None
 
 
-def enviar(texto, destino, click=None, abrir=urllib.request.urlopen, dormir=time.sleep):
-    """True si ntfy lo recibio. Nunca lanza un error y solo imprime el numero de respuesta."""
+def enviar(texto, destino, click=None, abrir=urllib.request.urlopen, dormir=time.sleep, cuando=None):
+    """True si ntfy lo recibio. cuando = hora en que ntfy debe entregarlo. Nunca lanza un error y solo imprime el numero de respuesta."""
     q = {"topic": destino, "title": "Mathias Jr. (dinero de mentira)", "message": texto}
     if click:
         q["click"] = click
     for espera in (5, 20, 60, None):
+        q.pop("delay", None)
+        if cuando and cuando - time.time() > 30:      # si ya paso la hora, sale enseguida
+            q["delay"] = str(int(cuando))
         try:
-            with abrir(urllib.request.Request(NTFY, json.dumps(q).encode(), {"Content-Type": "application/json"}), timeout=15):
+            with abrir(urllib.request.Request(NTFY, json.dumps(q).encode(), {"Content-Type": "application/json"}), timeout=15) as r:
+                if "delay" in q:
+                    print(f"ntfy lo entrega a las {reloj(json.loads(r.read())['time']):%H:%M} de Ecuador.")
                 return True
         except urllib.error.HTTPError as x:
             que = f"respondio {x.code}"
@@ -139,12 +203,15 @@ def enviar(texto, destino, click=None, abrir=urllib.request.urlopen, dormir=time
 
 
 def main(amb, modo, mandar=enviar):
-    c, click = canal(amb.get("NTFY_CANAL")), amb.get("PANEL")
+    c, click, cada = canal(amb.get("NTFY_CANAL")), amb.get("PANEL"), []
     if not c:
         print("::warning::" + ("El secreto NTFY_CANAL no tiene un nombre valido: solo letras, numeros, guion y guion bajo." if amb.get("NTFY_CANAL") else "No existe el secreto NTFY_CANAL. No se avisa."))
         return False
     if modo == "prueba":
         avisos = ["Aviso de prueba: los avisos de tu bot ya funcionan.\nTe escribo solo si compra, vende, falla o hay que cambiar una clave."]
+    elif modo == "diario":                # a mano, desde "Probar a mano"
+        avisos, hoy = [], A.leer("estado.json")
+        cada, hora = de_cada_dia(hoy, A.leer("principal.json")), toca_diario({"revisado": 0}, {"revisado": time.time() + 3600})
     else:
         avisos = de_fallas(amb)
         try:
@@ -153,10 +220,12 @@ def main(amb, modo, mandar=enviar):
             hoy, cfg = A.leer("estado.json"), A.config()
             avisos += movimientos(viejo, hoy, cfg["costo_por_lado"]) + de_claves(viejo, hoy) + de_vencimiento(viejo, hoy, cfg.get("despertador", {}).get("clave_vence"))
             avisos += de_principal(json.loads(ver("principal.json") or "null"), A.leer("principal.json"))
+            hora = toca_diario(viejo, hoy)
+            cada = de_cada_dia(hoy, A.leer("principal.json")) if hora else []
         except (KeyError, ValueError, OSError, TypeError, subprocess.CalledProcessError) as x:
             print("No pude comparar con el turno anterior:", type(x).__name__, file=sys.stderr)
-    bien = [mandar(t, c, click) for t in avisos]
-    print(f"Avisos: {len(avisos)}. Recibidos por ntfy: {sum(map(bool, bien))}.")
+    bien = [mandar(t, c, click) for t in avisos] + [mandar(t, c, click, cuando=hora) for t in cada]
+    print(f"Avisos: {len(bien)}. Recibidos por ntfy: {sum(map(bool, bien))}.")
     return all(bien)
 
 

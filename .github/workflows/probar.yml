@@ -6,7 +6,7 @@ on:
       que:
         description: "Que probar"
         type: choice
-        options: [agentes, panel, aviso, fuentes, principal]
+        options: [agentes, panel, aviso, diario, fuentes, principal]
         default: agentes
       moneda:
         description: "Moneda para los agentes"
@@ -51,7 +51,7 @@ jobs:
         run: test -z "$(git status --porcelain estado config.json)"
 
   aviso:
-    if: ${{ inputs.que == 'aviso' }}
+    if: ${{ inputs.que == 'aviso' || inputs.que == 'diario' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -73,7 +73,7 @@ jobs:
         env:
           NTFY_CANAL: ${{ secrets.NTFY_CANAL }}
           PANEL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
-        run: python3 -m bot.aviso prueba
+        run: python3 -m bot.aviso ${{ inputs.que == 'diario' && 'diario' || 'prueba' }}
 
   principal:                  # un turno completo de la IA con datos y clave de verdad, sin guardar nada. Gasta unos 4 usos
     if: ${{ inputs.que == 'principal' }}
