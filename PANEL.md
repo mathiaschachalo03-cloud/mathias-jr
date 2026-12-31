@@ -1,14 +1,14 @@
 # Mathias Jr.
 
-**Dinero de mentira.** Ultima revision: 31/12/2026 06:59 (hora de Ecuador).
+**Dinero de mentira.** Ultima revision: 31/12/2026 07:08 (hora de Ecuador).
 
 | Alcancia | Resultado | Peor caida | Operaciones | Aciertos |
 |---|---|---|---|---|
 | Solo reglas | -0.0% | 0.0% | 0 | 0% |
 | Reglas + agentes | +0.0% | 0.0% | 0 | 0% |
-| Rapida | -0.0% | 0.0% | 0 | 0% |
+| Rapida | -0.1% | 0.1% | 0 | 0% |
 | Copia a los grandes | +0.0% | 0.0% | 0 | 0% |
-| Comprar Bitcoin y no tocarlo | +5.3% | 0.8% | 0 | |
+| Comprar Bitcoin y no tocarlo | +4.6% | 0.8% | 0 | |
 
 ![Resultado de cada alcancia](estado/grafica.svg)
 
@@ -18,7 +18,7 @@
 
 - Falta: 100 operaciones cerradas (0)
 - Falta: Ganancia despues de comisiones (-0.0%)
-- Falta: Mejor que comprar Bitcoin y no tocarlo (-0.0% contra +5.3%)
+- Falta: Mejor que comprar Bitcoin y no tocarlo (-0.0% contra +4.6%)
 - Cumple: Nunca cayo mas de 20% (peor caida 0.0%)
 
 ## Puerta a dinero real: Reglas + agentes
@@ -27,7 +27,7 @@
 
 - Falta: 100 operaciones cerradas (0)
 - Falta: Ganancia despues de comisiones (+0.0%)
-- Falta: Mejor que comprar Bitcoin y no tocarlo (+0.0% contra +5.3%)
+- Falta: Mejor que comprar Bitcoin y no tocarlo (+0.0% contra +4.6%)
 - Cumple: Nunca cayo mas de 20% (peor caida 0.0%)
 
 ## Puerta a dinero real: Rapida
@@ -35,9 +35,9 @@
 **CERRADA** (vuelta 1 de 2)
 
 - Falta: 100 operaciones cerradas (0)
-- Falta: Ganancia despues de comisiones (-0.0%)
-- Falta: Mejor que comprar Bitcoin y no tocarlo (-0.0% contra +5.3%)
-- Cumple: Nunca cayo mas de 20% (peor caida 0.0%)
+- Falta: Ganancia despues de comisiones (-0.1%)
+- Falta: Mejor que comprar Bitcoin y no tocarlo (-0.1% contra +4.6%)
+- Cumple: Nunca cayo mas de 20% (peor caida 0.1%)
 
 ## Puerta a dinero real: Copia a los grandes
 
@@ -45,14 +45,14 @@
 
 - Falta: 100 operaciones cerradas (0)
 - Falta: Ganancia despues de comisiones (+0.0%)
-- Falta: Mejor que comprar Bitcoin y no tocarlo (+0.0% contra +5.3%)
+- Falta: Mejor que comprar Bitcoin y no tocarlo (+0.0% contra +4.6%)
 - Cumple: Nunca cayo mas de 20% (peor caida 0.0%)
 
 ## Abiertas ahora
 
-- Solo reglas: ETH-USD, +0.0%
-- Rapida: BTC-USD, +0.0%
-- Rapida: ETH-USD, +0.0%
+- Solo reglas: ETH-USD, -0.7%
+- Rapida: BTC-USD, -0.7%
+- Rapida: ETH-USD, -0.7%
 
 ## Ultimas cerradas
 
