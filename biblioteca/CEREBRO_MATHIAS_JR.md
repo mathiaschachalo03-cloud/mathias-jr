@@ -110,7 +110,7 @@ Una noticia necesita dos fuentes, y una debe ser oficial. Si el precio se movió
 - Caer 3% o más dentro de un mercado que sube: 61%, con 0,6% de ganancia media. Paga la comisión por muy poco.
 - Tres días después de caer 3% o más: 61%, con 0,7% de ganancia media.
 - **Fondos:** si en 5 días sale en promedio más de $100 millones diarios, a los 20 días subió solo 34% de las veces y perdió 5,2% en promedio. Es la señal más fuerte medida, con pocos casos (27). Úsala para **no comprar**.
-- **Ruptura:** al superar el máximo de 20 días tras una calma, a los 3 días subió 62%, con 2,0% de media (32 casos).
+- **Ruptura:** al superar el máximo de 20 días tras una calma, a los 3 días ganó de media entre 0,6% y 1,9%. Cifra en revisión: la anterior (2,0%) usaba datos futuros.
 - Ethereum y Bitcoin van al mismo lado 83% de los días.
 - El detalle y los márgenes están en la tabla que te entrega el código. Si difiere de esta lista, manda la tabla.
 

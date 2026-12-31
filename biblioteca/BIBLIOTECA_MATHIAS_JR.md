@@ -938,7 +938,7 @@ Tabla 3 (costo de la deuda), 4 (ventas forzadas) y 10 (Fed e inflación), más e
 | Señal | Estado | Uso |
 |---|---|---|
 | Sale dinero de los fondos 5 días | Candidata fuerte | Frenar compras |
-| Rompe hacia arriba tras calma | Candidata fuerte | Evaluar compra de 3 a 7 días |
+| Rompe hacia arriba tras calma | Candidata, en revisión: la cifra anterior usaba datos futuros. Corregida, entre +0,6% y +1,9% a 3 días | Evaluar compra de 3 a 7 días |
 | Bitcoin cae 3% o más | Candidata | Evaluar a 3 días, nunca sola |
 | Entra dinero a los fondos | Candidata | Viento a favor |
 | Rompe hacia abajo tras calma | Aviso | No comprar |
@@ -1236,7 +1236,7 @@ Estos cortes son una propuesta inicial. Se ajustan con datos, viendo qué pasó 
 
 **2. ¿Qué dice la tabla y con cuántos casos?**
 - *Por qué:* 7 de 10 suena bien y no prueba nada.
-- *Mala:* "casi siempre sube". *Buena:* "62%, con 32 casos independientes y margen de 17 puntos: evidencia débil".
+- *Mala:* "casi siempre sube". *Buena:* "61%, con 148 casos independientes y margen de 8 puntos: ventaja pequeña".
 
 **3. ¿Lo que espero ganar paga las comisiones con margen? — PARA TODO**
 - *Por qué:* un acierto pequeño puede perder dinero.

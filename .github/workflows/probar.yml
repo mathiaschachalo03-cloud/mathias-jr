@@ -6,13 +6,17 @@ on:
       que:
         description: "Que probar"
         type: choice
-        options: [agentes, panel, aviso, diario, fuentes, principal, fuentes_nuevas]
+        options: [agentes, panel, aviso, diario, fuentes, principal, fuentes_nuevas, obediencia]
         default: agentes
       moneda:
         description: "Moneda para los agentes"
         type: choice
         options: [BTC-USD, ETH-USD, SOL-USD, XRP-USD, ADA-USD, DOGE-USD, LINK-USD, LTC-USD, AVAX-USD, DOT-USD]
         default: BTC-USD
+      detalle:
+        description: "Para obediencia: numeros de los momentos, o --seco para no gastar cupo"
+        type: string
+        default: "--seco"
 permissions: {}
 jobs:
   agentes:
@@ -138,6 +142,22 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 pruebas/ver_fuentes.py
+
+  obediencia:                 # la IA sigue el cerebro nuevo? No compra y no guarda nada. Gasta 2 usos por momento
+    if: ${{ inputs.que == 'obediencia' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - env:
+          GOOGLE_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_REPUESTO: ${{ secrets.GEMINI_API_KEY_REPUESTO }}
+          DETALLE: ${{ inputs.detalle }}
+        run: python3 -u -m pruebas.obediencia $DETALLE
 
   panel:
     if: ${{ inputs.que == 'panel' }}
