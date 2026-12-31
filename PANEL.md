@@ -1,6 +1,6 @@
 # Mathias Jr.
 
-**Dinero de mentira.** Ultima revision: 30/12/2026 19:13 (hora de Ecuador).
+**Dinero de mentira.** Ultima revision: 30/12/2026 20:08 (hora de Ecuador).
 
 | Alcancia | Resultado | Peor caida | Operaciones | Aciertos |
 |---|---|---|---|---|
