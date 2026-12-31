@@ -47,9 +47,10 @@ def armar(nombre, cuando, sin, titulares, compras, memoria):
 
 
 def situaciones_de(t, m):
-    """Primero un vistazo barato con velas de 6 horas; si promete, la foto completa."""
-    d, s = S.cerradas(M.velas(m, 86400, 0, t), t, 86400), S.cerradas(M.velas(m, 21600, 0, t), t, 21600)
-    return S.mirar(t, s[-1][4], d, s, s[-5][4], None, S.fondos(M.flujos(), t) if m == "BTC-USD" else None)["situaciones"]
+    """Con el precio exacto de esa hora y el de 24 horas antes, igual que la foto."""
+    v = horas(m, t - 25 * H, t - H)
+    if len(v) < 26: return ["sin precio"]
+    return S.mirar(t, v[-1][4], S.cerradas(M.velas(m, 86400, 0, t), t, 86400), S.cerradas(M.velas(m, 21600, 0, t), t, 21600), v[1][4], None, S.fondos(M.flujos(), t) if m == "BTC-USD" else None)["situaciones"]
 
 
 def sirve_abierta(t, compras):
@@ -70,4 +71,6 @@ if __name__ == "__main__":
     for i, x in enumerate(lista, 1):
         a = armar(*x); fotos.append(a); luego.append(despues(a["foto"]["t"]))
         print(i, a["cuando"], a["nombre"], a["temas"], {m[:4]: ((z["mercado_segun_el_codigo"] or {}).get("situaciones"), len(z["tabla_de_hoy"] or {}), list(z["salidas_que_sirven"])) for m, z in a["foto"]["activos"].items()}, "titulares", len(a["foto"]["noticias"] or []))
+    for x, a in zip(lista[10:], fotos[10:]):          # la foto completa cumple la situacion pedida
+        n = next(p for p in N.PUESTOS if p[0] == x[0]); assert N.cumple(n[2], [q for q in a["foto"]["activos"][n[1]]["mercado_segun_el_codigo"]["situaciones"] if q != "deuda_extrema"]), x
     imprimir("fotos", fotos); imprimir("despues", luego)

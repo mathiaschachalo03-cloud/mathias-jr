@@ -44,9 +44,9 @@ class SinIA(Exception):
     """No hubo una respuesta util. Quien llama no compra."""
 
 
-def enviar(modelo, llave, cuerpo):
+def enviar(modelo, llave, cuerpo, limite=120):
     q = urllib.request.Request(URL % modelo, json.dumps(cuerpo).encode(), {"Content-Type": "application/json", "x-goog-api-key": llave})
-    with urllib.request.urlopen(q, timeout=120) as r:
+    with urllib.request.urlopen(q, timeout=limite) as r:
         return json.load(r)
 
 
