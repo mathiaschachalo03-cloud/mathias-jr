@@ -1,29 +1,29 @@
 {
  "version": 1,
  "inicio": 1798667334,
- "revisado": 1798823334,
+ "revisado": 1798825079,
  "dia": "2027-01-01",
  "hora": 499673,
  "mirado": {
-  "BTC-USD": 1798823100,
-  "ETH-USD": 1798823100,
-  "PAXG-USD": 1798823100
+  "BTC-USD": 1798824900,
+  "ETH-USD": 1798824900,
+  "PAXG-USD": 1798824900
  },
  "precios": {
   "BTC-USD": {
-   "compra": 49229.17,
-   "vende": 49229.16,
-   "t": 1798823334
+   "compra": 49214.33,
+   "vende": 49214.32,
+   "t": 1798825079
   },
   "ETH-USD": {
-   "compra": 1623.53,
-   "vende": 1623.52,
-   "t": 1798823334
+   "compra": 1621.06,
+   "vende": 1620.97,
+   "t": 1798825079
   },
   "PAXG-USD": {
-   "compra": 3552.44,
-   "vende": 3551.13,
-   "t": 1798823334
+   "compra": 3553.21,
+   "vende": 3552.44,
+   "t": 1798825079
   }
  },
  "analisis": {
@@ -111,33 +111,6 @@
   ]
  },
  "pendientes": [
-  {
-   "direccion": "sube",
-   "seguridad": 57,
-   "espera_pct": 1.2,
-   "plazo_horas": 24,
-   "freno_pct": 1.5,
-   "factores": [
-    {
-     "que": "precio",
-     "empuja": "sube",
-     "peso": 2,
-     "porque": "El oro digital muestra un leve repunte en las últimas horas y día."
-    },
-    {
-     "que": "volumen",
-     "empuja": "sube",
-     "peso": 2,
-     "porque": "El volumen de comercio se disparó considerablemente frente a la semana."
-    }
-   ],
-   "riesgo": "Una subida fuerte en el dólar o en las tasas podría hacer caer el precio del oro.",
-   "resumen": "El oro digital atrae algo de refugio temporal con buen volumen de transacciones.",
-   "moneda": "PAXG-USD",
-   "t": 1798736913,
-   "vence": 1798823313,
-   "precio": 3556.33
-  },
   {
    "direccion": "baja",
    "seguridad": 55,
@@ -2265,14 +2238,14 @@
    }
   },
   "PAXG-USD": {
-   "n": 20,
+   "n": 21,
    "bien": 4,
    "aparte": 1,
    "aparte_bien": 1,
    "libre": 1798736924,
    "bandas": {
     "50": {
-     "n": 20,
+     "n": 21,
      "bien": 4,
      "aparte": 1,
      "aparte_bien": 1
@@ -3006,6 +2979,17 @@
    "real_pct": 0.2,
    "acerto": true,
    "vence": 1798819736
+  },
+  {
+   "t": 1798736913,
+   "moneda": "PAXG-USD",
+   "direccion": "sube",
+   "seguridad": 57,
+   "espera_pct": 1.2,
+   "plazo_horas": 24,
+   "real_pct": -0.11,
+   "acerto": false,
+   "vence": 1798823313
   }
  ],
  "ia": {
@@ -3431,6 +3415,13 @@
     0.000132,
     -0.002141
    ]
+  },
+  {
+   "t": 1798825079,
+   "atrevida": [
+    5.3e-05,
+    -0.002219
+   ]
   }
  ],
  "noches": [
@@ -3450,7 +3441,7 @@
  ],
  "fuentes": {
   "lento": {
-   "t": 1798823326,
+   "t": 1798825076,
    "falta": [
     "tasas"
    ],
@@ -3747,6 +3738,14 @@
      "ETH-USD": 1037567093,
      "PAXG-USD": 17939760
     }
+   },
+   {
+    "t": 1798825076,
+    "a": {
+     "BTC-USD": 2737838708,
+     "ETH-USD": 1038030056,
+     "PAXG-USD": 17946977
+    }
    }
   ]
  },
@@ -3755,14 +3754,14 @@
    "libros": {
     "0.0025": {
      "efectivo": 0.9499392504385055,
-     "valor": 1.0001322801529586,
+     "valor": 1.0000534439047006,
      "pico": 1.0035131172937186,
      "caida_maxima": 0.0037781309380808814,
      "hoy": 1.0000614721230572
     },
     "0.009": {
      "efectivo": 0.9480901611535095,
-     "valor": 0.9978590527000851,
+     "valor": 0.9977808826292244,
      "pico": 1.0028385957273935,
      "caida_maxima": 0.00537139328036329,
      "hoy": 0.9984336041030409
@@ -3774,7 +3773,7 @@
      "t": 1798798120,
      "vence": 1798841320,
      "entrada": 1613.13,
-     "ultimo": 1623.52,
+     "ultimo": 1620.97,
      "freno": 1587.9651720000002,
      "objetivo": 1645.3926000000001,
      "seguridad": 55,
