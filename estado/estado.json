@@ -2,7 +2,7 @@
  "version": 1,
  "inicio": 1798610400,
  "ultimo": 1798761600,
- "revisado": 1798783704,
+ "revisado": 1798787307,
  "reglas": {
   "entrada_dias": 20,
   "salida_dias": 10,
@@ -183,7 +183,7 @@
  "claves": {
   "principal": "bien",
   "repuesto": "bien",
-  "t": 1798783707
+  "t": 1798787316
  },
  "pendientes": [],
  "opiniones": []
