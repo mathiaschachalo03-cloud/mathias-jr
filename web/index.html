@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- Solo se permite: esta misma pagina y los precios publicos de Coinbase. Ningun otro codigo puede correr aqui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src data:; connect-src 'self' https://api.exchange.coinbase.com wss://ws-feed.exchange.coinbase.com; base-uri 'none'; form-action 'none'">
+<!-- Solo se permite esta misma pagina y los precios publicos de Hyperliquid. Ningun otro codigo puede correr aqui. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src data:; connect-src 'self' https://api.hyperliquid.xyz wss://api.hyperliquid.xyz; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#05090b">
+<meta name="theme-color" content="#0c1a21">
 <link rel="icon" href="data:,">
 <link rel="preload" href="fuentes/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="estilo.css">
@@ -15,78 +15,62 @@
 </head>
 <body>
 <header>
-  <div class="marca" id="marca">Mathias Jr.</div>
-  <nav aria-label="Secciones">
-    <a href="#inicio"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3 10l8-7 8 7v9h-6v-6H9v6H3z"/></svg>Inicio</a>
-    <a href="#ia"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M11 3v3M11 16v3M3 11h3M16 11h3M11 7a4 4 0 100 8 4 4 0 000-8z"/></svg>IA</a>
-    <a href="#resumen"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M2 16l5-6 4 3 9-9"/></svg>Rivales</a>
-    <a href="#metricas"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 19V11M11 19V3M18 19v-6"/></svg>Métricas</a>
-    <a href="#mercados"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M6 3v16M16 3v16M3.500 7h5v8h-5zM13.500 6h5v7h-5z"/></svg>Mercados</a>
-    <a href="#aprender"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3 4h5a3 3 0 013 3v11a2 2 0 00-2-2H3zM19 4h-5a3 3 0 00-3 3v11a2 2 0 012-2h6z"/></svg>Aprender</a>
-  </nav>
-  <p class="est" id="est" role="status">Cargando</p>
+  <h1>Mathias Jr.</h1>
+  <nav aria-label="Páginas"><a href="#hoy">Hoy</a><a href="#esperar">Qué esperar</a></nav>
   <b class="mentira">Dinero de mentira</b>
 </header>
-<main>
-  <div class="w vista" id="v-inicio">
-    <p class="aviso centro" id="i-aviso" hidden></p>
-    <div class="abre"><h2><label for="monto">Cuánto ganaron hoy con</label> <span class="monto">$<input id="monto" inputmode="decimal" autocomplete="off" maxlength="9" value="200" size="3"></span> cada una</h2></div>
-    <div class="trio" id="trio"></div>
-    <section class="p compara rivales" aria-label="Las rivales"><h2>Las rivales</h2><div id="rivales"></div></section>
-    <div class="tres" id="tira" aria-label="Precios en vivo"></div>
-    <a class="entrar" href="#ia">Ver detalles</a>
-  </div>
-  <div class="w vista rej" id="v-ia" hidden></div>
-  <div class="vista" id="v-resumen">
-    <section class="heroe" aria-label="Resultado total">
-      <div class="dicho">
-        <p class="hola" id="cual"></p>
-        <h1 id="tot"></h1>
-        <p class="din" id="din"></p>
-        <p class="frase" id="frase"></p>
-        <p class="aviso" id="aviso" hidden></p>
-        <p class="vivo" id="vivo" hidden></p>
-      </div>
-      <div class="mandos" id="mandos">
-        <div class="quien" role="group" aria-label="Alcancía que quieres ver">
-          <button data-k="reglas" aria-pressed="true">Solo reglas</button>
-          <button data-k="rapida" aria-pressed="false">Rápida</button>
-          <button data-k="grandes" aria-pressed="false">Copia a los grandes</button>
-        </div>
-        <div class="rangos" role="group" aria-label="Tiempo de la gráfica">
-          <button data-r="7" aria-pressed="false">7 d</button>
-          <button data-r="30" aria-pressed="false">30 d</button>
-          <button data-r="90" aria-pressed="false">90 d</button>
-          <button data-r="0" aria-pressed="true">Todo</button>
-        </div>
-      </div>
-      <dl class="viv" id="viv"></dl>
-      <div id="principal" role="img" aria-label="Resultado de la alcancía en el tiempo"></div>
-    </section>
-    <div class="w" id="resto">
-      <section class="p compara" aria-label="Todas las alcancías"><h2>Todas las rivales</h2><div id="tabla"></div><p class="nota">Todas usan dinero de mentira. La Atrevida usa IA; las otras tres siguen reglas y arriesgan 0,4% por compra. Cada una se compara con Bitcoin desde el día en que empezó. Toca un nombre para verla.</p></section>
-      <section class="p ahora" id="ahora" aria-label="Qué está haciendo ahora"></section>
-      <div class="tit"><h2>Camino a dinero real</h2><p class="nota" id="puerta-n"></p></div>
-      <ul class="puerta" id="puerta"></ul>
-      <section class="p examen" id="examen" aria-label="Examen con el pasado"></section>
-      <section class="p gente" id="gente" aria-label="Qué hacen los grandes"></section>
-      <section class="p sep"><h2>Operaciones abiertas</h2><div id="ab"></div></section>
-      <div class="tit"><h2>Últimas operaciones</h2><p class="nota" id="ul-n"></p></div>
-      <div class="tar" id="ul"></div>
-      <button class="mas" id="ul-mas" hidden></button>
-      <div class="dos sep">
-        <section class="p"><h2>Qué está aprendiendo</h2><div id="ap"></div></section>
-        <section class="p" id="meta"></section>
-      </div>
-    </div>
-  </div>
-  <div class="w vista rej" id="v-metricas" hidden></div>
-  <div class="w vista rej" id="v-mercados" hidden></div>
-  <div class="w vista rej" id="v-aprender" hidden></div>
-  <footer class="w pie" id="pie"></footer>
+<p class="aviso" id="aviso" role="status" hidden></p>
+
+<main id="hoy">
+  <section class="dinero" aria-label="Tu dinero">
+    <p class="valor" id="valor">$200,00</p>
+    <dl class="dos">
+      <div><dt>Hoy</dt><dd id="d-hoy">$0,00</dd></div>
+      <div><dt id="t-total">En total</dt><dd id="d-total">$0,00</dd></div>
+    </dl>
+    <p class="frase" id="frase">Cargando.</p>
+    <figure id="curva" aria-label="Valor de la cuenta desde que empezó"></figure>
+    <p class="reloj"><span id="reloj"></span></p>
+  </section>
+
+  <section class="apuestas" aria-labelledby="h-ap">
+    <h2 id="h-ap">Apuestas abiertas</h2>
+    <p class="guia"><span>pierde</span><span>gana</span></p>
+    <div id="lista"></div>
+  </section>
+
+  <section class="ultimos" aria-labelledby="h-ul">
+    <h2 id="h-ul">Lo último que hizo</h2>
+    <ol id="ultimos"></ol>
+  </section>
+
+  <section class="bien" aria-labelledby="h-bi">
+    <h2 id="h-bi">¿Va bien?</h2>
+    <dl id="bien"></dl>
+  </section>
 </main>
-<dialog id="explica" aria-labelledby="x-tit"><div class="hoja" id="x-hoja"></div></dialog>
-<noscript>Este panel necesita JavaScript para leer los datos del bot.</noscript>
+
+<main id="esperar" hidden>
+  <section class="examen" aria-labelledby="h-ex">
+    <h2 id="h-ex">Qué habría pasado con tus $200</h2>
+    <p class="frase" id="ex-frase"></p>
+    <figure id="ex-curva" aria-label="Examen con precios del pasado"></figure>
+    <p class="nota" id="ex-nota"></p>
+  </section>
+  <section class="anios" aria-labelledby="h-an">
+    <h2 id="h-an">Año por año</h2>
+    <div id="anios"></div>
+  </section>
+  <section class="normal" aria-labelledby="h-no">
+    <h2 id="h-no">Lo que es normal ver</h2>
+    <ul id="normal"></ul>
+  </section>
+  <section class="calcula" aria-labelledby="h-ca">
+    <h2 id="h-ca">¿Cuánto daría según lo que pongas?</h2>
+    <label>Con $<input id="monto" inputmode="numeric" value="200" maxlength="7" autocomplete="off"></label>
+    <dl id="calculo"></dl>
+  </section>
+</main>
 <script type="module" src="panel.js"></script>
 </body>
 </html>

@@ -1,37 +1,14 @@
 {
   "nombre": "Mathias Jr.",
   "modo": "simulado",
-  "monedas": ["BTC-USD","ETH-USD","SOL-USD","XRP-USD","ADA-USD","DOGE-USD","LINK-USD","LTC-USD","AVAX-USD","DOT-USD"],
-  "costo_por_lado": 0.0025,
-  "reglas": {"entrada_dias": 20, "salida_dias": 10, "tendencia_dias": 50, "freno_atr": 3.0, "riesgo": 0.004, "tope_moneda": 0.25},
-  "rapida": {"entrada_dias": 8, "salida_dias": 4, "tendencia_dias": 20, "freno_atr": 3.0, "riesgo": 0.004, "tope_moneda": 0.25},
-  "grandes": {
-    "reglas": {"entrada_dias": 20, "salida_dias": 10, "tendencia_dias": 50, "freno_atr": 3.0, "riesgo": 0.004, "tope_moneda": 0.25},
-    "cuentas": 20, "valor_minimo": 1000000, "deuda_maxima": 2, "rotacion_minima": 0.05, "rotacion_maxima": 20, "ordenes_minimas": 1, "ordenes_semana": 350,
-    "comprar_con": 6, "comprar_nuevas": 3, "vender_si_menos_de": 3, "horas": 24, "cada_horas": 3, "apuesta_minima": 0.01, "aumento_minimo": 0.05
-  },
-  "despertador": {"clave_vence": null},
-  "agentes": {"activos": false, "modelo": "gemini-3.5-flash-lite", "max_analisis_por_dia": 2, "horas_para_opinar": 24},
-  "principal": {
-    "modelo": "gemini-3.5-flash-lite", "modelos_noche": ["gemini-4-helium", "gemini-3.8-flash", "gemini-3.5-flash-lite"],
-    "comisiones": [0.0025, 0.009], "niveles": [[55, 0.05], [65, 0.15], [80, 0.30]], "veces_comision": 3, "riesgo_maximo": 0.02,
-    "freno_dia": 0.05, "freno_pct": [1, 8], "margen_maximo": 0.005,
-    "versiones": {
-      "atrevida": {"desde": 55, "maximo": 0.30}
-    }
-  },
-  "nuevas": {
-    "activas": true, "modelo": "gemini-3.5-flash-lite", "modelo_revisor": "gemini-3.5-flash-lite", "consultas_por_dia": 60,
-    "comisiones": [0.0025, 0.009], "niveles": [[55, 0.05], [65, 0.15], [80, 0.30]], "veces_comision": 3, "margen_maximo": 0.005,
-    "deslizamiento": {"BTC-USD": 0.01, "ETH-USD": 0.02, "PAXG-USD": 0.01}, "critico_pasa": 20, "critico_mitad": 15,
-    "versiones": {
-      "activa": {"riesgo": 0.02, "primera_maxima": 0.30, "freno_dia": 0.05},
-      "paciente": {"riesgo": 0.02, "primera_maxima": 0.30, "freno_dia": 0.05, "asegura_al_ganar": 1},
-      "kimi": {"riesgo": 0.01, "primera_maxima": 1, "freno_dia": 0.03, "asegura_al_ganar": 1.5, "por_semana": 5}
-    }
-  },
-  "puerta": {"operaciones": 100, "caida_maxima": 0.20},
-  "segunda_vuelta": {"operaciones": 30, "dias": 60},
-  "examen": {"comision_alta": 0.009},
-  "copia": {"dias_minimos": 60, "operaciones_minimas": 30}
+  "dinero": 200,
+  "monedas": ["BTC", "ETH", "SOL", "XRP", "ADA", "DOGE", "LINK", "LTC", "AVAX", "DOT"],
+  "riesgo": 0.25,
+  "tope_total": 1.0,
+  "tope_moneda": 0.35,
+  "orden_minima": 10,
+  "banda": 0.25,
+  "comision": 0.00045,
+  "freno_dia": 0.05,
+  "freno_total": 0.35
 }

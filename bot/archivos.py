@@ -1,4 +1,4 @@
-"""La memoria del bot vive en la carpeta estado/, no en la IA ni en la clave."""
+"""La memoria del bot vive en la carpeta estado/."""
 import json, os, pathlib
 
 RAIZ = pathlib.Path(os.environ.get("MJR_RAIZ") or pathlib.Path(__file__).resolve().parent.parent)
@@ -17,5 +17,5 @@ def guardar(nombre, x):
     f = RAIZ / "estado" / nombre
     f.parent.mkdir(parents=True, exist_ok=True)
     tmp = f.with_suffix(".tmp")
-    tmp.write_text(json.dumps(x, ensure_ascii=False, indent=1), "utf-8")
+    tmp.write_text(json.dumps(x, ensure_ascii=False, separators=(",", ":")), "utf-8")
     tmp.replace(f)   # o se guarda completo o no se guarda
