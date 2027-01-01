@@ -1,97 +1,91 @@
 {
  "version": 1,
  "inicio": 1798667334,
- "revisado": 1798765730,
+ "revisado": 1798769315,
  "dia": "2026-12-31",
- "hora": 499657,
+ "hora": 499658,
  "mirado": {
-  "BTC-USD": 1798765500,
-  "ETH-USD": 1798765500,
-  "PAXG-USD": 1798765500
+  "BTC-USD": 1798769100,
+  "ETH-USD": 1798769100,
+  "PAXG-USD": 1798769100
  },
  "precios": {
   "BTC-USD": {
-   "compra": 49189.15,
-   "vende": 49189.14,
-   "t": 1798765730
+   "compra": 49184.18,
+   "vende": 49184.17,
+   "t": 1798769315
   },
   "ETH-USD": {
-   "compra": 1593.04,
-   "vende": 1593.0,
-   "t": 1798765730
+   "compra": 1589.04,
+   "vende": 1589.03,
+   "t": 1798769315
   },
   "PAXG-USD": {
-   "compra": 3555.07,
-   "vende": 3553.61,
-   "t": 1798765730
+   "compra": 3550.85,
+   "vende": 3550.22,
+   "t": 1798769315
   }
  },
  "analisis": {
-  "t": 1798765726,
-  "clima": "El mecaどo traba con prudencia a fin de ano y busca sostener soportes clave.",
+  "t": 1798769311,
+  "clima": "El mercado muestra dudas cerca de niveles clave y los precios se mueven con cautela.",
   "activos": {
    "BTC-USD": {
     "direccion": "baja",
     "seguridad": 53,
     "espera_pct": 1.5,
-    "plazo_horas": 12,
+    "plazo_horas": 24,
     "freno_pct": 2.5,
     "factores": [
      {
       "que": "precio",
       "empuja": "baja",
       "peso": 2,
-      "porque": "Acumula caidas recientes en las ultimas horas y dias."
-     },
-     {
-      "que": "grandes",
-      "empuja": "baja",
-      "peso": 2,
-      "porque": "Hay mas grandes apostando a la baja que a la alza."
+      "porque": "El bitcoin lucha por mantenerse cerca de los cincuenta mil y muestra caídas recientes."
      },
      {
       "que": "volumen",
       "empuja": "sube",
       "peso": 1,
-      "porque": "El volumen supera la media semanal mostrando interes."
+      "porque": "El volumen de comercio subió un poco comparado con la semana pasada."
+     },
+     {
+      "que": "grandes",
+      "empuja": "baja",
+      "peso": 2,
+      "porque": "Hay más grandes apostando a la baja que a la subida."
      }
     ],
-    "riesgo": "Un repunte repentino de las bolsas o una entrada fuerte de capital podria elevarlo con fuerza.",
-    "resumen": "Bitcoin podria seguir probando la zona baja mientras lucha por mantener los cincuenta mil."
+    "riesgo": "Un repunte repentino en las bolsas o una fuerte compra de grandes inversores podría empujarlo hacia arriba.",
+    "resumen": "Bitcoin sigue presionado a la baja mientras lucha por retener la zona de los cincuenta mil."
    },
    "ETH-USD": {
     "direccion": "baja",
     "seguridad": 52,
     "espera_pct": 1.8,
-    "plazo_horas": 12,
+    "plazo_horas": 24,
     "freno_pct": 2.8,
     "factores": [
      {
       "que": "precio",
       "empuja": "baja",
       "peso": 2,
-      "porque": "Muestra un descenso claro en las ultimas veinticuatro horas."
-     },
-     {
-      "que": "volumen",
-      "empuja": "sube",
-      "peso": 1,
-      "porque": "El volumen esta por encima de lo normal en la semana."
+      "porque": "Registra caídas en las últimas veinticuatro horas y pierde fuerza."
      },
      {
       "que": "deuda",
       "empuja": "baja",
       "peso": 1,
-      "porque": "El costo de la deuda es negativo, reflejando cautela."
+      "porque": "El costo de la deuda bajó y el dinero apostado disminuyó."
      }
     ],
-    "riesgo": "Noticias positivas inesperadas sobre la red o recuperacion general de las criptomonedas.",
-    "resumen": "Ethereum acompana el tono debil general del mercado cripto a corto plazo."
+    "riesgo": "Una entrada masiva de dinero y un cambio de tendencia generalizado harían que suba con fuerza.",
+    "resumen": "Ethereum acompaña la debilidad general del mercado con caídas moderadas."
    },
    "PAXG-USD": {
     "direccion": "sube",
-    "seguridad": 56,
-    "espera_pct": 0.8,
+    "seguridad": 54,
+    "espera_pct": 0.6,
     "plazo_horas": 24,
     "freno_pct": 1.2,
     "factores": [
@@ -99,55 +93,22 @@
       "que": "precio",
       "empuja": "sube",
       "peso": 2,
-      "porque": "Viene subiendo suavemente en el ultimo dia."
+      "porque": "Muestra una ganancia leve en las últimas veinticuatro horas."
      },
      {
       "que": "volumen",
       "empuja": "sube",
       "peso": 2,
-      "porque": "El volumen supera el doble de su promedio semanal."
-     },
-     {
-      "que": "deuda",
-      "empuja": "sube",
-      "peso": 1,
-      "porque": "El costo de mantener posiciones muestra un sesgo positivo."
+      "porque": "El volumen comercial subió frente al promedio de la semana."
      }
     ],
-    "riesgo": "Una bajada fuerte impulsada por la fortaleza imprevista del dolar tradicional.",
-    "resumen": "El oro digital mantiene buen volumen y podria continuar al alza."
+    "riesgo": "Una caída en el interés por activos refugio o un fortalecimiento rápido del dólar podrían hacerlo bajar.",
+    "resumen": "El oro digital mantiene un comportamiento más estable y con leves ganancias."
    }
   },
   "falta": []
  },
  "pendientes": [
-  {
-   "direccion": "baja",
-   "seguridad": 52,
-   "espera_pct": 0.8,
-   "plazo_horas": 24,
-   "freno_pct": 1.2,
-   "factores": [
-    {
-     "que": "precio",
-     "empuja": "baja",
-     "peso": 2,
-     "porque": "El oro digital muestra leves caídas recientes y baja fuerza técnica."
-    },
-    {
-     "que": "volumen",
-     "empuja": "sube",
-     "peso": 1,
-     "porque": "El volumen aumentó frente al promedio semanal, aunque el precio baja."
-    }
-   ],
-   "riesgo": "Una mayor demanda de refugio seguro ante problemas económicos globales podría hacerlo subir.",
-   "resumen": "El oro digital continúa con una ligera tendencia a la baja en el corto plazo.",
-   "moneda": "PAXG-USD",
-   "t": 1798679367,
-   "vence": 1798765767,
-   "precio": 3502.67
-  },
   {
    "direccion": "sube",
    "seguridad": 58,
@@ -2088,6 +2049,93 @@
    "t": 1798765730,
    "vence": 1798852130,
    "precio": 3554.34
+  },
+  {
+   "direccion": "baja",
+   "seguridad": 53,
+   "espera_pct": 1.5,
+   "plazo_horas": 24,
+   "freno_pct": 2.5,
+   "factores": [
+    {
+     "que": "precio",
+     "empuja": "baja",
+     "peso": 2,
+     "porque": "El bitcoin lucha por mantenerse cerca de los cincuenta mil y muestra caídas recientes."
+    },
+    {
+     "que": "volumen",
+     "empuja": "sube",
+     "peso": 1,
+     "porque": "El volumen de comercio subió un poco comparado con la semana pasada."
+    },
+    {
+     "que": "grandes",
+     "empuja": "baja",
+     "peso": 2,
+     "porque": "Hay más grandes apostando a la baja que a la subida."
+    }
+   ],
+   "riesgo": "Un repunte repentino en las bolsas o una fuerte compra de grandes inversores podría empujarlo hacia arriba.",
+   "resumen": "Bitcoin sigue presionado a la baja mientras lucha por retener la zona de los cincuenta mil.",
+   "moneda": "BTC-USD",
+   "t": 1798769315,
+   "vence": 1798855715,
+   "precio": 49184.175
+  },
+  {
+   "direccion": "baja",
+   "seguridad": 52,
+   "espera_pct": 1.8,
+   "plazo_horas": 24,
+   "freno_pct": 2.8,
+   "factores": [
+    {
+     "que": "precio",
+     "empuja": "baja",
+     "peso": 2,
+     "porque": "Registra caídas en las últimas veinticuatro horas y pierde fuerza."
+    },
+    {
+     "que": "deuda",
+     "empuja": "baja",
+     "peso": 1,
+     "porque": "El costo de la deuda bajó y el dinero apostado disminuyó."
+    }
+   ],
+   "riesgo": "Una entrada masiva de dinero y un cambio de tendencia generalizado harían que suba con fuerza.",
+   "resumen": "Ethereum acompaña la debilidad general del mercado con caídas moderadas.",
+   "moneda": "ETH-USD",
+   "t": 1798769315,
+   "vence": 1798855715,
+   "precio": 1589.0349999999999
+  },
+  {
+   "direccion": "sube",
+   "seguridad": 54,
+   "espera_pct": 0.6,
+   "plazo_horas": 24,
+   "freno_pct": 1.2,
+   "factores": [
+    {
+     "que": "precio",
+     "empuja": "sube",
+     "peso": 2,
+     "porque": "Muestra una ganancia leve en las últimas veinticuatro horas."
+    },
+    {
+     "que": "volumen",
+     "empuja": "sube",
+     "peso": 2,
+     "porque": "El volumen comercial subió frente al promedio de la semana."
+    }
+   ],
+   "riesgo": "Una caída en el interés por activos refugio o un fortalecimiento rápido del dólar podrían hacerlo bajar.",
+   "resumen": "El oro digital mantiene un comportamiento más estable y con leves ganancias.",
+   "moneda": "PAXG-USD",
+   "t": 1798769315,
+   "vence": 1798855715,
+   "precio": 3550.535
   }
  ],
  "notas": {
@@ -2122,14 +2170,14 @@
    }
   },
   "PAXG-USD": {
-   "n": 5,
+   "n": 6,
    "bien": 1,
    "aparte": 1,
    "aparte_bien": 1,
    "libre": 1798736924,
    "bandas": {
     "50": {
-     "n": 5,
+     "n": 6,
      "bien": 1,
      "aparte": 1,
      "aparte_bien": 1
@@ -2390,23 +2438,34 @@
    "real_pct": 1.34,
    "acerto": false,
    "vence": 1798762176
+  },
+  {
+   "t": 1798679367,
+   "moneda": "PAXG-USD",
+   "direccion": "baja",
+   "seguridad": 52,
+   "espera_pct": 0.8,
+   "plazo_horas": 24,
+   "real_pct": 1.45,
+   "acerto": false,
+   "vence": 1798765767
   }
  ],
  "ia": {
   "ok": true,
-  "t": 1798765726,
+  "t": 1798769311,
   "detalle": "",
   "fallas": 0,
   "uso": {
    "clave": "principal",
    "motivo": null,
    "modelo": "gemini-3.5-flash-lite",
-   "palabras": 3250
+   "palabras": 3170
   }
  },
  "consultas": {
   "2026-12-30": 8,
-  "2026-12-31": 21
+  "2026-12-31": 22
  },
  "historia": [
   {
@@ -2688,6 +2747,13 @@
     0.000164,
     -0.001464
    ]
+  },
+  {
+   "t": 1798769315,
+   "atrevida": [
+    4.1e-05,
+    -0.001587
+   ]
   }
  ],
  "noches": [],
@@ -2723,14 +2789,6 @@
    }
   },
   "deudas": [
-   {
-    "t": 1798669197,
-    "a": {
-     "BTC-USD": 2724296340,
-     "ETH-USD": 1052655983,
-     "PAXG-USD": 17785617
-    }
-   },
    {
     "t": 1798672154,
     "a": {
@@ -3018,6 +3076,14 @@
      "ETH-USD": 1008545070,
      "PAXG-USD": 18083646
     }
+   },
+   {
+    "t": 1798769311,
+    "a": {
+     "BTC-USD": 2732995198,
+     "ETH-USD": 997867770,
+     "PAXG-USD": 18056203
+    }
    }
   ]
  },
@@ -3026,16 +3092,16 @@
    "libros": {
     "0.0025": {
      "efectivo": 0.9505156374827815,
-     "valor": 1.0001643225063452,
+     "valor": 1.0000405903785716,
      "pico": 1.0035131172937186,
-     "caida_maxima": 0.003337071264603364,
+     "caida_maxima": 0.003460370228654086,
      "hoy": 1.003307576483151
     },
     "0.009": {
      "efectivo": 0.9492748779464725,
-     "valor": 0.9985356509020072,
+     "valor": 0.9984128855105235,
      "pico": 1.0028385957273935,
-     "caida_maxima": 0.004290765077968772,
+     "caida_maxima": 0.004413182974534302,
      "hoy": 1.0026343942805038
     }
    },
@@ -3045,7 +3111,7 @@
      "t": 1798754900,
      "vence": 1798841300,
      "entrada": 1601.13,
-     "ultimo": 1593.0,
+     "ultimo": 1589.03,
      "freno": 1565.90514,
      "objetivo": 1641.15825,
      "seguridad": 55,
