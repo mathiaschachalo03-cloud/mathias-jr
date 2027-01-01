@@ -1,8 +1,8 @@
 {
  "version": 1,
  "inicio": 1798610400,
- "ultimo": 1798761600,
- "revisado": 1798801690,
+ "ultimo": 1798783200,
+ "revisado": 1798805292,
  "reglas": {
   "entrada_dias": 20,
   "salida_dias": 10,
@@ -28,7 +28,7 @@
      "cantidad": 1.6323024054982798e-05,
      "gasto": 0.027037473408607394,
      "entrada": 1652.26,
-     "ultimo": 1590.87,
+     "ultimo": 1611.99,
      "freno": 1407.8199999999997,
      "t": 1798675200,
      "motivo": "rompio su maximo a favor de la tendencia",
@@ -45,7 +45,7 @@
    "cerradas": [],
    "pico": 1.0,
    "caida_maxima": 0.0012314252986418417,
-   "valor": 0.9989303358697431
+   "valor": 0.9992750781377843
   },
   "rapida": {
    "desde": 1798610400,
@@ -55,7 +55,7 @@
      "cantidad": 6.055628197437547e-07,
      "gasto": 0.031173772950692655,
      "entrada": 51350.31,
-     "ultimo": 49092.12,
+     "ultimo": 49403.15,
      "freno": 44761.39821428571,
      "t": 1798675200,
      "motivo": "rompio su maximo a favor de la tendencia",
@@ -72,7 +72,7 @@
      "cantidad": 1.6323024054982798e-05,
      "gasto": 0.027037473408607394,
      "entrada": 1652.26,
-     "ultimo": 1590.87,
+     "ultimo": 1611.99,
      "freno": 1407.8199999999997,
      "t": 1798675200,
      "motivo": "rompio su maximo a favor de la tendencia",
@@ -89,7 +89,7 @@
    "cerradas": [],
    "pico": 1.0,
    "caida_maxima": 0.0026837027173115535,
-   "valor": 0.9974849255334491
+   "valor": 0.9980180160053154
   },
   "grandes": {
    "desde": 1798610400,
@@ -102,7 +102,7 @@
   }
  },
  "hold_inicio": 48626.15,
- "hold": 0.00705874719672428,
+ "hold": 0.01343910889511113,
  "hold_pico": 1.0533826798954884,
  "hold_caida": 0.044197192928885354,
  "copia": null,
@@ -166,6 +166,13 @@
    "hold": 0.00705874719672428,
    "rapida": -0.0025150744665508595,
    "grandes": 0.0
+  },
+  {
+   "t": 1798783200,
+   "reglas": -0.0007249218622157327,
+   "hold": 0.01343910889511113,
+   "rapida": -0.001981983994684633,
+   "grandes": 0.0
   }
  ],
  "semana": 2974,
@@ -183,7 +190,7 @@
  "claves": {
   "principal": "bien",
   "repuesto": "bien",
-  "t": 1798801693
+  "t": 1798805295
  },
  "pendientes": [],
  "opiniones": []
