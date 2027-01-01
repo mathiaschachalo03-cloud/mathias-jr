@@ -1,13 +1,13 @@
 # Mathias Jr.
 
-**Dinero de mentira.** Ultima revision: 01/01/2027 12:48 (hora de Ecuador).
+**Dinero de mentira.** Ultima revision: 01/01/2027 13:07 (hora de Ecuador).
 
 | Alcancia | Resultado | Peor caida | Operaciones | Aciertos |
 |---|---|---|---|---|
 | Solo reglas | -0.1% | 0.1% | 0 | 0% |
 | Rapida | -0.2% | 0.3% | 0 | 0% |
 | Copia a los grandes | +0.0% | 0.0% | 0 | 0% |
-| Comprar Bitcoin y no tocarlo | +1.3% | 4.4% | 0 | |
+| Comprar Bitcoin y no tocarlo | +0.8% | 4.4% | 0 | |
 
 ![Resultado de cada alcancia](estado/grafica.svg)
 
@@ -17,7 +17,7 @@
 
 - Falta: 100 operaciones cerradas (0)
 - Falta: Ganancia despues de comisiones (-0.1%)
-- Falta: Mejor que comprar Bitcoin y no tocarlo (-0.1% contra +1.3%)
+- Falta: Mejor que comprar Bitcoin y no tocarlo (-0.1% contra +0.8%)
 - Cumple: Nunca cayo mas de 20% (peor caida 0.1%)
 
 ## Puerta a dinero real: Rapida
@@ -26,7 +26,7 @@
 
 - Falta: 100 operaciones cerradas (0)
 - Falta: Ganancia despues de comisiones (-0.2%)
-- Falta: Mejor que comprar Bitcoin y no tocarlo (-0.2% contra +1.3%)
+- Falta: Mejor que comprar Bitcoin y no tocarlo (-0.2% contra +0.8%)
 - Cumple: Nunca cayo mas de 20% (peor caida 0.3%)
 
 ## Puerta a dinero real: Copia a los grandes
@@ -35,14 +35,14 @@
 
 - Falta: 100 operaciones cerradas (0)
 - Falta: Ganancia despues de comisiones (+0.0%)
-- Falta: Mejor que comprar Bitcoin y no tocarlo (+0.0% contra +1.3%)
+- Falta: Mejor que comprar Bitcoin y no tocarlo (+0.0% contra +0.8%)
 - Cumple: Nunca cayo mas de 20% (peor caida 0.0%)
 
 ## Abiertas ahora
 
-- Solo reglas: ETH-USD, -2.4%
-- Rapida: BTC-USD, -3.8%
-- Rapida: ETH-USD, -2.4%
+- Solo reglas: ETH-USD, -2.1%
+- Rapida: BTC-USD, -4.3%
+- Rapida: ETH-USD, -2.1%
 
 ## Ultimas cerradas
 
