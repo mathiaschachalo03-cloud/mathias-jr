@@ -7,7 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src data:; connect-src 'self' https://api.hyperliquid.xyz wss://api.hyperliquid.xyz; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#0c1a21">
+<meta name="theme-color" content="#000000">
 <link rel="icon" href="data:,">
 <link rel="preload" href="fuentes/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="estilo.css">
@@ -22,6 +22,11 @@
 <p class="aviso" id="aviso" role="status" hidden></p>
 
 <main id="hoy">
+  <section class="escena" aria-label="Qué está haciendo">
+    <div id="robot"></div>
+    <p class="dice" id="dice" aria-live="off"></p>
+  </section>
+
   <section class="dinero" aria-label="Tu dinero">
     <p class="valor" id="valor">$200,00</p>
     <dl class="dos">
@@ -29,8 +34,12 @@
       <div><dt id="t-total">En total</dt><dd id="d-total">$0,00</dd></div>
     </dl>
     <p class="frase" id="frase">Cargando.</p>
-    <figure id="curva" aria-label="Valor de la cuenta desde que empezó"></figure>
-    <p class="reloj"><span id="reloj"></span></p>
+    <p class="reloj" id="reloj"></p>
+  </section>
+
+  <section class="linea" aria-labelledby="h-li">
+    <h2 id="h-li">Tu dinero en el tiempo</h2>
+    <figure id="curva"></figure>
   </section>
 
   <section class="apuestas" aria-labelledby="h-ap">

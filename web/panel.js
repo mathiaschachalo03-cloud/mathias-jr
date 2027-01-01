@@ -1,16 +1,20 @@
 import * as K from './cuentas.js';
 import { curva } from './curva.js';
+import { robot } from './robot.js';
 const $ = q => document.querySelector(q), ahora = () => Date.now() / 1000;
 const pon = (q, t) => { const e = $(q); if (e.textContent !== t) e.textContent = t; };
 const el = (n, c, t) => { const e = document.createElement(n); if (c) e.className = c; if (t != null) e.textContent = t; return e; };
-let c = null, salud = null, examen = null, vivos = {}, pintado = 0;
+let bot = null, vistas = null, c = null, salud = null, examen = null, vivos = {}, pintado = 0;
 
 async function leer(n) { const r = await fetch(`estado/${n}?${Math.floor(ahora() / 30)}`); if (!r.ok) throw new Error(n); return r.json(); }
 async function cargar() {
   try { const n = await leer('cuenta.json'); if (n.version === 2) c = n; } catch (e) { console.warn('Sin cuenta:', e.message); }
   try { salud = await leer('salud.json'); } catch { /* la primera vez no existe */ }
   if (!examen) try { examen = await leer('examen.json'); esperar(); } catch (e) { console.warn('Sin examen:', e.message); }
-  if (c) { lista(); ultimos(); dibujar(); }
+  if (c) {
+    lista(); ultimos(); dibujar();
+    const n = c.cerradas.length; if (vistas != null && c.cerradas.slice(vistas).some(z => z.neto > 0)) bot.festejar(); vistas = n;      // cerro algo ganando: se alegra
+  }
   pintar();
 }
 
@@ -36,7 +40,16 @@ function pintar() {
     b.className = a.total >= 0 ? 's' : 'n'; b.style.width = `calc(${(Math.abs(a.total) / tope * 50).toFixed(2)}% - 1px)`;
     d.querySelector('.ahora').textContent = `Entró a ${K.precio(a.entrada)} el ${K.dia(a.t)} a las ${K.hora(a.t)} y ahora está en ${K.precio(a.px)}. Ya descontados ${'$' + K.num(a.costos)} de costos.`;
   }
-  bien(x);
+  decir(bot.poner(x.apuestas)); bien(x);
+}
+
+/** La frase de abajo del personaje: que mira en este momento, con el dato real. */
+function decir(a) {
+  const d = $('#dice'), b = el('b', '', a ? K.NOMBRE[a.m] : ''), nuevo = c.ordenes.at(-1), hace = nuevo ? ahora() - nuevo.t : 1e9;
+  if (bot.saludando()) { d.textContent = 'Hola, Matías.'; return; }
+  if (c.parado) { d.textContent = 'Detenido. Espera que lo revises.'; return; }
+  if (!a) { d.textContent = 'Buscando una tendencia que valga la pena.'; return; }
+  d.replaceChildren('Vigila ', b, Math.abs(a.total) < .005 ? ', recién abierta' : `, va ${a.total > 0 ? 'ganando' : 'perdiendo'} $${K.num(a.total)}`, hace < 1800 ? `. Última orden hace ${K.hace(hace)}.` : '.');
 }
 
 function lista() {
@@ -59,8 +72,8 @@ function ultimos() {
 function bien(x) {
   const e = examen || {}, f = [
     ['Ya ganado o perdido', K.plata(x.sumaCerradas), `En ${x.cerradas} apuestas cerradas. Lo abierto va ${K.plata(x.abiertas)} y puede cambiar.`, K.clase(x.sumaCerradas)],
-    ['Acertó', x.cerradas ? `${x.ganadas} de ${x.cerradas}` : 'Sin datos', `Lo normal es ${e.aciertos ?? 27} de cada 100: pierde poco muchas veces y gana mucho pocas veces.`],
-    ['Costos', '$' + K.num(x.costos), 'Comisiones y lo que cobra el mercado por mantener apuestas. Ya están descontados.'],
+    ['Acertó', x.cerradas ? `${x.ganadas} de ${x.cerradas}` : 'Sin datos', `Lo normal es ${e.aciertos ?? 29} de cada 100: pierde poco y gana mucho.`],
+    ['Costos', '$' + K.num(x.costos), 'Comisiones y mantener apuestas. Ya descontados.'],
     ['Peor caída', K.num(x.caida * 100, 1) + ' %', `En el examen llegó a ${K.num(e.caida ?? 27, 0)} %. Si la pasa, algo cambió.`]];
   const d = $('#bien'); if (!d.children.length) d.append(...f.map(() => { const v = el('div'); v.append(el('dt'), el('dd'), el('small')); return v; }));
   f.forEach(([a, b, s, k], i) => { const v = d.children[i].children; v[0].textContent = a; v[1].textContent = b; v[1].className = k || ''; v[2].textContent = s; });
@@ -68,7 +81,7 @@ function bien(x) {
 
 function dibujar() {
   const h = c.historia, b0 = h[0]?.[2], p = h.map(x => [x[0], x[1]]);
-  curva($('#curva'), p, h.filter(x => x[2] && b0).map(x => [x[0], c.dinero * x[2] / b0]), c.dinero, K, innerWidth > 959 ? 230 : 190);
+  curva($('#curva'), p, h.filter(x => x[2] && b0).map(x => [x[0], c.dinero * x[2] / b0]), c.dinero, K, innerWidth > 959 ? 170 : 190);
 }
 
 function esperar() {
@@ -112,4 +125,5 @@ function pagina() {
 }
 addEventListener('hashchange', pagina); let ancho = innerWidth; addEventListener('resize', () => { if (innerWidth !== ancho) { ancho = innerWidth; pagina(); } });
 $('#monto').addEventListener('input', calcular);
+bot = robot($('#robot'), K, a => { if (c) decir(a); });
 await cargar(); pagina(); enVivo(); setInterval(pintar, 1000); setInterval(cargar, 120000);
