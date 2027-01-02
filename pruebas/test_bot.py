@@ -1,6 +1,6 @@
 import contextlib, io, json, math, os, pathlib, random, tempfile, unittest
 from unittest import mock
-from bot import archivos as A, aviso, contexto as X, cuenta as Q, fuentes as F, regla as G, turno as T
+from bot import aprende as P, archivos as A, aviso, contexto as X, cuenta as Q, fuentes as F, regla as G, turno as T
 
 CFG = json.loads((pathlib.Path(__file__).resolve().parent.parent / "config.json").read_text("utf-8"))
 VELA = G.VELA
@@ -186,6 +186,30 @@ class FrenoEnElTurno(Turno):
         ctx = lambda: A.guardar("contexto.json", {"noticias": {"t": s.t, "lista": [{"moneda": "TODAS", "empuja": "sube", "grave": True, "texto": "x", "fuente": "y", "t": s.t}]}})
         ctx(); c = s.corre(); s.assertEqual(c["posiciones"], {}); s.assertTrue(c["filtradas"]); s.t += 12 * 3600; a = s.corre(); s.assertTrue(a["posiciones"])
         s.t += 6 * 3600; ctx(); s.assertEqual(set(s.corre()["posiciones"]), set(a["posiciones"]))
+
+
+class Aprende(Turno):
+    def test_las_copias_no_tocan_al_bot(s):
+        c = s.corre(); e = A.leer("aprende.json"); s.assertEqual(set(e["copias"]), set(P.COPIAS)); s.assertTrue(all(x["cuenta"]["posiciones"] for x in e["copias"].values()))
+        s.assertEqual(c["posiciones"].keys(), e["copias"]["sin_datos"]["cuenta"]["posiciones"].keys()); s.assertAlmostEqual(c["efectivo"], e["copias"]["sin_datos"]["cuenta"]["efectivo"])
+
+    def test_si_aprender_falla_el_turno_sigue(s):
+        with mock.patch.object(P, "paso", side_effect=ZeroDivisionError): c = s.corre()
+        s.assertTrue(c["posiciones"]); s.assertTrue(A.leer("salud.json")["ok"])
+
+    def test_exige_tiempo_y_que_no_sea_suerte(s):
+        r = random.Random(1); igual = lambda: {"dias": [[str(i), 200, 200] for i in range(90)]}
+        v, d = 200.0, []
+        for i in range(90): d.append([str(i), 200, v]); v *= 1 + .002 + r.gauss(0, .003)
+        e = {"copias": {n: igual() for n in P.COPIAS}}; s.assertIsNone(P.revisar(e, 0)); e["copias"]["lenta"]["dias"] = d; s.assertEqual(P.revisar(e, 0), "lenta")
+        e["copias"]["lenta"]["dias"] = d[:40]; s.assertIsNone(P.revisar(e, 0))      # gana, pero es poco tiempo
+
+    def test_adopta_el_cambio_y_empieza_de_nuevo(s):
+        s.corre(); e = A.leer("aprende.json"); v, d, r = 200.0, [], random.Random(1)
+        for i in range(71): d.append([f"d{i}" if i < 70 else T.dia_ecuador(s.t + 86400), 200, v]); v *= 1 + .002 + r.gauss(0, .003)
+        for x in e["copias"].values(): x["dias"] = [[k, 200, 200] for k, _, _ in d]
+        e["copias"]["lenta"]["dias"] = d; A.guardar("aprende.json", e); s.corre(24)
+        e = A.leer("aprende.json"); s.assertEqual(e["adoptado"], {"plazos": 1.5}); s.assertEqual(P.ajustada(CFG)["plazos"], 1.5); s.assertEqual(e["cambios"][0]["copia"], "lenta"); s.corre(1); s.assertEqual(set(A.leer("aprende.json")["copias"]), set(P.COPIAS))
 
 
 class Contexto(unittest.TestCase):

@@ -1,7 +1,7 @@
 """Un turno. Corre cada hora: cobra lo que cuesta mantener las apuestas, y cada 6 horas vuelve a medir la tendencia y ajusta.
 Si algo falla no opera con datos viejos ni inventados: deja todo como estaba y lo intenta en la hora siguiente."""
 import datetime, sys, time
-from . import archivos as A, contexto as X, cuenta as Q, fuentes as F, regla as G
+from . import aprende as P, archivos as A, contexto as X, cuenta as Q, fuentes as F, regla as G
 
 
 def dia_ecuador(t):
@@ -59,7 +59,7 @@ def medir(c, cfg, t, f):
 def filtrar(c, w, px, cfg, t):
     """Noticias graves y cuentas grandes muy en contra: un dato mas. Solo evitan ABRIR; nunca abren, agrandan ni cierran nada por si solas.
     Se anota cada vez, con el precio, para medir despues si ayudaron o estorbaron."""
-    ctx = A.leer("contexto.json", {})
+    ctx = A.leer("contexto.json", {}) if cfg.get("filtros", True) else {}
     for m, x in w.items():
         l, tiene = (x > 0) - (x < 0), c["posiciones"].get(m, {}).get("cantidad", 0)
         if l and tiene * l <= 0:
@@ -111,7 +111,7 @@ def limpiar(c, t):
 
 
 def main(t=None, f=F):
-    t, cfg = int(t or time.time()), A.config()
+    t, cfg, f = int(t or time.time()), P.ajustada(A.config()), P.Memoria(f)
     c = A.leer("cuenta.json") or Q.nueva(t, cfg["dinero"])
     try:
         hechas = turno(c, cfg, t, f)
@@ -121,6 +121,10 @@ def main(t=None, f=F):
         print("No se opero en este turno:", type(x).__name__, x, file=sys.stderr)
         return 0
     A.guardar("cuenta.json", c)
+    try:
+        P.paso(c, A.config(), t, dia_ecuador(t), f, turno)
+    except Exception as x:                       # aprender es un extra: nunca puede romper el turno del bot
+        print("No se pudo aprender en este turno:", type(x).__name__, x, file=sys.stderr)
     atraso = max(0, t - (c["vela"] + 2 * G.VELA)) // 3600      # horas que lleva sin poder medir la tendencia
     A.guardar("salud.json", {"ok": atraso < 3, "t": t, "bueno": t, "seguidas": atraso, **({"detalle": "Sin historia de precios"} if atraso >= 3 else {})})
     print(f"Valor {c['historia'][-1][1]:.2f}. Ordenes: {len(hechas)}. Operaciones abiertas: {len(c['posiciones'])}.")

@@ -32,12 +32,14 @@ def extremo(x, n, mejor):
     return sal
 
 
-def partes(c, k, ventana):
-    """Tres formas clasicas de medir una tendencia, de -1 (baja clara) a 1 (sube clara). k = velas por dia."""
+def partes(c, k, ventana, plazos=1):
+    """Tres formas clasicas de medir una tendencia, de -1 (baja clara) a 1 (sube clara). k = velas por dia.
+    plazos = 1 es lo normal; 0,7 mira plazos mas cortos y 1,5 mas largos."""
+    largos = [max(2, round(d * k * plazos)) for d in PLAZOS]
     n, cambio = len(c), [None] + [(b - a) ** 2 for a, b in zip(c, c[1:])]
     cruce = [0.0] * n
     for f, s in CRUCES:
-        rap, len_, ruido = ema(c, f * k), ema(c, s * k), ema(cambio, s * k)
+        rap, len_, ruido = ema(c, f * k * plazos), ema(c, s * k * plazos), ema(cambio, s * k * plazos)
         x = [None if not r else (a - b) / math.sqrt(r) for a, b, r in zip(rap, len_, ruido)]
         suma, cuantos, cola = 0.0, 0, deque()
         for i, v in enumerate(x):
@@ -50,25 +52,25 @@ def partes(c, k, ventana):
                     suma -= abs(w); cuantos -= 1
             cruce[i] = None if cruce[i] is None or v is None or cuantos < 60 * k or suma <= 0 else cruce[i] + max(-2, min(2, v / (suma / cuantos))) / 2
     rompe = [0.0] * n
-    for d in PLAZOS:
-        alto, bajo, va = extremo(c, d * k, lambda a, b: a >= b), extremo(c, d * k, lambda a, b: a <= b), None
+    for d in largos:
+        alto, bajo, va = extremo(c, d, lambda a, b: a >= b), extremo(c, d, lambda a, b: a <= b), None
         for i in range(n):
             if alto[i] is not None:
                 va = -1 if c[i] <= bajo[i] else 1 if c[i] >= alto[i] else va
             rompe[i] = None if va is None or rompe[i] is None else rompe[i] + va / len(PLAZOS)
     sal = []
     for i in range(n):
-        if cruce[i] is None or rompe[i] is None or i < PLAZOS[-1] * k:
+        if cruce[i] is None or rompe[i] is None or i < largos[-1]:
             sal.append(None); continue
-        va = sum((c[i] > c[i - d * k]) - (c[i] < c[i - d * k]) for d in PLAZOS) / len(PLAZOS)
+        va = sum((c[i] > c[i - d]) - (c[i] < c[i - d]) for d in largos) / len(PLAZOS)
         sal.append((max(-1, min(1, cruce[i] / 3)) + rompe[i] + va) / 3)
     return sal
 
 
-def senal(cierres, t0):
+def senal(cierres, t0, plazos=1):
     """t0 = hora en que empieza la primera vela. Junta la lectura lenta (dias) y la rapida (velas de 6 horas)."""
     fin = [i for i in range(len(cierres)) if (t0 + i * VELA) % 86400 == 64800]      # la vela de las 18:00 cierra el dia
-    lenta, rapida = partes([cierres[i] for i in fin], 1, 400), partes(cierres, 4, 1600)
+    lenta, rapida = partes([cierres[i] for i in fin], 1, 400, plazos), partes(cierres, 4, 1600, plazos)
     sal, j, dia = [], 0, None
     for i in range(len(cierres)):
         if j < len(fin) and fin[j] == i:
@@ -85,7 +87,7 @@ def pesos(series, t0, cfg):
     for m, c in series.items():
         ret[m] = [None] + [b / a - 1 for a, b in zip(c, c[1:])]
         v = ema([None if r is None else r * r for r in ret[m]], 120)
-        sen[m], mov[m] = senal(c, t0), [None if i < 119 or not x else math.sqrt(x * POR_ANIO) for i, x in enumerate(v)]
+        sen[m], mov[m] = senal(c, t0, cfg.get("plazos", 1)), [None if i < 119 or not x else math.sqrt(x * POR_ANIO) for i, x in enumerate(v)]
     crudo, gano = [], [None]
     for i in range(n):
         w = {m: sen[m][i] / mov[m][i] for m in series if sen[m][i] is not None and mov[m][i]}

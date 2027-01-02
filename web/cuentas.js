@@ -50,11 +50,12 @@ export function porque(a, s) {
 /** Que pasa si el precio llega al freno. */
 export const freno = a => !a.freno ? 'Su freno se pone en la próxima revisión.' : `Freno en ${precio(a.freno)}. Si llega ahí, cierra sola y ${a.alFreno >= 0 ? `guardas unos $${num(a.alFreno)}` : `pierdes unos $${num(a.alFreno)}`}.`;
 /** Noticias y cuentas grandes, en pocas lineas. Un dato viejo no se muestra como si fuera de ahora. */
-export function tambien(x, ahora) {
+export function tambien(x, ahora, ap) {
   const sal = [], n = x?.noticias, g = x?.grandes, fresco = q => q && ahora - q.t < 8 * 3600;
-  if (fresco(n)) for (const q of [...n.lista].sort((a, b) => b.grave - a.grave).slice(0, 2)) sal.push([`${q.moneda === 'TODAS' ? 'Todo el mercado' : NOMBRE[q.moneda]}: ${q.texto.replace(/\.$/, '')}.`, `${q.grave ? 'Grave. ' : ''}Empuja a que ${q.empuja}. ${q.fuente}, hace ${hace(ahora - q.t)}.`]);
+  if (fresco(n)) for (const q of [...n.lista].sort((a, b) => b.grave - a.grave).slice(0, 1)) sal.push([`${q.moneda === 'TODAS' ? 'Todo el mercado' : NOMBRE[q.moneda]}: ${q.texto.replace(/\.$/, '')}.`, `${q.grave ? 'Grave. ' : ''}Empuja a que ${q.empuja}. ${q.fuente}, hace ${hace(ahora - q.t)}.`]);
   if (fresco(n) && !n.lista.length) sal.push(['Sin noticias importantes.', `Revisadas hace ${hace(ahora - n.t)}.`]);
   if (fresco(g)) { const v = Object.values(g.monedas), s = v.reduce((a, q) => a + q.sube, 0), b = v.reduce((a, q) => a + q.baja, 0); sal.push([`${g.cuentas} cuentas grandes: ${s} operaciones a que sube y ${b} a que baja.`, `En las 10 monedas, hace ${hace(ahora - g.t)}.`]); }
+  if (ap) { const u = ap.ultimo; sal.push(ap.dias < 1 && !u ? [`Aprende: prueba ${ap.copias} versiones de sí mismo.`, 'Empezó hoy, con dinero de mentira aparte.'] : [`Aprende: ${ap.mejor ? `la copia que ${ap.mejor} le gana por ${num(ap.ventaja * 100, 1)} %` : 'ninguna copia le gana'}.`, `${ap.faltan ? `Faltan ${ap.faltan} días para poder decidir.` : 'Solo cambia si no parece suerte.'}${u ? ` Último cambio: ${dia(u.t)}, ${u.que}.` : ''}`]); }
   return sal.length ? sal : [['Sin datos por ahora.', 'El bot sigue con su regla de tendencias.']];
 }
 export function frase(x, dinero) {

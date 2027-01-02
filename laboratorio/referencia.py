@@ -15,18 +15,18 @@ def horas():
         X[3,:,j]=c;X[:,t<S[m].first_valid_index(),j]=np.nan
     return t,M,X
 def ema(C,n): return C.ewm(span=n,adjust=False,ignore_na=True).mean()
-def partes(C,k,win):
+def partes(C,k,win,z_=1):
     o=0
     for f,s in ((4,16),(8,32),(16,64)):
-        x=ema(C,f*k)-ema(C,s*k);d=C.diff();x=x/np.sqrt(ema(d*d,s*k));o=o+(x/x.abs().rolling(win,min_periods=60*k).mean()).clip(-2,2)/2
+        f,s=f*z_,s*z_;x=ema(C,f*k)-ema(C,s*k);d=C.diff();x=x/np.sqrt(ema(d*d,s*k));o=o+(x/x.abs().rolling(win,min_periods=60*k).mean()).clip(-2,2)/2
     a=(o/3).clip(-1,1);b=0;c=0
     for L in (10,20,40,80):
-        hi=C.rolling(L*k).max();lo=C.rolling(L*k).min();z=pd.DataFrame(np.nan,C.index,C.columns);z[C>=hi]=1;z[C<=lo]=-1;b=b+z.ffill()
-        c=c+np.sign(C/C.shift(L*k)-1)
+        n=max(2,round(L*k*z_));hi=C.rolling(n).max();lo=C.rolling(n).min();z=pd.DataFrame(np.nan,C.index,C.columns);z[C>=hi]=1;z[C<=lo]=-1;b=b+z.ffill()
+        c=c+np.sign(C/C.shift(n)-1)
     return (a+b/4+c/4)/3
-def senal(C6):
+def senal(C6,plazos=1):
     d=C6[C6.index.hour==18]
-    return (partes(d,1,400).reindex(C6.index).ffill()+partes(C6,4,1600))/2
+    return (partes(d,1,400,plazos).reindex(C6.index).ffill()+partes(C6,4,1600,plazos))/2
 def pesos(S,C6,tau,tope,cap=.35):
     R=C6.pct_change();v=np.sqrt(ema(R*R,120)*1460);v[C6.notna().cumsum()<120]=np.nan
     W=(S/v).replace([np.inf,-np.inf],np.nan);n=W.notna().sum(axis=1).clip(lower=1);W=W.fillna(0).div(n,axis=0)

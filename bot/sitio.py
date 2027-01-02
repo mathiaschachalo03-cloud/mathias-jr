@@ -9,7 +9,7 @@ def armar():
     shutil.copytree(A.RAIZ / "web", destino)
     shutil.copy(A.RAIZ / "config.json", destino)
     (destino / "estado").mkdir()
-    for n in ("cuenta.json", "salud.json", "examen.json", "contexto.json"):
+    for n in ("cuenta.json", "salud.json", "examen.json", "contexto.json", "aprende_resumen.json"):
         if (A.RAIZ / "estado" / n).exists():
             shutil.copy(A.RAIZ / "estado" / n, destino / "estado")
     return destino

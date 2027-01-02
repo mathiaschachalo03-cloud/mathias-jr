@@ -4,13 +4,14 @@ import { robot } from './robot.js';
 const $ = q => document.querySelector(q), ahora = () => Date.now() / 1000;
 const pon = (q, t) => { const e = $(q); if (e.textContent !== t) e.textContent = t; };
 const el = (n, c, t) => { const e = document.createElement(n); if (c) e.className = c; if (t != null) e.textContent = t; return e; };
-let bot = null, vistas = null, c = null, salud = null, examen = null, ctx = null, vivos = {}, pintado = 0;
+let bot = null, vistas = null, c = null, salud = null, examen = null, ctx = null, apr = null, vivos = {}, pintado = 0;
 
 async function leer(n) { const r = await fetch(`estado/${n}?${Math.floor(ahora() / 30)}`); if (!r.ok) throw new Error(n); return r.json(); }
 async function cargar() {
   try { const n = await leer('cuenta.json'); if (n.version === 2) c = n; } catch (e) { console.warn('Sin cuenta:', e.message); }
   try { salud = await leer('salud.json'); } catch { /* la primera vez no existe */ }
   try { ctx = await leer('contexto.json'); } catch { /* la primera vez no existe */ }
+  try { apr = await leer('aprende_resumen.json'); } catch { /* la primera vez no existe */ }
   if (!examen) try { examen = await leer('examen.json'); esperar(); } catch (e) { console.warn('Sin examen:', e.message); }
   if (c) {
     lista(); ultimos(); dibujar(); mira();
@@ -72,7 +73,7 @@ function ultimos() {
 
 /** Noticias y cuentas grandes: un dato mas, en tres lineas como mucho. */
 function mira() {
-  const f = (c.filtradas || []).at(-1), x = K.tambien(ctx, ahora());
+  const f = (c.filtradas || []).at(-1), x = K.tambien(ctx, ahora(), apr);
   if (f && ahora() - f.t < 86400) x.unshift([`No abrió ${K.NOMBRE[f.moneda]} a que ${f.lado}.`, `Lo frenó: ${f.porque}.`]);
   $('#mira').replaceChildren(...x.slice(0, 4).map(([a, b]) => { const l = el('li', '', a); l.append(el('small', '', b)); return l; }));
 }
