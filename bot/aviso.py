@@ -79,8 +79,9 @@ def juntar(c, salud, turno_bien=True):
         return [("Falló un turno del bot.\nNo compró ni vendió. Lo intenta otra vez en una hora.", None)]
     if not salud.get("ok"):
         return [(f"Llevo {salud['seguidas']} horas sin poder leer los precios.\nNo opero a ciegas: las operaciones siguen como estaban.", None)] if salud.get("seguidas") in (3, 24) else []
-    hora = toca_diario(c, c["revisado"])
-    return [(x, None) for x in de_ordenes(c, c["revisado"])] + ([(diario(c), hora)] if hora else [])
+    hora = toca_diario(c, c["revisado"]); u = (A.leer("aprende_resumen.json") or {}).get("ultimo")
+    nuevo = [(f"Aprendí algo: una copia que {u['que']} me ganó por {num(u['ventaja'] * 100, 1)} % en {u['dias']} días. Desde ahora opero así.", None)] if u and u["t"] == c["revisado"] else []
+    return nuevo + [(x, None) for x in de_ordenes(c, c["revisado"])] + ([(diario(c), hora)] if hora else [])
 
 
 def main(amb):

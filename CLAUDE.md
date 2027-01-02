@@ -14,6 +14,8 @@ Matías pidió desechar lo anterior y rehacer todo con una sola meta: **ganar di
 - Nada de deuda: la suma de las apuestas nunca pasa de lo que hay en la cuenta (`tope_total: 1`).
 - **Toda operación lleva freno** (orden de Matías). 3 veces lo que la moneda se mueve en un día; persigue al precio tras ganar 8 veces eso; si salta, no reentra en ese sentido hasta que cambie la tendencia. Se probó hora por hora con unas 60 variantes: un freno más cercano o cerrar con ganancias chicas perdió mucho.
 - Noticias y cuentas grandes (`bot/contexto.py`) son un dato más: solo evitan abrir. Cada vez queda en `filtradas` para medir si ayudan. No darles más poder sin esa medida. No sumar más secciones al panel.
+- **Autoaprendizaje** (`bot/aprende.py`): 4 copias con un solo cambio cada una, a los mismos precios. Adopta un cambio con 60 días o más y ventaja difícil de explicar por suerte. Apurado, en el pasado empeoró ($399 contra $512). No bajar la exigencia.
+- Se revisó `day-trader-skill` (1-ene-2027): es para acciones de EE. UU. Su idea de romper el rango inicial del día, probada en estas criptos por hora en 18 variantes, perdió entre 91 y 99 %. No usar.
 - Más monedas (135 probadas, 1-ene-2027) empeoró. 80 grupos de 10 al azar: el del medio ganó 4 % al año; parte del 18 % puede ser suerte.
 - El examen y el día a día usan el mismo `bot/cuenta.py`. Si cambia la regla, `python3 -m laboratorio.examen` debe correr y coincidir.
 - No cambiar la regla por una mala racha: lo normal es fallar 7 de cada 10 y tener la mitad de los meses en rojo. Revisar solo si la caída pasa 20 %. Con 35 % se detiene sola.
