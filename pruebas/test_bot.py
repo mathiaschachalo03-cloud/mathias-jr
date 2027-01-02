@@ -242,6 +242,9 @@ class Fuentes(unittest.TestCase):
         quita = {T0}
         with s.assertRaises(ValueError): F.historia("X", hasta, 50, pedir, lambda _: None)
 
+    def test_sin_un_minuto_entero_no_pregunta(s):
+        s.assertEqual(F.minutos("BTC", 1000, 1050, None), [])
+
     def test_descarta_precios_raros(s):
         r = [{"universe": [{"name": "BTC", "szDecimals": 5}, {"name": "ETH", "szDecimals": 4}]}, [{"midPx": "100", "markPx": "100", "impactPxs": ["99.9", "100.1"]}, {"midPx": "10", "markPx": "10", "impactPxs": ["9", "11"]}]]
         s.assertEqual(list(F.ahora(["BTC", "ETH"], lambda *_: r)), ["BTC"])
