@@ -23,13 +23,13 @@ export function hace(s) {
 export function mirar(c, vivos, ahora) {
   const ap = Object.entries(c.posiciones).map(([m, p]) => {
     const px = vivos[m] || p.precio, va = p.cantidad * (px - p.entrada);
-    return { m, sube: p.cantidad > 0, juego: Math.abs(p.cantidad) * px, puso: Math.abs(p.cantidad) * p.entrada, px, entrada: p.entrada, t: p.t, va, total: va + p.ganado - p.comisiones - p.mantener, costos: p.comisiones + p.mantener };
+    return { m, sube: p.cantidad > 0, juego: Math.abs(p.cantidad) * px, puso: Math.abs(p.cantidad) * p.entrada, px, entrada: p.entrada, t: p.t, freno: p.freno, persigue: !!p.freno && (p.cantidad > 0 ? p.freno > p.entrada : p.freno < p.entrada), alFreno: p.freno ? p.cantidad * (p.freno - p.entrada) + p.ganado - p.comisiones - p.mantener : null, va, total: va + p.ganado - p.comisiones - p.mantener, costos: p.comisiones + p.mantener };
   }).sort((a, b) => b.total - a.total);
   const valor = c.efectivo + ap.reduce((s, a) => s + a.va, 0);
   const hoy = new Date((ahora - EC) * 1000).toISOString().slice(0, 10), base = c.dia === hoy ? c.valor_dia : c.historia.at(-1)?.[1] ?? c.dinero;
   const z = c.cerradas, ganadas = z.filter(x => x.neto > 0);
   return {
-    valor, hoy: valor - base, hoyPct: valor / base - 1, total: valor - c.dinero, totalPct: valor / c.dinero - 1, apuestas: ap,
+    valor, hoy: valor - base, hoyPct: valor / base - 1, total: valor - c.dinero, totalPct: valor / c.dinero - 1, operaciones: ap,
     juego: ap.reduce((s, a) => s + a.juego, 0), suben: ap.filter(a => a.sube).length, bajan: ap.filter(a => !a.sube).length,
     cerradas: z.length, ganadas: ganadas.length, sumaCerradas: z.reduce((s, x) => s + x.neto, 0), abiertas: ap.reduce((s, a) => s + a.total, 0),
     costos: c.comisiones + c.mantener, caida: Math.max(c.caida, 1 - valor / Math.max(c.pico, valor)),
@@ -41,15 +41,25 @@ export const proxima = ahora => (Math.floor((ahora - 480) / 21600) + 1) * 21600 
 
 const fuerza = f => { const a = Math.abs(f); return a > .7 ? 'muy clara' : a > .4 ? 'clara' : 'débil'; };
 const movio = x => Math.abs(x) < .0005 ? 'igual' : `${x > 0 ? 'subió' : 'bajó'} ${num(x * 100, 1)} %`;
-/** Por qué tiene esa apuesta, con los datos de la última medición. */
+/** Por qué tiene esa operación, con los datos de la última medición. */
 export function porque(a, s) {
   if (!s) return '';
   const lado = a.sube ? 'sube' : 'baja', va = (s.fuerza > 0) === a.sube;
   return `${NOMBRE[a.m]} ${movio(s.d5)} en 5 días, ${movio(s.d20)} en 20 y ${movio(s.d80)} en 80. ` + (va ? `En conjunto ${lado}, con una tendencia ${fuerza(s.fuerza)}: por eso gana si sigue ${a.sube ? 'subiendo' : 'bajando'}.` : 'La tendencia se está dando la vuelta: la cierra pronto.');
 }
+/** Que pasa si el precio llega al freno. */
+export const freno = a => !a.freno ? 'Su freno se pone en la próxima revisión.' : `Freno en ${precio(a.freno)}. Si llega ahí, cierra sola y ${a.alFreno >= 0 ? `guardas unos $${num(a.alFreno)}` : `pierdes unos $${num(a.alFreno)}`}.`;
+/** Noticias y cuentas grandes, en pocas lineas. Un dato viejo no se muestra como si fuera de ahora. */
+export function tambien(x, ahora) {
+  const sal = [], n = x?.noticias, g = x?.grandes, fresco = q => q && ahora - q.t < 8 * 3600;
+  if (fresco(n)) for (const q of [...n.lista].sort((a, b) => b.grave - a.grave).slice(0, 2)) sal.push([`${q.moneda === 'TODAS' ? 'Todo el mercado' : NOMBRE[q.moneda]}: ${q.texto.replace(/\.$/, '')}.`, `${q.grave ? 'Grave. ' : ''}Empuja a que ${q.empuja}. ${q.fuente}, hace ${hace(ahora - q.t)}.`]);
+  if (fresco(n) && !n.lista.length) sal.push(['Sin noticias importantes.', `Revisadas hace ${hace(ahora - n.t)}.`]);
+  if (fresco(g)) { const v = Object.values(g.monedas), s = v.reduce((a, q) => a + q.sube, 0), b = v.reduce((a, q) => a + q.baja, 0); sal.push([`${g.cuentas} cuentas grandes: ${s} operaciones a que sube y ${b} a que baja.`, `En las 10 monedas, hace ${hace(ahora - g.t)}.`]); }
+  return sal.length ? sal : [['Sin datos por ahora.', 'El bot sigue con su regla de tendencias.']];
+}
 export function frase(x, dinero) {
-  if (!x.apuestas.length) return 'No tiene apuestas abiertas: ninguna tendencia alcanza para una orden.';
+  if (!x.operaciones.length) return 'No tiene operaciones abiertas: ninguna tendencia alcanza para una orden.';
   const n = (k, q) => k === 1 ? `1 moneda ${q}` : `${k} monedas ${q === 'sube' ? 'suben' : 'bajan'}`;
   const q = x.suben && x.bajan ? `${n(x.suben, 'sube')} y a que ${n(x.bajan, 'baja')}` : x.suben ? n(x.suben, 'sube') : n(x.bajan, 'baja');
-  return `Apuesta a que ${q}. Tiene $${num(x.juego, 0)} en juego.`;
+  return `Opera a que ${q}. Tiene $${num(x.juego, 0)} en juego.`;
 }

@@ -34,7 +34,7 @@ figure { position: relative; margin-top: 18px; } figure svg { display: block; wi
 .leyenda i { display: inline-block; width: 18px; height: 0; border-top: 2px solid var(--hueso); vertical-align: 4px; margin-right: 6px; } .leyenda .btc i { border-top: 2px dotted var(--niebla); }
 .globo { position: absolute; top: 0; pointer-events: none; background: var(--raya); padding: 5px 9px; border-radius: 4px; font-size: 14px; white-space: nowrap; transform: translateX(-50%); }
 
-/* Cada apuesta es una barra que sale del centro: a la derecha gana, a la izquierda pierde. */
+/* Cada operación es una barra que sale del centro: a la derecha gana, a la izquierda pierde. */
 .guia { display: grid; grid-template-columns: 1fr 1fr; color: var(--niebla); font-size: 14px; margin: 8px 0 2px; }
 .guia span:first-child { text-align: right; padding-right: 10px; } .guia span:last-child { padding-left: 10px; }
 #lista { border-top: 1px solid var(--raya); }
@@ -46,6 +46,8 @@ figure { position: relative; margin-top: 18px; } figure svg { display: block; wi
 .soga { grid-column: 1 / -1; position: relative; height: 8px; margin-top: 5px; background: linear-gradient(var(--niebla), var(--niebla)) center / 1px 100% no-repeat; }
 .soga i { position: absolute; top: 0; height: 8px; min-width: 2px; transition: width .6s ease; }
 .soga .s { left: calc(50% + 1px); background: var(--gana); border-radius: 0 4px 4px 0; } .soga .n { right: calc(50% + 1px); background: var(--pierde); border-radius: 4px 0 0 4px; }
+#lista .freno { grid-column: 1 / -1; color: var(--niebla); font-size: 14px; margin-top: 4px; }
+.mira { margin-top: 30px; } #mira { list-style: none; margin-top: 8px; border-top: 1px solid var(--raya); } #mira li { padding: 10px 0; border-bottom: 1px solid var(--raya); overflow-wrap: anywhere; } #mira small { display: block; color: var(--niebla); font-size: 14px; }
 .porque { padding: 2px 0 16px; color: var(--hueso); max-width: 62ch; } .porque p + p { margin-top: 8px; color: var(--niebla); }
 .vacio { padding: 16px 0; color: var(--niebla); max-width: 50ch; }
 
@@ -72,7 +74,7 @@ td { padding: 9px 0; border-top: 1px solid var(--raya); text-align: right; } td:
   #bien div { padding: 8px 0; }
   #hoy { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 26px 48px; } .escena { grid-column: 1 / 7; } .escena + .dinero { grid-column: 7 / 13; align-self: center; margin: 0 0 0 20px; }
   #robot { max-width: 560px; }
-  .linea { grid-column: 1 / 5; grid-row: 2; } .apuestas { grid-column: 5 / 9; grid-row: 2 / 4; } .bien { grid-column: 9 / 13; grid-row: 2 / 4; } .ultimos { grid-column: 1 / 5; grid-row: 3; }
+  .linea { grid-column: 1 / 5; grid-row: 2; } .operaciones { grid-column: 5 / 9; grid-row: 2 / 4; } .bien { grid-column: 9 / 13; grid-row: 2 / 4; } .ultimos { grid-column: 1 / 5; grid-row: 3; }
   #robot { margin: 0 auto; } .dice { max-width: 560px; margin: 0 auto; }
 }
 @media (prefers-reduced-motion: reduce) { .soga i { transition: none; } }

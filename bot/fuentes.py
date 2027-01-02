@@ -37,6 +37,12 @@ def costo_horas(m, desde, pedir=pedir):
     return [(f["time"] // 1000, float(f["fundingRate"])) for f in x if f["time"] > desde * 1000]
 
 
+def minutos(m, desde, hasta, pedir=pedir):
+    """Velas de un minuto ya cerradas desde la ultima revision: asi el freno salta aunque el bot estuviera dormido. [(inicio, abre, maximo, minimo)]"""
+    x = pedir(HL, {"type": "candleSnapshot", "req": {"coin": m, "interval": "1m", "startTime": desde * 1000, "endTime": hasta * 1000}})
+    return [(v["t"] // 1000, float(v["o"]), float(v["h"]), float(v["l"])) for v in x if v["t"] >= desde * 1000 and v["T"] < hasta * 1000]
+
+
 def historia(m, hasta, dias, pedir=pedir, dormir=time.sleep):
     """Cierres de velas de 6 horas ya cerradas. hasta = hora en que empieza la ultima vela cerrada. Rellena huecos de hasta 2 dias."""
     desde, v = hasta - (dias * 4 - 1) * VELA, {}

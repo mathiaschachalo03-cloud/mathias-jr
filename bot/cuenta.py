@@ -4,7 +4,7 @@ y el costo por hora de mantener cada apuesta. El examen con el pasado usa este m
 
 def nueva(t, dinero):
     return {"version": 2, "inicio": t, "revisado": t, "dinero": dinero, "efectivo": dinero, "posiciones": {}, "cerradas": [], "ordenes": [],
-            "comisiones": 0.0, "mantener": 0.0, "pico": dinero, "caida": 0.0, "dia": None, "valor_dia": dinero, "vela": 0, "senal": {}, "historia": [], "parado": None}
+            "comisiones": 0.0, "mantener": 0.0, "pico": dinero, "caida": 0.0, "dia": None, "valor_dia": dinero, "vela": 0, "senal": {}, "vetadas": {}, "filtradas": [], "historia": [], "parado": None}
 
 
 def valor(c, px):
@@ -85,6 +85,43 @@ def ajustar(c, pesos, px, cfg, t, compra=None, vende=None, decimales=None, solo_
             mover(c, m, q, (compra if q > 0 else vende)[m] if compra else px[m], cfg["comision"], t)
             hechas += 1
     return hechas
+
+
+def poner_frenos(c, mueve, cfg):
+    """Toda operacion tiene freno. Distancia: `freno` veces lo que esa moneda se mueve en un dia, para que no la saque el ruido."""
+    for m, p in c["posiciones"].items():
+        if "freno" not in p and mueve.get(m):
+            p["paso"] = mueve[m] / 365 ** .5; p["mejor"] = p["entrada"]
+            p["freno"] = p["entrada"] * (1 - (1 if p["cantidad"] > 0 else -1) * cfg["freno"] * p["paso"])
+
+
+def vigilar(c, m, velas, cfg, t):
+    """velas = [(abre, maximo, minimo)] en orden. Cierra si el precio toco el freno, como si estuviera puesto en la plataforma.
+    Cuando la ganancia ya es grande, el freno persigue al precio. Nunca retrocede. Devuelve True si cerro."""
+    p = c["posiciones"][m]
+    if "freno" not in p:
+        return False
+    l = 1 if p["cantidad"] > 0 else -1
+    for abre, alto, bajo in velas:
+        if (p["freno"] - (bajo if l > 0 else alto)) * l >= 0:
+            px = p["freno"] if (abre - p["freno"]) * l >= 0 else abre      # si el precio salto por encima del freno, sale a ese precio peor
+            mover(c, m, -p["cantidad"], px * (1 - l * cfg["freno_desliz"]), cfg["comision"], t, "freno")
+            c.setdefault("vetadas", {})[m] = l                             # no vuelve a entrar en ese sentido hasta que cambie la tendencia
+            return True
+        mejor = alto if l > 0 else bajo
+        p["mejor"] = max(p["mejor"], mejor) if l > 0 else min(p["mejor"], mejor)
+        if (p["mejor"] - p["entrada"]) * l >= cfg["persigue_desde"] * p["paso"] * p["entrada"]:
+            f = p["mejor"] * (1 - l * cfg["persigue"] * p["paso"])
+            p["freno"] = max(p["freno"], f) if l > 0 else min(p["freno"], f)
+    return False
+
+
+def sin_vetadas(c, pesos):
+    """Quita del reparto las que tocaron su freno, mientras la tendencia siga igual que cuando salio."""
+    v = c.setdefault("vetadas", {})
+    for m in [m for m, l in v.items() if m in pesos and pesos[m] * l <= 0]:
+        del v[m]
+    return {m: 0.0 if m in v else x for m, x in pesos.items()}
 
 
 def cerrar_todo(c, px, cfg, t, compra, vende, porque):

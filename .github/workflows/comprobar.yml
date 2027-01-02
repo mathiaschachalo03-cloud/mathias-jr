@@ -17,6 +17,7 @@ jobs:
       - run: node --test pruebas/cuentas.test.mjs
       - name: Dos turnos seguidos con precios reales. El segundo no debe repetir ordenes
         run: |
+          python3 -m bot.contexto      # aqui no hay claves: prueba las cuentas grandes y que sin noticias siga igual
           python3 -m bot.turno; cp estado/cuenta.json /tmp/uno.json; python3 -m bot.turno
           python3 - <<'P'
           import json
@@ -24,6 +25,8 @@ jobs:
           assert s["ok"], s
           assert len(a["ordenes"]) == len(b["ordenes"]), "repitio ordenes"
           assert len(b["senal"]) == 10, "faltan monedas: " + str(list(b["senal"]))
+          assert all("freno" in p for p in b["posiciones"].values()), "hay operaciones sin freno"
+          for m, p in b["posiciones"].items(): print("FRENO", m, p["entrada"], p["precio"], p["freno"], p.get("visto"))
           for m, x in b["senal"].items(): print(m, x)
           P
       - name: Abrir el panel en Chrome con precios en vivo

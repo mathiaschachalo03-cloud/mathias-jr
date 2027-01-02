@@ -10,5 +10,10 @@ test('gana en los dos sentidos con precios en vivo', () => {
 test('sin precio en vivo usa el de la ultima revision', () => assert.equal(K.mirar(c, {}, T).valor, 199.5));
 test('formatos', () => { assert.equal(K.plata(-1234.5), '−$1.234,50'); assert.equal(K.plata(.001), '$0,00'); assert.equal(K.pct(.0123), '+1,2 %'); assert.equal(K.hace(7200), '2 horas'); });
 test('proxima medicion a la 1:08, 7:08, 13:08 o 19:08', () => { for (const h of [0, 5, 13, 22]) assert.match(K.hora(K.proxima(1798754400 + h * 3600)), /^(1|7|13|19):08$/); });
-test('explica la apuesta', () => { const t = K.porque({ m: 'SOL', sube: false }, { fuerza: -.8, d5: -.02, d20: -.1, d80: .05 }); assert.match(t, /bajó 2,0 % en 5 días.*baja, con una tendencia muy clara: por eso gana si sigue bajando/); });
-test('frase', () => assert.equal(K.frase(K.mirar(c, {}, T)), 'Apuesta a que 1 moneda sube y a que 1 moneda baja. Tiene $70 en juego.'));
+test('explica la operacion', () => { const t = K.porque({ m: 'SOL', sube: false }, { fuerza: -.8, d5: -.02, d20: -.1, d80: .05 }); assert.match(t, /bajó 2,0 % en 5 días.*baja, con una tendencia muy clara: por eso gana si sigue bajando/); });
+test('el freno dice cuanto se pierde o se guarda', () => {
+  const p = { BTC: { ...c.posiciones.BTC, freno: 55000 } }, a = K.mirar({ ...c, posiciones: p }, {}, T).operaciones[0]; assert.match(K.freno(a), /Freno en \$55\.000.*pierdes unos \$5,02/); assert.equal(a.persigue, false);
+  const b = K.mirar({ ...c, posiciones: { BTC: { ...p.BTC, freno: 40000 } } }, { BTC: 38000 }, T).operaciones[0]; assert.match(K.freno(b), /guardas unos \$9,98/); assert.ok(b.persigue);
+});
+test('noticias viejas no se muestran', () => { const x = { noticias: { t: T, lista: [{ moneda: 'SOL', empuja: 'baja', grave: true, texto: 'Se cayó la red.', fuente: 'Decrypt', t: T }] } }; assert.match(K.tambien(x, T + 60)[0][0], /Solana: Se cayó la red\./); assert.match(K.tambien(x, T + 9 * 3600)[0][0], /Sin datos/); });
+test('frase', () => assert.equal(K.frase(K.mirar(c, {}, T)), 'Opera a que 1 moneda sube y a que 1 moneda baja. Tiene $70 en juego.'));

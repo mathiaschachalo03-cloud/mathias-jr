@@ -1,4 +1,4 @@
-"""Avisos al celular por ntfy: apuestas que abren o cierran, turnos que fallan y un resumen diario a las 8:00 de Ecuador.
+"""Avisos al celular por ntfy: operaciones que abren o cierran, turnos que fallan y un resumen diario a las 8:00 de Ecuador.
 El nombre del canal es secreto: viaja dentro del mensaje y aqui nunca se imprime. Si ntfy falla, el turno ya quedo guardado."""
 import datetime, http.client, json, os, re, sys, time, urllib.error, urllib.request
 from . import archivos as A, cuenta as Q
@@ -22,7 +22,7 @@ def de_ordenes(c, t):
     cierra, abre = [x for x in o if x["que"] == "cierra"], [x for x in o if x["que"] == "abre"]
     if not cierra and not abre:
         return []
-    lineas = [f"Cerré {NOMBRE[x['moneda']]}: {plata(x['neto'])}" for x in cierra] + [f"Abrí {NOMBRE[x['moneda']]}, a que {x['lado']}: ${num(x['dolares'])}" for x in abre]
+    lineas = [f"Cerré {NOMBRE[x['moneda']]}{' por el freno' if x['porque'] == 'freno' else ''}: {plata(x['neto'])}" for x in cierra] + [f"Abrí {NOMBRE[x['moneda']]}, a que {x['lado']}: ${num(x['dolares'])}" for x in abre]
     if any(x["porque"] == "freno total" for x in cierra):
         lineas.insert(0, "FRENO TOTAL: la cuenta cayó demasiado. Cerré todo y no opero hasta que lo revises.")
     v = c["historia"][-1][1]
@@ -43,7 +43,7 @@ def diario(c):
     ayer = [x for x in c["historia"] if x[0] <= c["revisado"] - 86400]
     dia = f"Últimas 24 horas: {plata(v - ayer[-1][1])}\n" if ayer else ""
     return (f"Sigo trabajando. Cuenta: ${num(v)} ({plata(v - c['dinero'])} en total)\n{dia}"
-            f"Apuestas abiertas: {len(ab)} ({len(ab) - baja} a que sube, {baja} a que baja), con ${num(juego)} en juego")
+            f"Operaciones abiertas: {len(ab)} ({len(ab) - baja} a que sube, {baja} a que baja), con ${num(juego)} en juego")
 
 
 def canal(texto):
@@ -78,7 +78,7 @@ def juntar(c, salud, turno_bien=True):
     if not turno_bien:
         return [("Falló un turno del bot.\nNo compró ni vendió. Lo intenta otra vez en una hora.", None)]
     if not salud.get("ok"):
-        return [(f"Llevo {salud['seguidas']} horas sin poder leer los precios.\nNo opero a ciegas: las apuestas siguen como estaban.", None)] if salud.get("seguidas") in (3, 24) else []
+        return [(f"Llevo {salud['seguidas']} horas sin poder leer los precios.\nNo opero a ciegas: las operaciones siguen como estaban.", None)] if salud.get("seguidas") in (3, 24) else []
     hora = toca_diario(c, c["revisado"])
     return [(x, None) for x in de_ordenes(c, c["revisado"])] + ([(diario(c), hora)] if hora else [])
 

@@ -5,6 +5,15 @@ import json,lzma,pathlib
 def cargar():
     d=json.loads(lzma.open(pathlib.Path(__file__).with_name("precios.json.xz")).read())
     c=pd.DataFrame(d["c"],dtype=float);c.index=pd.to_datetime(d["t0"]+np.arange(len(c))*d["paso"],unit="s",utc=True);return c.ffill(limit=8)
+def horas():
+    """(inicio de cada hora, monedas, abre, maximo, minimo, cierre) de Coinbase. Sirve para probar el freno dentro de cada hora."""
+    a,b=lzma.open(pathlib.Path(__file__).with_name("horas.xz")).read().split(b"\n",1);a=json.loads(a);N,M=a["n"],a["m"];q=np.frombuffer(b,"<i2").reshape(len(M),4,N).astype(float)
+    X=np.full((4,N,len(M)),np.nan);t=pd.to_datetime(a["t0"]+np.arange(N)*3600,unit="s",utc=True);S=cargar()
+    for j,m in enumerate(M):
+        d=q[j];hay=d[3]>-32768;c=a["p"][m][1]*np.exp(np.cumsum(np.where(hay,d[3],0))/2e4);antes=np.r_[a["p"][m][1],c[:-1]]
+        for k in range(3): X[k,:,j]=np.where(hay,antes*np.exp(d[k]/2e4),antes)
+        X[3,:,j]=c;X[:,t<S[m].first_valid_index(),j]=np.nan
+    return t,M,X
 def ema(C,n): return C.ewm(span=n,adjust=False,ignore_na=True).mean()
 def partes(C,k,win):
     o=0

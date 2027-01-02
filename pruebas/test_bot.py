@@ -1,6 +1,6 @@
 import contextlib, io, json, math, os, pathlib, random, tempfile, unittest
 from unittest import mock
-from bot import archivos as A, aviso, cuenta as Q, fuentes as F, regla as G, turno as T
+from bot import archivos as A, aviso, contexto as X, cuenta as Q, fuentes as F, regla as G, turno as T
 
 CFG = json.loads((pathlib.Path(__file__).resolve().parent.parent / "config.json").read_text("utf-8"))
 VELA = G.VELA
@@ -77,7 +77,7 @@ class Cuenta(unittest.TestCase):
         self.assertEqual(Q.ajustar(c, {"A": -.01}, px, CFG, 3), 1); self.assertEqual(c["posiciones"], {})      # cambio de lado: sale
 
     def test_junta_las_fuertes_y_llega_al_minimo(self):
-        w = Q.juntar({"A": .045, "B": -.04, "C": .03, "D": -.01, "E": 0}, 200, 10)      # 25 dolares en total: caben dos apuestas
+        w = Q.juntar({"A": .045, "B": -.04, "C": .03, "D": -.01, "E": 0}, 200, 10)      # 25 dolares en total: caben dos operaciones
         self.assertEqual([m for m in w if w[m]], ["A", "B"]); self.assertAlmostEqual(sum(map(abs, w.values())), .125); self.assertTrue(w["B"] < 0)
         self.assertEqual(Q.juntar({"A": .02, "B": .01}, 200, 10), {"A": 0.0, "B": 0.0})
         w = {"A": .1, "B": -.2}; self.assertEqual(Q.juntar(w, 200, 10), w)               # si todas alcanzan, no cambia nada
@@ -91,13 +91,14 @@ class Cuenta(unittest.TestCase):
 class Falso:
     """Un mercado inventado para probar el turno sin internet."""
     FALLAS = F.FALLAS
-    def __init__(s): s.p, s.roto, s.sin_historia, s.tasas = 1.0, False, False, []
+    def __init__(s): s.p, s.roto, s.sin_historia, s.tasas, s.velas = 1.0, False, False, [], []
     def ahora(s, ms):
         if s.roto: raise OSError("sin internet")
         return {m: {"precio": 50 * s.p, "compra": 50.01 * s.p, "vende": 49.99 * s.p, "decimales": 3} for m in ms}
     def historia(s, m, hasta, dias):
         if s.sin_historia: raise ValueError("no hay")
         return camino(-.004, dias * 4, semilla=len(m), p=50)
+    def minutos(s, m, desde, hasta): return [v for v in s.velas if v[0] >= desde]
     def costo_horas(s, m, desde): return [(t, x) for t, x in s.tasas if t > desde]
 
 
@@ -126,7 +127,7 @@ class Turno(unittest.TestCase):
 
     def test_cobra_cada_hora_una_sola_vez(s):
         s.corre(); s.f.tasas = [(s.t + 1800, 1e-4)]; a = s.corre(1); b = s.corre(1)
-        s.assertLess(a["mantener"], 0); s.assertEqual(a["mantener"], b["mantener"])      # tasa positiva: cobra el que apuesta a que baja
+        s.assertLess(a["mantener"], 0); s.assertEqual(a["mantener"], b["mantener"])      # tasa positiva: cobra el que opera a que baja
 
     def test_freno_total_cierra_y_no_vuelve(s):
         s.corre(); s.f.p = 2.0; c = s.corre(1); s.assertEqual(c["posiciones"], {}); s.assertTrue(c["parado"]); s.assertEqual(s.corre(6)["posiciones"], {})
@@ -134,6 +135,77 @@ class Turno(unittest.TestCase):
     def test_moneda_abierta_sin_precio(s):
         antes = s.corre(); falta = next(iter(antes["posiciones"])); viejo = s.f.ahora
         s.f.ahora = lambda ms: {k: v for k, v in viejo(ms).items() if k != falta}; s.assertEqual(s.corre(1), antes)
+
+
+class Freno(unittest.TestCase):
+    def abre(s, lado=1, px=100.0):
+        c = Q.nueva(0, 1000); Q.mover(c, "A", lado, px, 0, 1); Q.poner_frenos(c, {"A": .04 * 365 ** .5}, CFG); return c      # se mueve 4% al dia: freno a 12%
+
+    def test_cierra_en_el_freno_en_los_dos_sentidos(s):
+        for l in (1, -1):
+            c = s.abre(l); f = 100 - l * 12; s.assertAlmostEqual(c["posiciones"]["A"]["freno"], f)
+            s.assertFalse(Q.vigilar(c, "A", [(100, 105, 95)], CFG, 2)); s.assertTrue(Q.vigilar(c, "A", [(100, 113, 87)], CFG, 3))
+            s.assertAlmostEqual(c["cerradas"][0]["salida"], f * (1 - l * .001)); s.assertEqual(c["vetadas"], {"A": l}); cuadra(s, c, {})
+
+    def test_si_el_precio_salta_sale_peor(s):
+        c = s.abre(); Q.vigilar(c, "A", [(80, 81, 79)], CFG, 2); s.assertAlmostEqual(c["cerradas"][0]["salida"], 80 * .999)
+
+    def test_persigue_solo_con_ganancia_grande_y_no_retrocede(s):
+        c = s.abre(); p = c["posiciones"]["A"]; Q.vigilar(c, "A", [(100, 131, 99)], CFG, 2); s.assertAlmostEqual(p["freno"], 88)
+        Q.vigilar(c, "A", [(131, 150, 130)], CFG, 3); s.assertAlmostEqual(p["freno"], 132); Q.vigilar(c, "A", [(150, 151, 140)], CFG, 4); s.assertGreaterEqual(p["freno"], 132)
+        s.assertTrue(Q.vigilar(c, "A", [(140, 141, 120)], CFG, 5)); s.assertGreater(c["cerradas"][0]["neto"], 30)
+
+    def test_no_vuelve_hasta_que_cambia_la_tendencia(s):
+        c = s.abre(); Q.vigilar(c, "A", [(80, 81, 79)], CFG, 2)
+        s.assertEqual(Q.sin_vetadas(c, {"A": .2}), {"A": 0.0}); s.assertEqual(Q.sin_vetadas(c, {"A": -.2}), {"A": -.2}); s.assertEqual(Q.sin_vetadas(c, {"A": .2}), {"A": .2})
+
+
+class FrenoEnElTurno(Turno):
+    def test_toda_operacion_tiene_freno(s):
+        c = s.corre(); s.assertTrue(c["posiciones"]); s.assertTrue(all(p["freno"] > p["entrada"] for p in c["posiciones"].values()))
+
+    def test_salta_aunque_el_bot_dormia(s):
+        s.corre(); s.f.velas = [(s.t + 600, 50, 100, 50), (s.t + 660, 50, 50, 50)]; c = s.corre(1)      # subio y volvio antes de despertar
+        s.assertEqual(c["posiciones"], {}); s.assertTrue(all(o["porque"] == "freno" for o in c["ordenes"] if o["que"] == "cierra")); n = len(c["ordenes"])
+        s.f.velas = []; s.assertEqual(len(s.corre(6)["ordenes"]), n)
+
+    def test_cuenta_de_antes_recibe_freno(s):
+        c = s.corre()
+        for p in c["posiciones"].values():
+            for k in ("freno", "mejor", "paso"): p.pop(k)
+        A.guardar("cuenta.json", c); s.assertTrue(all("freno" in p for p in s.corre(1)["posiciones"].values()))
+
+    def test_si_falta_una_moneda_espera(s):
+        v = s.f.historia
+        def falla(m, h, d):
+            if m == "BTC": raise ValueError("no hay")
+            return v(m, h, d)
+        s.f.historia = falla; s.assertEqual(s.corre()["ordenes"], []); s.assertTrue(s.corre(3)["ordenes"])
+
+    def test_noticia_grave_evita_abrir_pero_no_cierra(s):
+        ctx = lambda: A.guardar("contexto.json", {"noticias": {"t": s.t, "lista": [{"moneda": "TODAS", "empuja": "sube", "grave": True, "texto": "x", "fuente": "y", "t": s.t}]}})
+        ctx(); c = s.corre(); s.assertEqual(c["posiciones"], {}); s.assertTrue(c["filtradas"]); s.t += 12 * 3600; a = s.corre(); s.assertTrue(a["posiciones"])
+        s.t += 6 * 3600; ctx(); s.assertEqual(set(s.corre()["posiciones"]), set(a["posiciones"]))
+
+
+class Contexto(unittest.TestCase):
+    def test_revisa_lo_que_dice_la_ia(s):
+        t = [{"fuente": "D", "t": 5, "titulo": "x"}]; b = {"numero": 0, "moneda": "SOL", "empuja": "baja", "grave": True, "texto": "Robo <b>grande</b>"}
+        r = X.revisar({"noticias": [b, {**b, "numero": 7}, {**b, "moneda": "PEPE"}, {**b, "empuja": "compra"}]}, t, CFG["monedas"]); s.assertEqual(len(r), 1); s.assertEqual(r[0]["texto"], "Robo grande")
+
+    def test_cuando_frena(s):
+        g = lambda a, b: {"grandes": {"t": 100, "monedas": {"BTC": {"sube": a, "baja": b}}}}
+        s.assertIn("9 de 10", X.frena("BTC", -1, g(9, 1), CFG, 200)); s.assertIsNone(X.frena("BTC", 1, g(9, 1), CFG, 200)); s.assertIsNone(X.frena("BTC", -1, g(6, 1), CFG, 200)); s.assertIsNone(X.frena("BTC", -1, g(9, 1), CFG, 100 + 9 * 3600)); s.assertIsNone(X.frena("BTC", -1, {}, CFG, 9))
+
+    def test_usa_la_de_repuesto_si_la_principal_no_tiene_cupo(s):
+        rss = b"<item><title>Hackean Solana</title><pubDate>Thu, 01 Jan 1970 00:00:50 GMT</pubDate></item>"; usadas = []
+        def envia(modelo, llave, cuerpo):
+            usadas.append(llave)
+            if llave == "una": raise X.urllib.error.HTTPError("u", 429, "", {}, io.BytesIO(b""))
+            return {"candidates": [{"content": {"parts": [{"text": json.dumps({"noticias": [{"numero": 0, "moneda": "SOL", "empuja": "baja", "grave": True, "texto": "Robo"}]})}]}}]}
+        with mock.patch.dict(os.environ, {"GOOGLE_API_KEY": "una", "GEMINI_API_KEY_REPUESTO": "dos"}), contextlib.redirect_stderr(io.StringIO()):
+            r = X.noticias(100, CFG, envia, lambda u: rss, lambda _: None)
+        s.assertEqual(usadas, ["una", "dos"]); s.assertEqual(r[0]["moneda"], "SOL")
 
 
 class Fuentes(unittest.TestCase):

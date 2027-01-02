@@ -24,7 +24,7 @@ concurrency:
 jobs:
   turno:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     permissions:
       contents: write
     outputs:
@@ -35,6 +35,13 @@ jobs:
           ref: ${{ github.ref_name }}
       - name: Pruebas del codigo
         run: python3 -m unittest discover -s pruebas
+      - name: Mirar noticias y cuentas grandes    # un dato mas: si falla, el turno corre igual
+        continue-on-error: true
+        timeout-minutes: 12
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_REPUESTO: ${{ secrets.GEMINI_API_KEY_REPUESTO }}
+        run: python3 -m bot.contexto
       - name: Turno
         run: python3 -m bot.turno
       - name: Guardar

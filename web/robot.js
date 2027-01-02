@@ -1,4 +1,4 @@
-// Mathias Jr. en persona. Trabaja con tus apuestas de verdad: en la pantalla izquierda ve la moneda que vigila, minuto a minuto,
+// Mathias Jr. en persona. Trabaja con tus operaciones de verdad: en la pantalla izquierda ve la moneda que vigila, minuto a minuto,
 // y en la derecha cuanto va ganando o perdiendo. Cuando la toca con la mano pasa a la siguiente.
 const N = 'http://www.w3.org/2000/svg', suave = x => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x), azar = (a, b) => a + Math.random() * (b - a);
 const TECLAS = 13, IZQ = [170, 233], DER = [230, 233], TOCA = [124, 150], SALUDA = [292, 96];
@@ -55,10 +55,10 @@ export function robot(caja, K, alCambiar) {
   async function traer(m) {
     const v = velas[m]; if (v && Date.now() - v.t < 50000) return; velas[m] = { t: Date.now(), v: v?.v || [] };
     try { const f = Date.now(), r = await fetch('https://api.hyperliquid.xyz/info', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'candleSnapshot', req: { coin: m, interval: '1m', startTime: f - 24 * 60000, endTime: f } }) });
-      if (r.ok) { velas[m].v = (await r.json()).slice(-22).map(x => [+x.o, +x.h, +x.l, +x.c]); pantalla(); } } catch { /* sin velas dibuja solo el numero */ }
+      if (r.ok) { velas[m].v = (await r.json()).slice(-22).map(x => [+x.o, +x.h, +x.l, +x.c]); pantalla(); } else velas[m].t -= 44000; } catch { velas[m].t -= 44000; /* lo intenta otra vez en unos segundos */ }
   }
   function pantalla() {
-    const a = ap[cual % (ap.length || 1)]; if (!a) { q.moneda.textContent = 'Sin apuestas'; q.lado.textContent = 'Buscando'; q.va.textContent = ''; q.precio.textContent = 'tendencias'; q.velas.replaceChildren(); return; }
+    const a = ap[cual % (ap.length || 1)]; if (!a) { q.moneda.textContent = 'Sin operaciones'; q.lado.textContent = 'Buscando'; q.va.textContent = ''; q.precio.textContent = 'tendencias'; q.velas.replaceChildren(); return; }
     q.moneda.textContent = K.NOMBRE[a.m]; q.lado.textContent = `a que ${a.sube ? 'sube' : 'baja'}`; q.va.textContent = K.plata(a.total); q.va.setAttribute('fill', a.total > .005 ? '#7ddc9f' : a.total < -.005 ? '#ff9583' : '#f5f1e8'); q.precio.textContent = K.precio(a.px);
     q.puntos.replaceChildren(...ap.map((_, i) => { const c = document.createElementNS(N, 'circle'); pon(c, { cx: 13 + i * 10, cy: 91, r: i === cual % ap.length ? 3 : 2, fill: i === cual % ap.length ? '#d9bf86' : '#4a4438' }); return c; }));
     const v = velas[a.m]?.v || []; if (v.length < 2) { q.velas.replaceChildren(); return; }
@@ -96,7 +96,7 @@ export function robot(caja, K, alCambiar) {
   requestAnimationFrame(t => { ultimo = t / 1000; proxToca = ultimo + 5; proxMira = ultimo; pestana = ultimo + 1.5; sigue = ultimo + 3; cuadro(t); });
   caja.addEventListener('click', () => { if (t0 - saluda > 2.6) { saluda = t0; alCambiar(actual()); setTimeout(() => alCambiar(actual()), 2700); } });
   return {
-    /** Se llama cada segundo con las apuestas y sus ganancias de ese instante. */
+    /** Se llama cada segundo con las operaciones y sus ganancias de ese instante. */
     poner(nuevas) { const m = actual()?.m; ap = nuevas; const i = ap.findIndex(a => a.m === m); if (i >= 0) cual = i; const a = actual(); if (a) traer(a.m); pantalla(); return a; },
     festejar() { feliz = t0 + 6; },
     saludando: () => performance.now() / 1000 - saluda < 2.6,

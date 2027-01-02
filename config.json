@@ -9,6 +9,12 @@
   "orden_minima": 10,
   "banda": 0.25,
   "comision": 0.00045,
+  "freno": 3,
+  "persigue_desde": 8,
+  "persigue": 3,
+  "freno_desliz": 0.001,
+  "noticias_modelo": "gemini-3.5-flash-lite",
+  "grandes": {"cuentas": 20, "valor_minimo": 1000000, "deuda_maxima": 2, "rotacion_minima": 0.05, "rotacion_maxima": 20, "ordenes_minimas": 1, "ordenes_semana": 350, "apuesta_minima": 0.01, "frena_con": 8, "frena_parte": 0.75},
   "freno_dia": 0.05,
   "freno_total": 0.35
 }

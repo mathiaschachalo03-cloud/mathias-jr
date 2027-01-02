@@ -4,9 +4,11 @@ Un bot que practica con **dinero de mentira**. Sigue tendencias de 10 criptomone
 
 **Panel:** https://mathiaschachalo03-cloud.github.io/mathias-jr/
 
-- Despierta cada hora. Cada 6 horas vuelve a medir las tendencias y ajusta sus apuestas.
-- Empezó con $200. Nunca apuesta más de lo que tiene: no usa deuda.
-- Cobra los costos reales del mercado (Hyperliquid): precio de compra o venta del momento, 0,045 % de comisión y el costo por hora de mantener cada apuesta.
+- Despierta cada hora. Cada 6 horas vuelve a medir las tendencias y ajusta sus operaciones.
+- **Toda operación tiene freno.** Cuando la ganancia es grande, el freno persigue al precio. Se revisa minuto a minuto, aunque el bot despierte cada hora.
+- Mira noticias graves y 20 cuentas grandes de Hyperliquid como un dato más: solo pueden evitar que abra una operación.
+- Empezó con $200. Nunca opera con más de lo que tiene: no usa deuda.
+- Cobra los costos reales del mercado (Hyperliquid): precio de compra o venta del momento, 0,045 % de comisión y el costo por hora de mantener cada operación.
 
 | Carpeta | Qué hay |
 |---|---|
